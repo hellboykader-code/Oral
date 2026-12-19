@@ -376,3 +376,66 @@ cashback/cagnotte en euros, paliers VIP nommés visibles par le client (vs nos
 segments internes), WhatsApp Business API pour le marketing, SMS, scan de
 ticket par IA, intégration caisse/POS, facture dématérialisée (AGEC). Aucune
 décision prise — à reprendre si le propriétaire relance le sujet.
+
+## ⭐⭐ `fidelo-merchant-app/` — client mobile React Native (objectif Play Store)
+
+Dossier **frère** de `fidelo/`, dans ce même dépôt, **committé normalement**
+(contrairement à Koko/City Phone qui ne vit que sur cPanel) — leçon tirée
+d'une session précédente où l'app avait été livrée en zip hors Git et
+**perdue** au changement de conteneur. Plus jamais : tout code source de ce
+projet passe par `git commit` + `git push`, jamais seulement par
+`SendUserFile`.
+
+- **Stack** : Expo (SDK 58) + React Native + TypeScript, `@react-navigation`
+  (native-stack + bottom-tabs), `expo-camera` (scan QR), `expo-secure-store`
+  + `expo-local-authentication` (déverrouillage empreinte), aucune gestion
+  manuelle de cookies : le moteur réseau natif de React Native persiste les
+  cookies de session comme un navigateur (`PHPSESSID`, `fidelo_dev`) — ni
+  librairie ni code supplémentaire nécessaire pour ça.
+- **Build/publication** : EAS Build (cloud, pas besoin d'Android Studio/Xcode
+  en local). `bundleIdentifier`/`package` réglés sur `site.fidelo.merchant`
+  dans `app.json`.
+- **⭐ Contrat API vérifié ligne par ligne dans `fidelo/api.php` et `lib.php`
+  AVANT d'écrire le moindre écran** (la v1, jamais commitée, avait deviné
+  faux sur plusieurs points — ne pas répéter) :
+  - Auth : `login` (email+mdp) → session + cookie `fidelo_dev` (appareil de
+    confiance 120 j) ; `pin` (code 4 chiffres) exige ce cookie déjà présent
+    (`auth_pin`, lib.php). Pas de vrai WebAuthn côté mobile (API navigateur,
+    non portable) : le "déverrouillage empreinte" est une commodité **locale**
+    — `expo-local-authentication` déverrouille un PIN mis en cache dans le
+    Keychain/Keystore (`expo-secure-store`), qui est ensuite envoyé tel quel
+    à `/pin`. Le serveur ne voit jamais de différence.
+  - `add_point` accepte `card` (jeton scanné) **ou** `cid` directement, pas
+    besoin de `client_get` avant. Erreurs à gérer : `blank` (carte vierge
+    jamais remise → écran `blank_activate` avec nom), `recent` (re-scan
+    < 90 s → proposer `force:true`), `notfound`.
+  - `client_get`/`adjust`/`client_edit`/`client_del` prennent tous `cid`
+    (jamais `id`). `redeem` prend `rw` = coût en points de la récompense
+    choisie (jamais un index) ; le catalogue complet des récompenses est
+    dans `shop.rewards` (renvoyé par `me`/`login`/`pin`, via `shop_public()`)
+    — pas besoin d'un endpoint séparé.
+  - QR de la carte client = texte littéral `FIDELO:<jeton>` (vérifié dans
+    `index.php`/`carte.php`) — même préfixe à vérifier côté scanner mobile,
+    avec le même fallback de saisie manuelle que le web.
+- **Écrans livrés** (testés : `tsc --noEmit`, `eslint`, `expo-doctor` 20/20,
+  export Metro réel 882 modules — tous propres, mais **jamais lancé sur un
+  appareil/émulateur réel dans cet environnement**, à faire par le
+  propriétaire via `npx expo start` ou une build EAS) : Login, Pin (+
+  empreinte), Dashboard (stats du jour + clients récents), Scan (caméra QR +
+  saisie manuelle + gestion blank/recent/notfound), Clients (liste +
+  recherche), ClientDetail (voir/modifier/supprimer, ±1 point, remise de
+  récompense).
+- **Pas encore fait** (prochaine session) : Réglages (logo, mot de passe,
+  PIN, appareils connectés, corbeille), Inbox + message groupé + relance,
+  création de cartes vierges en lot, parrainage entre commerçants. Toutes
+  ces fonctionnalités existent déjà côté `index.php`/`api.php` — seul le
+  client mobile manque.
+- **Sécurité `ADMIN_KEY`** (évoqué en même temps par le propriétaire) :
+  dans **ce dépôt Git**, `fidelo/lib.php` lit déjà `getenv('FIDELO_ADMIN_KEY')
+  ?: ''` — vide par défaut, pas de valeur en dur. Si la copie EN LIGNE
+  (serveur cPanel, jamais ce dépôt) contient une valeur écrite en dur sur
+  cette ligne, c'est conforme à la convention établie (clé de secours réglée
+  à la main, uniquement sur le serveur, jamais dans Git) — à distinguer
+  d'un vrai passage en variable d'environnement serveur (PHP via `.user.ini`
+  ou équivalent cPanel), que le propriétaire peut préférer pour plus de
+  propreté mais qui dépend de ce que l'hébergeur autorise.
