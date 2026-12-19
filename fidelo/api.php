@@ -14,9 +14,9 @@ $LOCK = db_lock($SID_SESSION);
 $a = $_POST['a'] ?? ($_GET['a'] ?? '');
 
 /* Actions publiques (pas encore connecté) : login / pin / me / WebAuthn. */
-$public = ['login', 'pin', 'me', 'logout', 'wa_aopts', 'wa_auth'];
+$public = ['login', 'pin', 'me', 'logout', 'wa_aopts', 'wa_auth', 'signup'];
 if (!in_array($a, $public, true)) csrf_check();
-elseif (in_array($a, ['login', 'pin', 'logout', 'wa_aopts', 'wa_auth'], true)) csrf_check();
+elseif (in_array($a, ['login', 'pin', 'logout', 'wa_aopts', 'wa_auth', 'signup'], true)) csrf_check();
 
 $db = db_load($SID_SESSION);
 
@@ -98,6 +98,26 @@ case 'pin': {
   if (!$r['ok']) json_out($r, $r['error']==='locked'?429:401);
   $r['csrf'] = csrf_token();
   json_out($r);
+}
+
+/* Création de compte commerçant depuis l'app (même logique qu'inscription.php,
+   mais réponse JSON propre — ouvre la session directement, comme login). */
+case 'signup': {
+  if (!rate_hit($db, 'signup:' . client_ip(), 8, 3600)) { db_save($db); json_out(['ok'=>false,'error'=>'ratelimit'],429); }
+  $codePromo = promo_norm((string)($_POST['promo'] ?? ''));
+  $codeParr  = promo_norm((string)($_POST['p'] ?? ''));
+  $r = shop_create($db, [
+    'name' => $_POST['name'] ?? '', 'type' => $_POST['type'] ?? 'Commerce',
+    'city' => $_POST['city'] ?? '', 'email' => $_POST['email'] ?? '',
+    'pass' => $_POST['pass'] ?? '', 'pin' => $_POST['pin'] ?? '',
+  ]);
+  if (!$r['ok']) { db_save($db); json_out(['ok'=>false,'error'=>$r['error']],400); }
+  if ($codePromo !== '') promo_apply($db, $r['id'], $codePromo);
+  if ($codeParr !== '')  parrain_link($db, $r['id'], $codeParr);
+  db_save($db);
+  $login = auth_login($db, mb_strtolower(trim((string)$_POST['email'])), (string)$_POST['pass']);
+  $login['csrf'] = csrf_token();
+  json_out($login);
 }
 
 case 'logout': { auth_logout(); json_out(['ok'=>true]); }
