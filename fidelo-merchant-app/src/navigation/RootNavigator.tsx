@@ -1,8 +1,9 @@
+import { Ionicons } from '@expo/vector-icons';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import React from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import LoginScreen from '../screens/LoginScreen';
 import PinScreen from '../screens/PinScreen';
@@ -20,17 +21,17 @@ import DevicesScreen from '../screens/settings/DevicesScreen';
 import TrashScreen from '../screens/settings/TrashScreen';
 import RewardsScreen from '../screens/settings/RewardsScreen';
 import LogoScreen from '../screens/settings/LogoScreen';
-import { colors } from '../theme/theme';
+import { colors, fonts } from '../theme/theme';
 import type { RootStackParamList, TabParamList } from './types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<TabParamList>();
 
-const TAB_ICON: Record<keyof TabParamList, string> = {
-  Dashboard: '🏠',
-  Scan: '📷',
-  Clients: '👥',
-  More: '•••',
+const TAB_ICON: Record<keyof TabParamList, { on: keyof typeof Ionicons.glyphMap; off: keyof typeof Ionicons.glyphMap }> = {
+  Dashboard: { on: 'home', off: 'home-outline' },
+  Scan: { on: 'qr-code', off: 'qr-code-outline' },
+  Clients: { on: 'people', off: 'people-outline' },
+  More: { on: 'ellipsis-horizontal-circle', off: 'ellipsis-horizontal-circle-outline' },
 };
 
 function Tabs() {
@@ -40,8 +41,11 @@ function Tabs() {
         headerShown: false,
         tabBarActiveTintColor: colors.terracotta,
         tabBarInactiveTintColor: colors.faint,
-        tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.line },
-        tabBarIcon: () => <Text style={{ fontSize: 20 }}>{TAB_ICON[route.name as keyof TabParamList]}</Text>,
+        tabBarLabelStyle: { fontFamily: fonts.textSemiBold, fontSize: 11 },
+        tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.line, height: 86, paddingTop: 8 },
+        tabBarIcon: ({ focused, color }) => (
+          <Ionicons name={focused ? TAB_ICON[route.name as keyof TabParamList].on : TAB_ICON[route.name as keyof TabParamList].off} size={23} color={color} />
+        ),
       })}
     >
       <Tab.Screen name="Dashboard" component={DashboardScreen} options={{ title: 'Accueil' }} />
@@ -54,7 +58,15 @@ function Tabs() {
 
 function AuthedStack() {
   return (
-    <Stack.Navigator>
+    <Stack.Navigator
+      screenOptions={{
+        headerStyle: { backgroundColor: colors.bg },
+        headerShadowVisible: false,
+        headerTitleStyle: { fontFamily: fonts.textBold, color: colors.ink, fontSize: 17 },
+        headerTintColor: colors.terracotta,
+        headerBackTitle: '',
+      }}
+    >
       <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
       <Stack.Screen
         name="ClientDetail"

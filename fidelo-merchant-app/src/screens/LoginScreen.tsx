@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Text } from 'react-native';
+import { Text, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { saveLastEmail, getLastEmail } from '../storage/secure';
-import { Button, Field, Screen } from '../components/ui';
-import { colors } from '../theme/theme';
+import { Button, Field, Heading, Screen } from '../components/ui';
+import { Logo } from '../components/Logo';
+import { colors, fonts, spacing } from '../theme/theme';
 
 const ERROR_LABELS: Record<string, string> = {
   bad: 'Identifiant ou mot de passe incorrect.',
@@ -40,12 +41,15 @@ export default function LoginScreen() {
 
   return (
     <Screen style={{ justifyContent: 'center' }}>
-      <Text style={{ fontSize: 30, fontWeight: '700', color: colors.ink, marginBottom: 4 }}>
-        Fidelo
-      </Text>
-      <Text style={{ fontSize: 14, color: colors.muted, marginBottom: 28 }}>
-        Espace commerçant
-      </Text>
+      <View style={{ alignItems: 'center', marginBottom: spacing(10) }}>
+        <View style={{ marginBottom: spacing(4) }}>
+          <Logo size={56} />
+        </View>
+        <Heading size="lg" style={{ fontSize: 34 }}>Fidelo</Heading>
+        <Text style={{ fontFamily: fonts.textMedium, fontSize: 13.5, color: colors.muted, marginTop: 4 }}>
+          Espace commerçant
+        </Text>
+      </View>
 
       <Field
         label="E-mail"
@@ -65,14 +69,14 @@ export default function LoginScreen() {
       />
 
       {err ? (
-        <Text style={{ color: colors.danger, fontSize: 13, fontWeight: '600', marginBottom: 14 }}>
+        <Text style={{ fontFamily: fonts.textSemiBold, color: colors.danger, fontSize: 13, marginBottom: 14 }}>
           {err}
         </Text>
       ) : null}
 
       <Button title="Se connecter" onPress={submit} loading={loading} />
 
-      <Text style={{ fontSize: 12, color: colors.faint, marginTop: 20, textAlign: 'center' }}>
+      <Text style={{ fontFamily: fonts.text, fontSize: 12, color: colors.faint, marginTop: 24, textAlign: 'center' }}>
         Même compte que sur fidelo.site — espace commerçant.
       </Text>
     </Screen>

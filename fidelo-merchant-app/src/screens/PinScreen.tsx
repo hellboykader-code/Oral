@@ -2,8 +2,9 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
-import { Button, Screen } from '../components/ui';
-import { colors, radius, spacing } from '../theme/theme';
+import { Button, Heading, Screen } from '../components/ui';
+import { Logo } from '../components/Logo';
+import { colors, fonts, radius, shadow, spacing } from '../theme/theme';
 import { cachePinForBiometrics, getCachedPin } from '../storage/secure';
 
 const ERROR_LABELS: Record<string, string> = {
@@ -83,10 +84,10 @@ export default function PinScreen() {
   if (askToSaveBio) {
     return (
       <Screen style={{ justifyContent: 'center' }}>
-        <Text style={{ fontSize: 20, fontWeight: '700', color: colors.ink, marginBottom: 10 }}>
+        <Heading size="md" style={{ marginBottom: 10 }}>
           Activer le déverrouillage par empreinte ?
-        </Text>
-        <Text style={{ fontSize: 14, color: colors.muted, marginBottom: 24 }}>
+        </Heading>
+        <Text style={{ fontFamily: fonts.text, fontSize: 14, color: colors.muted, marginBottom: 24, lineHeight: 20 }}>
           La prochaine fois, Face/Touch ID suffira — plus besoin de retaper le code sur cet appareil.
         </Text>
         <Button title="Activer" onPress={() => saveBiometrics(true)} />
@@ -98,10 +99,11 @@ export default function PinScreen() {
 
   return (
     <Screen style={{ justifyContent: 'center', alignItems: 'center' }}>
-      <Text style={{ fontSize: 20, fontWeight: '700', color: colors.ink }}>
+      <Logo size={44} />
+      <Text style={{ fontFamily: fonts.serif, fontSize: 19, color: colors.ink, marginTop: spacing(3) }}>
         {shop?.name ?? 'Fidelo'}
       </Text>
-      <Text style={{ fontSize: 13, color: colors.muted, marginTop: 4, marginBottom: 28 }}>
+      <Text style={{ fontFamily: fonts.textMedium, fontSize: 13, color: colors.muted, marginTop: 4, marginBottom: 28 }}>
         Entrez votre code à 4 chiffres
       </Text>
 
@@ -112,7 +114,7 @@ export default function PinScreen() {
       </View>
 
       {err ? (
-        <Text style={{ color: colors.danger, fontSize: 13, fontWeight: '600', marginTop: 16 }}>
+        <Text style={{ fontFamily: fonts.textSemiBold, color: colors.danger, fontSize: 13, marginTop: 16 }}>
           {err}
         </Text>
       ) : (
@@ -121,27 +123,27 @@ export default function PinScreen() {
 
       <View style={styles.pad}>
         {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
-          <Pressable key={d} style={styles.key} onPress={() => press(d)} disabled={loading}>
+          <Pressable key={d} style={({ pressed }) => [styles.key, shadow.sm, pressed && styles.keyPressed]} onPress={() => press(d)} disabled={loading}>
             <Text style={styles.keyText}>{d}</Text>
           </Pressable>
         ))}
         {bioAvailable ? (
-          <Pressable style={styles.key} onPress={unlockWithBiometrics} disabled={loading}>
+          <Pressable style={({ pressed }) => [styles.key, shadow.sm, pressed && styles.keyPressed]} onPress={unlockWithBiometrics} disabled={loading}>
             <Text style={styles.keyIcon}>🫆</Text>
           </Pressable>
         ) : (
           <View style={styles.key} />
         )}
-        <Pressable style={styles.key} onPress={() => press('0')} disabled={loading}>
+        <Pressable style={({ pressed }) => [styles.key, shadow.sm, pressed && styles.keyPressed]} onPress={() => press('0')} disabled={loading}>
           <Text style={styles.keyText}>0</Text>
         </Pressable>
-        <Pressable style={styles.key} onPress={backspace} disabled={loading}>
+        <Pressable style={({ pressed }) => [styles.key, shadow.sm, pressed && styles.keyPressed]} onPress={backspace} disabled={loading}>
           <Text style={styles.keyIcon}>⌫</Text>
         </Pressable>
       </View>
 
       <Pressable onPress={switchToPassword} style={{ marginTop: 28 }}>
-        <Text style={{ color: colors.terracotta, fontSize: 13.5, fontWeight: '700' }}>
+        <Text style={{ fontFamily: fonts.textBold, color: colors.terracotta, fontSize: 13.5 }}>
           Se connecter avec le mot de passe
         </Text>
       </Pressable>
@@ -152,21 +154,21 @@ export default function PinScreen() {
 const styles = StyleSheet.create({
   dotsRow: { flexDirection: 'row', gap: 14 },
   dot: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
+    width: 14,
+    height: 14,
+    borderRadius: 7,
     borderWidth: 1.5,
-    borderColor: colors.line,
+    borderColor: colors.lineStrong,
     backgroundColor: colors.white,
   },
   dotFilled: { backgroundColor: colors.terracotta, borderColor: colors.terracotta },
   pad: {
     marginTop: spacing(8),
-    width: 260,
+    width: 264,
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
-    gap: 14,
+    gap: 16,
   },
   key: {
     width: 72,
@@ -175,9 +177,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.line,
   },
-  keyText: { fontSize: 24, fontWeight: '600', color: colors.ink },
+  keyPressed: { backgroundColor: colors.bgSoft, transform: [{ scale: 0.96 }] },
+  keyText: { fontFamily: fonts.textSemiBold, fontSize: 24, color: colors.ink },
   keyIcon: { fontSize: 22 },
 });

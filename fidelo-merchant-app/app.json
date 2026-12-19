@@ -44,7 +44,8 @@
         {
           "photosPermission": "Fidelo a besoin d'accéder à vos photos pour choisir le logo de votre commerce."
         }
-      ]
+      ],
+      "expo-font"
     ]
   }
 }
