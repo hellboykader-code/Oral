@@ -1,44 +1,49 @@
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import React, { useCallback, useState } from 'react';
-import { FlatList, RefreshControl, Text, View } from 'react-native';
+import { RefreshControl, Text, View } from 'react-native';
 import * as api from '../api/client';
-import { Card, Heading, Screen } from '../components/ui';
-import { colors, fonts, spacing } from '../theme/theme';
+import { Avatar, BigNumber, Button, Empty, Label, Pill, RoundButton, Row, Screen } from '../components/ui';
 import { SupportButton } from '../components/Support';
 import { useAuth } from '../context/AuthContext';
+import type { RootStackNavigation } from '../navigation/types';
+import { colors, fonts, spacing } from '../theme/theme';
 
-function timeAgo(ts: number): string {
+export function timeAgo(ts: number): string {
   const s = Math.floor(Date.now() / 1000) - ts;
   if (s < 60) return 'à l’instant';
   if (s < 3600) return `il y a ${Math.floor(s / 60)} min`;
   if (s < 86400) return `il y a ${Math.floor(s / 3600)} h`;
-  return `il y a ${Math.floor(s / 86400)} j`;
+  const d = Math.floor(s / 86400);
+  return d === 1 ? 'hier' : `il y a ${d} j`;
 }
 
-function Stat({ label, value, color }: { label: string; value: number | string; color: string }) {
+function Stat({ value, label }: { value: number | string; label: string }) {
   return (
-    <Card style={{ flex: 1 }}>
-      <Text style={{ fontFamily: fonts.textExtraBold, fontSize: 10.5, letterSpacing: 0.4, color: colors.muted }}>
-        {label}
-      </Text>
-      <Text style={{ fontFamily: fonts.serif, fontSize: 32, color, marginTop: 4 }}>{value}</Text>
-    </Card>
+    <View>
+      <Text style={{ fontFamily: fonts.semibold, fontSize: 32, letterSpacing: -1, color: colors.text }}>{value}</Text>
+      <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: colors.muted }}>{label}</Text>
+    </View>
   );
 }
 
 export default function DashboardScreen() {
+  const navigation = useNavigation<RootStackNavigation>();
   const { shop } = useAuth();
   const [data, setData] = useState<api.HomeResult | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const r = await api.home();
-    if (r.ok) setData(r);
+    if (r.ok) {
+      setData(r);
+      setErr(null);
+    } else setErr(api.errorText(r));
   }, []);
 
   useFocusEffect(
     useCallback(() => {
-      load();
+      void load();
     }, [load])
   );
 
@@ -48,43 +53,65 @@ export default function DashboardScreen() {
     setRefreshing(false);
   };
 
+  const unread = (data?.inboxUnread ?? 0) + (data?.annUnread ?? 0);
+  const quota = data?.quota ?? null;
+
   return (
-    <Screen>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', marginBottom: spacing(5) }}>
-        <View style={{ flex: 1, paddingRight: spacing(3) }}>
-          <Heading size="lg">{shop?.name ?? 'Fidelo'}</Heading>
-          <Text style={{ fontFamily: fonts.textMedium, fontSize: 13, color: colors.muted, marginTop: 3 }}>Aujourd’hui</Text>
+    <Screen scroll tabBar refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} colors={[colors.accent]} />}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: spacing(6), paddingTop: spacing(2.5) }}>
+        <Avatar name={shop?.name} />
+        <View style={{ flexDirection: 'row', gap: spacing(2.5) }}>
+          <SupportButton shopName={shop?.name} />
+          <View>
+            <RoundButton icon="notifications-outline" label="Messages" onPress={() => navigation.navigate('Tabs', { screen: 'Inbox' } as never)} />
+            {unread > 0 && <View style={{ position: 'absolute', top: 2, right: 2, width: 12, height: 12, borderRadius: 6, backgroundColor: colors.accent, borderWidth: 2, borderColor: colors.bg }} />}
+          </View>
         </View>
-        <SupportButton shopName={shop?.name} />
       </View>
 
-      <FlatList
-        data={data?.feed ?? []}
-        keyExtractor={(c) => c.id}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.terracotta} />}
-        ListHeaderComponent={
-          <View style={{ flexDirection: 'row', gap: spacing(3), marginBottom: spacing(5) }}>
-            <Stat label="POINTS" value={data?.today.pts ?? '–'} color={colors.terracotta} />
-            <Stat label="CADEAUX" value={data?.today.rw ?? '–'} color={colors.green} />
-            <Stat label="CLIENTS" value={data?.nClients ?? '–'} color={colors.ink} />
-          </View>
-        }
-        ListEmptyComponent={
-          <Text style={{ fontFamily: fonts.text, color: colors.faint, textAlign: 'center', marginTop: 40 }}>
-            Aucun passage récent.
-          </Text>
-        }
-        renderItem={({ item }) => (
-          <Card style={{ marginBottom: spacing(2.5), flexDirection: 'row', alignItems: 'center' }}>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: fonts.textBold, color: colors.ink }}>{item.name}</Text>
-              <Text style={{ fontFamily: fonts.text, fontSize: 12, color: colors.muted, marginTop: 2 }}>
-                {timeAgo(item.last)} · {item.points} pts
-              </Text>
-            </View>
-          </Card>
+      <View style={{ paddingHorizontal: spacing(6), paddingTop: spacing(6) }}>
+        <Text style={{ fontFamily: fonts.medium, fontSize: 13, letterSpacing: 1.5, color: colors.muted }}>POINTS DONNÉS AUJOURD’HUI</Text>
+        <BigNumber value={data ? data.today.pts : '–'} size={150} style={{ marginLeft: -4, marginTop: spacing(1) }} />
+        {quota !== null && quota <= 5 ? (
+          <Pill text={quota === 0 ? 'Formule complète' : `Encore ${quota} place${quota > 1 ? 's' : ''} client`} tone="dark" />
+        ) : (
+          <Pill text={data ? `${data.nClients} client${data.nClients > 1 ? 's' : ''} au total` : 'Chargement…'} />
         )}
-      />
+      </View>
+
+      <View style={{ flexDirection: 'row', gap: spacing(8.5), paddingHorizontal: spacing(6), paddingTop: spacing(7) }}>
+        <Stat value={data?.today.rw ?? '–'} label="cadeaux" />
+        <Stat value={data?.nClients ?? '–'} label="clients" />
+        <Stat value={unread} label="non lus" />
+      </View>
+
+      <View style={{ paddingHorizontal: spacing(6), marginTop: spacing(7.5), gap: spacing(3) }}>
+        <Button title="Scanner une carte" icon="scan" onPress={() => navigation.navigate('Scan')} style={{ height: 76, borderRadius: 38 }} />
+        <View style={{ flexDirection: 'row', gap: spacing(3) }}>
+          <Button title="Nouveau" icon="person-add-outline" variant="secondary" size="md" style={{ flex: 1 }} onPress={() => navigation.navigate('ClientDetail', { mode: 'create' })} />
+          <Button title="Saisir code" icon="keypad-outline" variant="secondary" size="md" style={{ flex: 1 }} onPress={() => navigation.navigate('Scan', { manual: true })} />
+        </View>
+      </View>
+
+      <Label style={{ marginTop: spacing(8) }}>Activité récente</Label>
+      {err ? <Empty text={err} /> : null}
+      {!err && data && data.feed.length === 0 ? <Empty text="Aucun passage pour l’instant. Scannez la carte d’un client pour commencer." /> : null}
+      {(data?.feed ?? []).slice(0, 8).map((c, i, arr) => (
+        <Row
+          key={c.id}
+          leading={<Avatar name={c.name} />}
+          title={c.name}
+          sub={timeAgo(c.last)}
+          last={i === arr.length - 1}
+          onPress={() => navigation.navigate('ClientDetail', { mode: 'view', cid: c.id })}
+          right={
+            <Text style={{ fontFamily: fonts.bold, fontSize: 22, letterSpacing: -0.8, color: colors.text }}>
+              {c.points}
+              <Text style={{ fontFamily: fonts.medium, fontSize: 14, color: colors.muted, letterSpacing: 0 }}> pts</Text>
+            </Text>
+          }
+        />
+      ))}
     </Screen>
   );
 }

@@ -1,39 +1,72 @@
-import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import * as Haptics from 'expo-haptics';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Text, View } from 'react-native';
 import * as api from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { Button, Card, Field, Pill, Screen } from '../components/ui';
-import { colors, spacing } from '../theme/theme';
+import { Avatar, BigNumber, Button, Field, Label, Message, NavBar, Pill, Progress, RoundButton, Row, Screen, Sub, Title } from '../components/ui';
 import type { RootStackParamList } from '../navigation/types';
+import { colors, fonts, spacing } from '../theme/theme';
 
 type Route = RouteProp<RootStackParamList, 'ClientDetail'>;
+
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+
+/* Le serveur stocke l'anniversaire en MM-DD (jamais l'année) et attend
+   AAAA-MM-JJ en entrée : on saisit « JJ/MM » et on envoie 2000-MM-JJ. */
+function bdayToInput(b?: string): string {
+  const m = /^(\d{2})-(\d{2})$/.exec(b ?? '');
+  return m ? `${m[2]}/${m[1]}` : '';
+}
+function bdayToApi(v: string): string | null {
+  const t = v.trim();
+  if (!t) return '';
+  const m = /^(\d{1,2})\s*[/.-]\s*(\d{1,2})$/.exec(t);
+  if (!m) return null;
+  const d = m[1].padStart(2, '0');
+  const mo = m[2].padStart(2, '0');
+  return `2000-${mo}-${d}`;
+}
+function bdayLabel(b?: string): string {
+  const m = /^(\d{2})-(\d{2})$/.exec(b ?? '');
+  if (!m) return 'Non renseigné';
+  return `${parseInt(m[2], 10)} ${MOIS[parseInt(m[1], 10) - 1] ?? ''}`;
+}
 
 export default function ClientDetailScreen() {
   const route = useRoute<Route>();
   const navigation = useNavigation();
   const { shop } = useAuth();
   const isCreate = route.params.mode === 'create';
+  const cid = route.params.mode === 'view' ? route.params.cid : null;
 
   const [client, setClient] = useState<api.Client | null>(null);
   const [loading, setLoading] = useState(!isCreate);
+  const [loadErr, setLoadErr] = useState<string | null>(null);
   const [editing, setEditing] = useState(isCreate);
   const [name, setName] = useState('');
   const [tel, setTel] = useState('');
+  const [bday, setBday] = useState('');
   const [saving, setSaving] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+
+  const fill = (c: api.Client) => {
+    setClient(c);
+    setName(c.name);
+    setTel(c.tel === '—' ? '' : c.tel);
+    setBday(bdayToInput(c.bday));
+  };
 
   const load = useCallback(async () => {
-    if (isCreate) return;
+    if (!cid) return;
     setLoading(true);
-    const r = await api.getClient(route.params.cid);
+    const r = await api.getClient(cid);
     setLoading(false);
-    if (r.ok) {
-      setClient(r.client);
-      setName(r.client.name);
-      setTel(r.client.tel === '—' ? '' : r.client.tel);
-    }
-  }, [isCreate, route.params]);
+    if (r.ok) fill(r.client);
+    else setLoadErr(api.errorText(r, 'Client introuvable.'));
+  }, [cid]);
 
   useEffect(() => {
     void (async () => {
@@ -41,29 +74,73 @@ export default function ClientDetailScreen() {
     })();
   }, [load]);
 
+  const flash = (t: string) => {
+    setNote(t);
+    setTimeout(() => setNote(null), 2500);
+  };
+
   const save = async () => {
     if (!name.trim()) {
       setErr('Le nom est obligatoire.');
       return;
     }
+    const b = bdayToApi(bday);
+    if (b === null) {
+      setErr('Anniversaire : format JJ/MM (ex. 14/07).');
+      return;
+    }
     setSaving(true);
     setErr(null);
-    const r = isCreate
-      ? await api.addClient(name.trim(), tel.trim())
-      : await api.editClient((client as api.Client).id, name.trim(), tel.trim());
+    const r = isCreate ? await api.addClient(name.trim(), tel.trim(), b) : await api.editClient((client as api.Client).id, name.trim(), tel.trim(), b);
     setSaving(false);
     if (r.ok) {
-      setClient(r.client);
+      if (isCreate) {
+        navigation.goBack();
+        return;
+      }
+      fill(r.client);
       setEditing(false);
-      if (isCreate) navigation.goBack();
-    } else {
-      setErr(r.message ?? 'Erreur — réessayez.');
-    }
+    } else setErr(r.error === 'bday' ? 'Date d’anniversaire invalide.' : api.errorText(r));
+  };
+
+  const adjust = async (delta: number) => {
+    if (!client || busy) return;
+    setBusy(true);
+    const r = await api.adjustPoints(client.id, delta);
+    setBusy(false);
+    if (r.ok) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      setClient(r.client);
+    } else flash(api.errorText(r));
+  };
+
+  const redeem = (rw: api.Reward) => {
+    if (!client) return;
+    Alert.alert(`Offrir « ${rw.t} » ?`, `${rw.pts} points seront déduits de la carte de ${client.name}.`, [
+      { text: 'Annuler', style: 'cancel' },
+      {
+        text: 'Offrir',
+        onPress: async () => {
+          const r = await api.redeemReward(client.id, rw.pts);
+          if (r.ok) {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            setClient(r.client);
+            flash('Récompense offerte ✓');
+          } else Alert.alert('Récompense non validée', api.errorText(r));
+        },
+      },
+    ]);
+  };
+
+  const relance = async () => {
+    if (!client) return;
+    const r = await api.relance(client.id);
+    flash(r.ok ? 'Relance envoyée ✓' : api.errorText(r));
   };
 
   const remove = () => {
     if (!client) return;
-    Alert.alert('Supprimer ce client ?', 'Sa carte cessera de fonctionner. Un historique de 30 jours est conservé.', [
+    Alert.alert('Supprimer ce client ?', 'Sa carte cessera de fonctionner. Il reste 30 jours dans la corbeille.', [
       { text: 'Annuler', style: 'cancel' },
       {
         text: 'Supprimer',
@@ -71,133 +148,118 @@ export default function ClientDetailScreen() {
         onPress: async () => {
           const r = await api.deleteClient(client.id);
           if (r.ok) navigation.goBack();
+          else Alert.alert('Erreur', api.errorText(r));
         },
       },
     ]);
   };
 
-  const adjust = async (delta: number) => {
-    if (!client) return;
-    const r = await api.adjustPoints(client.id, delta);
-    if (r.ok) setClient(r.client);
-  };
-
-  const redeem = (rw: number) => {
-    if (!client) return;
-    Alert.alert('Confirmer la récompense ?', `${rw} points seront déduits.`, [
+  const more = () =>
+    Alert.alert(client?.name ?? 'Client', undefined, [
+      { text: 'Modifier la fiche', onPress: () => setEditing(true) },
+      { text: 'Supprimer le client', style: 'destructive', onPress: remove },
       { text: 'Annuler', style: 'cancel' },
-      {
-        text: 'Confirmer',
-        onPress: async () => {
-          const r = await api.redeemReward(client.id, rw);
-          if (r.ok) setClient(r.client);
-          else Alert.alert('Erreur', r.message ?? r.error ?? 'Impossible de valider.');
-        },
-      },
     ]);
-  };
 
-  const [relanceSent, setRelanceSent] = useState(false);
-  const sendRelance = async () => {
-    if (!client) return;
-    const r = await api.relance(client.id);
-    if (r.ok) {
-      setRelanceSent(true);
-      setTimeout(() => setRelanceSent(false), 2500);
-    }
-  };
-
-  if (loading) return <Screen />;
-
+  /* ---------- Formulaire (création / modification) ---------- */
   if (editing) {
     return (
-      <Screen>
-        <Text style={{ fontSize: 20, fontWeight: '700', color: colors.ink, marginBottom: spacing(4) }}>
-          {isCreate ? 'Nouveau client' : 'Modifier la fiche'}
-        </Text>
-        <Field label="Nom" value={name} onChangeText={setName} placeholder="Prénom Nom" />
-        <Field label="Téléphone (optionnel)" value={tel} onChangeText={setTel} keyboardType="phone-pad" />
-        {err && <Text style={{ color: colors.danger, fontSize: 13, marginBottom: 10 }}>{err}</Text>}
-        <Button title="Enregistrer" onPress={save} loading={saving} />
-        <View style={{ height: 8 }} />
-        <Button
-          title="Annuler"
-          variant="secondary"
-          onPress={() => (isCreate ? navigation.goBack() : setEditing(false))}
-        />
+      <Screen
+        scroll
+        dock={
+          <>
+            <Button title={isCreate ? 'Ajouter le client' : 'Enregistrer'} onPress={save} loading={saving} />
+            {!isCreate && <Button title="Annuler" variant="ghost" onPress={() => setEditing(false)} />}
+          </>
+        }
+      >
+        <NavBar left={isCreate ? 'close' : 'back'} onLeft={isCreate ? undefined : () => setEditing(false)} />
+        <Title>{isCreate ? 'Nouveau client' : 'Modifier'}</Title>
+        {isCreate && <Sub>Sa carte de fidélité est créée tout de suite.</Sub>}
+        <Field label="Nom" value={name} onChangeText={setName} placeholder="Prénom Nom" autoFocus={isCreate} />
+        <Field label="Téléphone (facultatif)" value={tel} onChangeText={setTel} keyboardType="phone-pad" placeholder="06 12 34 56 78" />
+        <Field label="Anniversaire (facultatif)" value={bday} onChangeText={setBday} keyboardType="numbers-and-punctuation" placeholder="JJ/MM" hint="Jour et mois seulement — jamais l’année." />
+        <Message text={err} />
       </Screen>
     );
   }
 
-  if (!client) return <Screen />;
+  if (loading || !client) {
+    return (
+      <Screen>
+        <NavBar />
+        {loadErr ? <Sub style={{ textAlign: 'center', marginTop: spacing(10) }}>{loadErr}</Sub> : <ActivityIndicator color={colors.accent} style={{ marginTop: spacing(16) }} />}
+      </Screen>
+    );
+  }
+
+  const rewards = [...(shop?.rewards ?? [])].sort((a, b) => a.pts - b.pts);
+  const target = client.next?.pts ?? (shop?.goal as number | undefined) ?? 10;
+  const hasTel = !!client.tel && client.tel !== '—';
 
   return (
-    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={{ padding: spacing(5) }}>
-      <Text style={{ fontSize: 24, fontWeight: '700', color: colors.ink }}>{client.name}</Text>
-      <Text style={{ fontSize: 13.5, color: colors.muted, marginTop: 2, marginBottom: spacing(5) }}>
-        {client.tel && client.tel !== '—' ? client.tel : 'Pas de téléphone'}
-      </Text>
-
-      <View style={{ flexDirection: 'row', gap: spacing(3), marginBottom: spacing(5) }}>
-        <Card style={{ flex: 1, alignItems: 'center' }}>
-          <Text style={{ fontSize: 26, fontWeight: '700', color: colors.terracotta }}>{client.points}</Text>
-          <Text style={{ fontSize: 11, color: colors.muted, fontWeight: '700' }}>POINTS</Text>
-        </Card>
-        <Card style={{ flex: 1, alignItems: 'center' }}>
-          <Text style={{ fontSize: 26, fontWeight: '700', color: colors.ink }}>{client.visits}</Text>
-          <Text style={{ fontSize: 11, color: colors.muted, fontWeight: '700' }}>VISITES</Text>
-        </Card>
-      </View>
-
-      <View style={{ flexDirection: 'row', gap: spacing(3), marginBottom: spacing(5) }}>
-        <Pressable onPress={() => adjust(-1)} style={{ flex: 1 }}>
-          <Card style={{ alignItems: 'center' }}>
-            <Text style={{ fontWeight: '700', color: colors.ink }}>− 1 point</Text>
-          </Card>
-        </Pressable>
-        <Pressable onPress={() => adjust(1)} style={{ flex: 1 }}>
-          <Card style={{ alignItems: 'center' }}>
-            <Text style={{ fontWeight: '700', color: colors.ink }}>+ 1 point</Text>
-          </Card>
-        </Pressable>
-      </View>
-
-      {shop && shop.rewards.length > 0 && (
-        <>
-          <Text style={{ fontSize: 15, fontWeight: '700', color: colors.ink, marginBottom: spacing(2.5) }}>
-            Récompenses
+    <Screen scroll>
+      <NavBar right={<RoundButton icon="ellipsis-horizontal" label="Plus d’options" onPress={more} />} />
+      <View style={{ flexDirection: 'row', gap: spacing(4), alignItems: 'center', paddingHorizontal: spacing(6), paddingTop: spacing(3) }}>
+        <Avatar name={client.name} size={64} accent />
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontFamily: fonts.bold, fontSize: 32, lineHeight: 34, letterSpacing: -1.2, color: colors.text }} numberOfLines={2}>
+            {client.name}
           </Text>
-          {shop.rewards.map((r) => {
-            const can = client.points >= r.pts;
+          <Text style={{ fontFamily: fonts.regular, fontSize: 15.5, color: colors.muted, marginTop: 4 }}>
+            {client.visits} visite{client.visits > 1 ? 's' : ''}
+          </Text>
+        </View>
+      </View>
+
+      <Label>Points</Label>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: spacing(2.5), paddingHorizontal: spacing(6) }}>
+        <BigNumber value={client.points} size={120} style={{ marginLeft: -4 }} />
+        <Text style={{ fontFamily: fonts.semibold, fontSize: 28, color: colors.muted }}>/ {target}</Text>
+      </View>
+      <View style={{ paddingHorizontal: spacing(6), marginTop: spacing(3) }}>
+        <Progress value={client.points} target={target} />
+        <Text style={{ fontFamily: fonts.regular, fontSize: 14.5, color: colors.muted, marginTop: spacing(2.5) }}>
+          {client.claim ? `Récompense disponible : ${client.claim.t}` : client.next ? `Encore ${Math.max(0, client.next.pts - client.points)} pt(s) pour « ${client.next.t} »` : ' '}
+        </Text>
+      </View>
+
+      <View style={{ flexDirection: 'row', gap: spacing(2.5), paddingHorizontal: spacing(6), marginTop: spacing(6) }}>
+        <Button title="1 point" icon="add" size="md" style={{ flex: 1.25 }} onPress={() => adjust(1)} disabled={busy} />
+        <Button title="1" icon="remove" size="md" variant="secondary" style={{ flex: 0.8 }} onPress={() => adjust(-1)} disabled={busy || client.points <= 0} />
+        <Button title="Relancer" icon="chatbubble-outline" size="md" variant="secondary" style={{ flex: 1.2 }} onPress={relance} />
+      </View>
+      <Message text={note} ok={!!note && note.endsWith('✓')} />
+
+      {rewards.length > 0 && (
+        <>
+          <Label style={{ marginTop: spacing(8) }}>Récompenses</Label>
+          {rewards.map((rw, i) => {
+            const can = client.points >= rw.pts;
             return (
-              <Card key={r.pts} style={{ marginBottom: spacing(2.5), flexDirection: 'row', alignItems: 'center' }}>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontWeight: '700', color: colors.ink }}>{r.t}</Text>
-                  <Text style={{ fontSize: 12, color: colors.muted }}>{r.pts} points</Text>
-                </View>
-                <Pill text={can ? 'Disponible' : 'Verrouillée'} tone={can ? 'green' : 'ink'} />
-                {can && (
-                  <Pressable onPress={() => redeem(r.pts)} style={{ marginLeft: spacing(3) }}>
-                    <Text style={{ color: colors.terracotta, fontWeight: '700' }}>Remettre</Text>
-                  </Pressable>
-                )}
-              </Card>
+              <Row
+                key={rw.pts}
+                icon="gift-outline"
+                title={rw.t}
+                sub={can ? 'Disponible' : `${rw.pts - client.points} pt(s) manquant(s)`}
+                last={i === rewards.length - 1}
+                onPress={can ? () => redeem(rw) : undefined}
+                right={can ? <Pill text="Offrir" /> : <Pill text={`${rw.pts} pts`} tone="dark" />}
+              />
             );
           })}
         </>
       )}
 
-      <View style={{ marginTop: spacing(4) }}>
-        <Button
-          title={relanceSent ? '✓ Relance envoyée' : '🔔 Relancer ce client'}
-          variant="secondary"
-          onPress={sendRelance}
-        />
-        <View style={{ height: 8 }} />
-        <Button title="✏️ Modifier la fiche" variant="secondary" onPress={() => setEditing(true)} />
-        <View style={{ height: 8 }} />
-        <Button title="🗑️ Supprimer le client" variant="danger" onPress={remove} />
-      </View>
-    </ScrollView>
+      <Label style={{ marginTop: spacing(8) }}>Informations</Label>
+      <Row
+        icon="call-outline"
+        title="Téléphone"
+        sub={hasTel ? client.tel : 'Non renseigné'}
+        onPress={hasTel ? () => Linking.openURL(`tel:${client.tel.replace(/\s/g, '')}`) : () => setEditing(true)}
+      />
+      <Row icon="calendar-outline" title="Dernière visite" sub={new Date(client.last * 1000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })} />
+      <Row icon="gift-outline" title="Anniversaire" sub={bdayLabel(client.bday)} last onPress={() => setEditing(true)} />
+    </Screen>
   );
 }

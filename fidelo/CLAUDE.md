@@ -466,3 +466,36 @@ projet passe par `git commit` + `git push`, jamais seulement par
   d'un vrai passage en variable d'environnement serveur (PHP via `.user.ini`
   ou équivalent cPanel), que le propriétaire peut préférer pour plus de
   propreté mais qui dépend de ce que l'hébergeur autorise.
+
+### Refonte « Cash App » + conformité Google Play (19 déc. 2026)
+
+- **Design** : choisi par le propriétaire parmi 20 maquettes — noir #000,
+  vert néon #00d64f (texte noir dessus), police Outfit, boutons pilule 64 px,
+  gros chiffres, onglets icônes seules avec bouton Scanner central rond vert.
+  Primitives dans `src/components/ui.tsx` (Screen/NavBar/Button/Field/Row/
+  Chip/Pill/Toggle/Progress/BigNumber), tokens dans `src/theme/theme.ts`.
+  Tous les écrans recodés (Login, Signup, Pin, Dashboard, Scan plein écran
+  vert au succès, Clients avec filtres segments, ClientDetail, Inbox,
+  Broadcast/BroadcastHistory, Réglages + 7 sous-écrans).
+- **Icônes** : les assets étaient encore ceux du MODÈLE Expo (« A » bleu) —
+  remplacés par la marque Fidelo (rond vert, F noir, point blanc, fond noir),
+  générés par script PIL. Visuels Play prêts dans `fidelo-merchant-app/store/`
+  (icône 512, bannière 1024×500).
+- **Suppression de compte** (obligatoire Play) : `api.php?a=account_delete`
+  (mot de passe + résiliation Stripe `st_cancel_shop` + `shop_delete_account`
+  qui efface index, shard, cartes, logos), page web publique
+  `supprimer-compte.php` (URL à déclarer dans la Play Console), écran app
+  Réglages → Supprimer mon compte. Politique de confidentialité complétée
+  (section application mobile + suppression).
+- **Permissions** : `blockedPermissions` + `recordAudioAndroid:false` →
+  manifeste final vérifié par prebuild = CAMERA, INTERNET, USE_BIOMETRIC,
+  USE_FINGERPRINT, VIBRATE. ⚠️ Piège vécu : `cameraPermission:false` dans le
+  plugin expo-image-picker RETIRE aussi la permission CAMERA du scanner —
+  ne jamais le remettre. Le logo passe par le sélecteur photo système (aucune
+  permission photos).
+- **Paiements** : aucune incitation à payer dans l'app (règles Play
+  Payments) — `api.errorText()` remplace les messages serveur « Passez en
+  illimité » (codes `quota`/`expired`) par un texte neutre. Ne jamais afficher
+  `r.message` brut pour ces codes.
+- **Support** : `src/config/support.ts` (tél/WhatsApp/e-mail publics du
+  propriétaire) + feuille SupportSheet (Login, Dashboard, Réglages).

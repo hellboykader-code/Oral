@@ -1,31 +1,27 @@
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import React, { useCallback, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, RefreshControl, Text, View } from 'react-native';
 import * as api from '../api/client';
-import { Button, Card, Field, Pill } from '../components/ui';
-import { colors, spacing } from '../theme/theme';
-
-const SEGMENTS: { v: api.Segment; label: string }[] = [
-  { v: 'all', label: 'Tous' },
-  { v: 'champions', label: 'Champions' },
-  { v: 'fideles', label: 'Fidèles' },
-  { v: 'nouveaux', label: 'Nouveaux' },
-  { v: 'endormis', label: 'Endormis' },
-];
+import { Avatar, Chip, Empty, Icon, Row, Screen } from '../components/ui';
+import type { RootStackNavigation } from '../navigation/types';
+import { colors, fonts, spacing } from '../theme/theme';
+import { timeAgo } from './DashboardScreen';
 
 export default function InboxScreen() {
+  const navigation = useNavigation<RootStackNavigation>();
+  const [tab, setTab] = useState<'clients' | 'annonces'>('clients');
   const [messages, setMessages] = useState<api.InboxMessage[]>([]);
-  const [history, setHistory] = useState<api.BroadcastItem[]>([]);
-  const [segment, setSegment] = useState<api.Segment>('all');
-  const [title, setTitle] = useState('');
-  const [body, setBody] = useState('');
-  const [sending, setSending] = useState(false);
-  const [sentMsg, setSentMsg] = useState<string | null>(null);
+  const [annonces, setAnnonces] = useState<api.Announcement[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const [inboxRes, histRes] = await Promise.all([api.getInbox(), api.getBroadcastHistory()]);
-    if (inboxRes.ok) setMessages(inboxRes.messages);
-    if (histRes.ok) setHistory(histRes.items);
+    const [m, a] = await Promise.all([api.getInbox(), api.getAnnouncements()]);
+    setLoaded(true);
+    if (m.ok) setMessages(m.messages);
+    if (a.ok) setAnnonces(a.items);
+    setErr(!m.ok ? api.errorText(m) : null);
   }, []);
 
   useFocusEffect(
@@ -34,90 +30,74 @@ export default function InboxScreen() {
     }, [load])
   );
 
-  const send = async () => {
-    if (!body.trim()) {
-      setSentMsg('Écrivez un message.');
-      return;
-    }
-    setSending(true);
-    setSentMsg(null);
-    const r = await api.sendBroadcast(title.trim() || 'Fidelo', body.trim(), segment);
-    setSending(false);
-    if (r.ok) {
-      setSentMsg(`✓ Envoyé à ${r.clients} client(s) (${r.sent} notification(s) poussée(s)).`);
-      setTitle('');
-      setBody('');
-      load();
-    } else {
-      setSentMsg('Erreur — réessayez.');
-    }
-  };
+  const unread = messages.filter((m) => !m.read).length;
 
   return (
-    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={{ padding: spacing(5) }}>
-      <Text style={{ fontSize: 20, fontWeight: '700', color: colors.ink, marginBottom: spacing(4) }}>
-        Messages & annonces
-      </Text>
-
-      <Text style={{ fontSize: 15, fontWeight: '700', color: colors.ink, marginBottom: spacing(2.5) }}>
-        Envoyer un message groupé
-      </Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing(2), marginBottom: spacing(3) }}>
-        {SEGMENTS.map((s) => (
-          <Pressable key={s.v} onPress={() => setSegment(s.v)}>
-            <Pill text={s.label} tone={segment === s.v ? 'terracotta' : 'ink'} />
-          </Pressable>
-        ))}
+    <Screen
+      scroll
+      tabBar
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          tintColor={colors.accent}
+          colors={[colors.accent]}
+          onRefresh={async () => {
+            setRefreshing(true);
+            await load();
+            setRefreshing(false);
+          }}
+        />
+      }
+    >
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: spacing(6), paddingTop: spacing(3.5) }}>
+        <Text style={{ fontFamily: fonts.bold, fontSize: 44, lineHeight: 46, letterSpacing: -1.8, color: colors.text }}>Messages</Text>
+        <Pressable
+          onPress={() => navigation.navigate('Broadcast')}
+          style={({ pressed }) => ({ backgroundColor: colors.accent, borderRadius: 22, paddingVertical: 10, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.8 : 1 })}
+        >
+          <Icon name="add" size={18} color={colors.accentInk} />
+          <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: colors.accentInk }}>Groupé</Text>
+        </Pressable>
       </View>
-      <Field placeholder="Titre (optionnel)" value={title} onChangeText={setTitle} />
-      <Field
-        placeholder="Votre message…"
-        value={body}
-        onChangeText={setBody}
-        multiline
-        numberOfLines={3}
-        style={{ minHeight: 80, textAlignVertical: 'top' }}
-      />
-      {sentMsg && <Text style={{ color: colors.muted, fontSize: 13, marginBottom: spacing(2) }}>{sentMsg}</Text>}
-      <Button title="Envoyer" onPress={send} loading={sending} />
 
-      <View style={{ height: spacing(8) }} />
+      <View style={{ flexDirection: 'row', gap: spacing(2), paddingHorizontal: spacing(6), paddingTop: spacing(4), paddingBottom: spacing(2) }}>
+        <Chip label="Clients" count={unread || undefined} selected={tab === 'clients'} onPress={() => setTab('clients')} />
+        <Chip label="Annonces Fidelo" selected={tab === 'annonces'} onPress={() => setTab('annonces')} />
+      </View>
 
-      <Text style={{ fontSize: 15, fontWeight: '700', color: colors.ink, marginBottom: spacing(2.5) }}>
-        Messages de vos clients
-      </Text>
-      {messages.length === 0 ? (
-        <Text style={{ color: colors.faint, marginBottom: spacing(5) }}>Aucun message.</Text>
+      {tab === 'clients' ? (
+        <>
+          {loaded && messages.length === 0 && <Empty text={err ?? 'Aucun message. Vos clients peuvent vous écrire depuis leur carte de fidélité.'} />}
+          {messages.map((m, i) => (
+            <Row
+              key={m.id ?? `${m.at}-${i}`}
+              leading={<Avatar name={m.name} />}
+              title={m.name}
+              sub={m.text}
+              last={i === messages.length - 1}
+              onPress={m.cid ? () => navigation.navigate('ClientDetail', { mode: 'view', cid: m.cid as string }) : undefined}
+              right={
+                <View style={{ alignItems: 'flex-end', gap: 6 }}>
+                  <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted }}>{timeAgo(m.at)}</Text>
+                  {!m.read && <View style={{ width: 11, height: 11, borderRadius: 6, backgroundColor: colors.accent }} />}
+                </View>
+              }
+            />
+          ))}
+          <Row icon="time-outline" title="Historique des envois groupés" onPress={() => navigation.navigate('BroadcastHistory')} last />
+        </>
       ) : (
-        messages.map((m, i) => (
-          <Card key={i} style={{ marginBottom: spacing(2.5) }}>
-            <Text style={{ fontWeight: '700', color: colors.ink }}>{m.name}</Text>
-            <Text style={{ color: colors.ink, marginTop: 4 }}>{m.body}</Text>
-            <Text style={{ fontSize: 11, color: colors.faint, marginTop: 4 }}>
-              {new Date(m.at * 1000).toLocaleString('fr-FR')}
-            </Text>
-          </Card>
-        ))
+        <>
+          {loaded && annonces.length === 0 && <Empty text="Aucune annonce de l’équipe Fidelo pour le moment." />}
+          {annonces.map((a, i) => (
+            <View key={`${a.at}-${i}`} style={{ marginHorizontal: spacing(6), marginTop: spacing(3), backgroundColor: colors.card, borderRadius: 24, padding: spacing(5) }}>
+              <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: colors.muted }}>{new Date(a.at * 1000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}</Text>
+              <Text style={{ fontFamily: fonts.bold, fontSize: 19, letterSpacing: -0.4, color: colors.text, marginTop: 4 }}>{a.title}</Text>
+              <Text style={{ fontFamily: fonts.regular, fontSize: 15.5, lineHeight: 22, color: '#cfcfcf', marginTop: 6 }}>{a.body}</Text>
+            </View>
+          ))}
+        </>
       )}
-
-      <View style={{ height: spacing(8) }} />
-
-      <Text style={{ fontSize: 15, fontWeight: '700', color: colors.ink, marginBottom: spacing(2.5) }}>
-        Historique des envois groupés
-      </Text>
-      {history.length === 0 ? (
-        <Text style={{ color: colors.faint, marginBottom: spacing(10) }}>Aucun envoi.</Text>
-      ) : (
-        history.map((h, i) => (
-          <Card key={i} style={{ marginBottom: spacing(2.5) }}>
-            <Text style={{ fontWeight: '700', color: colors.ink }}>{h.title}</Text>
-            <Text style={{ color: colors.muted, marginTop: 2, fontSize: 13 }}>{h.body}</Text>
-            <Text style={{ fontSize: 11, color: colors.faint, marginTop: 4 }}>
-              {new Date(h.at * 1000).toLocaleString('fr-FR')} · {h.clients} client(s) · {h.sent} notif(s)
-            </Text>
-          </Card>
-        ))
-      )}
-    </ScrollView>
+    </Screen>
   );
 }

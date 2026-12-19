@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { FlatList, Share, Text, View } from 'react-native';
+import { Share, Text, View } from 'react-native';
 import * as api from '../api/client';
-import { Button, Field, Screen } from '../components/ui';
-import { colors, spacing } from '../theme/theme';
+import { Button, Field, Label, Message, NavBar, Screen, Sub, Title } from '../components/ui';
+import { colors, fonts, spacing } from '../theme/theme';
 
 export default function BlankCardsScreen() {
   const [n, setN] = useState('10');
@@ -16,56 +16,47 @@ export default function BlankCardsScreen() {
     setErr(null);
     const r = await api.createBlankBatch(count);
     setLoading(false);
-    if (r.ok) {
-      setCards(r.cards);
-    } else {
-      setErr(r.error === 'quota' ? r.message ?? 'Quota atteint.' : 'Erreur — réessayez.');
-    }
+    if (r.ok) setCards(r.cards);
+    else setErr(api.errorText(r));
   };
 
   const shareList = async () => {
-    const text = cards.map((c) => `FIDELO:${c.card}`).join('\n');
-    await Share.share({ message: text });
+    await Share.share({ message: cards.map((c) => `FIDELO:${c.card}`).join('\n') });
   };
 
   return (
-    <Screen>
-      <Text style={{ fontSize: 20, fontWeight: '700', color: colors.ink, marginBottom: spacing(2) }}>
-        Cartes vierges
-      </Text>
-      <Text style={{ fontSize: 13, color: colors.muted, marginBottom: spacing(4) }}>
-        Génère un lot de cartes QR prêtes à imprimer, à remettre à vos futurs clients. Pour
-        l’impression des QR eux-mêmes, utilisez l’espace commerçant sur fidelo.site (cartesvierges.php).
-      </Text>
-
-      <View style={{ flexDirection: 'row', gap: spacing(3), alignItems: 'flex-start' }}>
+    <Screen
+      scroll
+      dock={
+        <>
+          <Button title="Générer les cartes" onPress={generate} loading={loading} />
+          {cards.length > 0 && <Button title="Partager les codes" icon="share-outline" variant="secondary" onPress={shareList} />}
+        </>
+      }
+    >
+      <NavBar />
+      <Title>Cartes vierges</Title>
+      <Sub>Préparez un lot de cartes à remettre à vos futurs clients. Au premier scan, vous saisissez simplement leur prénom.</Sub>
+      <View style={{ marginTop: spacing(6) }}>
         <Field
-          label="Nombre de cartes (1 à 200)"
+          label="Nombre de cartes"
+          hint="Entre 1 et 200. L’impression des QR se fait depuis votre espace sur fidelo.site."
           value={n}
-          onChangeText={setN}
+          onChangeText={(v) => setN(v.replace(/\D/g, '').slice(0, 3))}
           keyboardType="number-pad"
-          containerStyle={{ flex: 1 }}
         />
       </View>
-      {err && <Text style={{ color: colors.danger, fontSize: 13, marginBottom: spacing(2) }}>{err}</Text>}
-      <Button title="Générer" onPress={generate} loading={loading} />
-
+      <Message text={err} />
       {cards.length > 0 && (
         <>
-          <View style={{ height: spacing(4) }} />
-          <Button title="Partager la liste des codes" variant="secondary" onPress={shareList} />
-          <Text style={{ fontSize: 13, fontWeight: '700', color: colors.ink, marginTop: spacing(4), marginBottom: spacing(2) }}>
-            {cards.length} carte(s) générée(s)
-          </Text>
-          <FlatList
-            data={cards}
-            keyExtractor={(c) => c.id}
-            renderItem={({ item }) => (
-              <Text style={{ fontFamily: 'monospace', color: colors.muted, paddingVertical: 4 }}>
-                FIDELO:{item.card}
+          <Label>{cards.length} carte{cards.length > 1 ? 's' : ''} prête{cards.length > 1 ? 's' : ''}</Label>
+          <View style={{ paddingHorizontal: spacing(6) }}>
+            {cards.map((c) => (
+              <Text key={c.id} selectable style={{ fontFamily: fonts.medium, fontSize: 14, color: colors.muted, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: colors.line }}>
+                FIDELO:{c.card}
               </Text>
-            )}
-          />
+            ))}
+          </View>
         </>
       )}
     </Screen>

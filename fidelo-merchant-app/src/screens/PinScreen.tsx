@@ -1,15 +1,16 @@
+import * as Haptics from 'expo-haptics';
 import * as LocalAuthentication from 'expo-local-authentication';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
-import { Button, Heading, Screen } from '../components/ui';
+import { Button, Icon, Screen, Sub, Title } from '../components/ui';
 import { Logo } from '../components/Logo';
-import { colors, fonts, radius, shadow, spacing } from '../theme/theme';
+import { colors, fonts, spacing } from '../theme/theme';
 import { cachePinForBiometrics, getCachedPin } from '../storage/secure';
 
 const ERROR_LABELS: Record<string, string> = {
   bad: 'Code incorrect.',
-  locked: 'Trop d\'essais — réessayez dans quelques minutes.',
+  locked: 'Trop d’essais — réessayez dans quelques minutes.',
   nodevice: 'Session expirée sur cet appareil — reconnectez-vous avec votre mot de passe.',
   network: 'Connexion impossible. Vérifiez votre réseau.',
 };
@@ -20,7 +21,7 @@ export default function PinScreen() {
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [bioAvailable, setBioAvailable] = useState(false);
-  const [askToSaveBio, setAskToSaveBio] = useState(false);
+  const [askToSaveBio, setAskToSaveBio] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -32,18 +33,22 @@ export default function PinScreen() {
   }, []);
 
   const submitPin = useCallback(
-    async (pin: string) => {
+    async (pin: string, fromBio = false) => {
       setLoading(true);
       setErr(null);
       const r = await doPin(pin);
       setLoading(false);
       if (!r.ok) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
         setErr(ERROR_LABELS[r.error ?? ''] ?? 'Erreur.');
         setDigits('');
         return;
       }
+      if (fromBio) return;
+      const hw = await LocalAuthentication.hasHardwareAsync();
+      const enrolled = hw ? await LocalAuthentication.isEnrolledAsync() : false;
       const cached = await getCachedPin();
-      if (!cached) setAskToSaveBio(true);
+      if (hw && enrolled && !cached) setAskToSaveBio(pin);
     },
     [doPin]
   );
@@ -55,7 +60,7 @@ export default function PinScreen() {
     });
     if (result.success) {
       const pin = await getCachedPin();
-      if (pin) await submitPin(pin);
+      if (pin) await submitPin(pin, true);
     }
   }, [submitPin]);
 
@@ -64,121 +69,102 @@ export default function PinScreen() {
     void (async () => {
       await unlockWithBiometrics();
     })();
-    // on ne relance pas à chaque frappe : seulement à l'arrivée sur l'écran
+    // seulement à l'arrivée sur l'écran, pas à chaque frappe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bioAvailable]);
 
   const press = (d: string) => {
-    if (digits.length >= 4) return;
+    if (digits.length >= 4 || loading) return;
+    Haptics.selectionAsync();
     const next = digits + d;
     setDigits(next);
     if (next.length === 4) submitPin(next);
   };
   const backspace = () => setDigits((d) => d.slice(0, -1));
 
-  const saveBiometrics = async (yes: boolean) => {
-    setAskToSaveBio(false);
-    if (yes) await cachePinForBiometrics(digits || '');
-  };
-
   if (askToSaveBio) {
     return (
-      <Screen style={{ justifyContent: 'center' }}>
-        <Heading size="md" style={{ marginBottom: 10 }}>
-          Activer le déverrouillage par empreinte ?
-        </Heading>
-        <Text style={{ fontFamily: fonts.text, fontSize: 14, color: colors.muted, marginBottom: 24, lineHeight: 20 }}>
-          La prochaine fois, Face/Touch ID suffira — plus besoin de retaper le code sur cet appareil.
-        </Text>
-        <Button title="Activer" onPress={() => saveBiometrics(true)} />
-        <View style={{ height: 10 }} />
-        <Button title="Non merci" variant="secondary" onPress={() => saveBiometrics(false)} />
+      <Screen
+        dock={
+          <>
+            <Button
+              title="Activer"
+              icon="finger-print"
+              onPress={async () => {
+                await cachePinForBiometrics(askToSaveBio);
+                setAskToSaveBio(null);
+              }}
+            />
+            <Button title="Plus tard" variant="ghost" onPress={() => setAskToSaveBio(null)} />
+          </>
+        }
+      >
+        <View style={{ flex: 1, justifyContent: 'center' }}>
+          <View style={{ alignItems: 'center', marginBottom: spacing(8) }}>
+            <View style={{ width: 120, height: 120, borderRadius: 60, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="finger-print" size={60} color={colors.accentInk} />
+            </View>
+          </View>
+          <Title style={{ textAlign: 'center' }}>Déverrouillage{'\n'}par empreinte ?</Title>
+          <Sub style={{ textAlign: 'center' }}>La prochaine fois, votre empreinte ou votre visage suffira sur ce téléphone.</Sub>
+        </View>
       </Screen>
     );
   }
 
-  return (
-    <Screen style={{ justifyContent: 'center', alignItems: 'center' }}>
-      <Logo size={44} />
-      <Text style={{ fontFamily: fonts.serif, fontSize: 19, color: colors.ink, marginTop: spacing(3) }}>
-        {shop?.name ?? 'Fidelo'}
-      </Text>
-      <Text style={{ fontFamily: fonts.textMedium, fontSize: 13, color: colors.muted, marginTop: 4, marginBottom: 28 }}>
-        Entrez votre code à 4 chiffres
-      </Text>
+  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
-      <View style={styles.dotsRow}>
-        {[0, 1, 2, 3].map((i) => (
-          <View key={i} style={[styles.dot, i < digits.length && styles.dotFilled]} />
-        ))}
+  return (
+    <Screen>
+      <View style={{ alignItems: 'center', paddingTop: spacing(10) }}>
+        <Logo size={60} />
+        <Text style={{ fontFamily: fonts.bold, fontSize: 32, letterSpacing: -1.2, color: colors.text, marginTop: spacing(4.5) }} numberOfLines={1}>
+          {shop?.name ?? 'Fidelo'}
+        </Text>
+        <Text style={{ fontFamily: fonts.regular, fontSize: 17, color: colors.muted, marginTop: spacing(1.5) }}>Entrez votre code à 4 chiffres</Text>
       </View>
 
-      {err ? (
-        <Text style={{ fontFamily: fonts.textSemiBold, color: colors.danger, fontSize: 13, marginTop: 16 }}>
-          {err}
-        </Text>
-      ) : (
-        <View style={{ height: 29 }} />
-      )}
+      <View style={styles.dots}>
+        {[0, 1, 2, 3].map((i) => (
+          <View key={i} style={[styles.dot, i < digits.length && { backgroundColor: colors.accent }]} />
+        ))}
+      </View>
+      <Text style={styles.err}>{err ?? ' '}</Text>
 
       <View style={styles.pad}>
-        {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
-          <Pressable key={d} style={({ pressed }) => [styles.key, shadow.sm, pressed && styles.keyPressed]} onPress={() => press(d)} disabled={loading}>
+        {keys.map((d) => (
+          <Pressable key={d} style={({ pressed }) => [styles.key, pressed && styles.keyPressed]} onPress={() => press(d)} accessibilityLabel={d}>
             <Text style={styles.keyText}>{d}</Text>
           </Pressable>
         ))}
         {bioAvailable ? (
-          <Pressable style={({ pressed }) => [styles.key, shadow.sm, pressed && styles.keyPressed]} onPress={unlockWithBiometrics} disabled={loading}>
-            <Text style={styles.keyIcon}>🫆</Text>
+          <Pressable style={({ pressed }) => [styles.key, pressed && styles.keyPressed]} onPress={unlockWithBiometrics} accessibilityLabel="Empreinte">
+            <Icon name="finger-print" size={34} color={colors.accent} />
           </Pressable>
         ) : (
           <View style={styles.key} />
         )}
-        <Pressable style={({ pressed }) => [styles.key, shadow.sm, pressed && styles.keyPressed]} onPress={() => press('0')} disabled={loading}>
+        <Pressable style={({ pressed }) => [styles.key, pressed && styles.keyPressed]} onPress={() => press('0')} accessibilityLabel="0">
           <Text style={styles.keyText}>0</Text>
         </Pressable>
-        <Pressable style={({ pressed }) => [styles.key, shadow.sm, pressed && styles.keyPressed]} onPress={backspace} disabled={loading}>
-          <Text style={styles.keyIcon}>⌫</Text>
+        <Pressable style={({ pressed }) => [styles.key, pressed && styles.keyPressed]} onPress={backspace} accessibilityLabel="Effacer">
+          <Icon name="backspace-outline" size={32} color={colors.muted} />
         </Pressable>
       </View>
 
-      <Pressable onPress={switchToPassword} style={{ marginTop: 28 }}>
-        <Text style={{ fontFamily: fonts.textBold, color: colors.terracotta, fontSize: 13.5 }}>
-          Se connecter avec le mot de passe
-        </Text>
+      <Pressable onPress={switchToPassword} style={{ alignSelf: 'center', marginTop: spacing(3), padding: spacing(2) }}>
+        <Text style={{ fontFamily: fonts.semibold, fontSize: 16, color: colors.accent }}>Code oublié ? Se reconnecter</Text>
       </Pressable>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  dotsRow: { flexDirection: 'row', gap: 14 },
-  dot: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    borderWidth: 1.5,
-    borderColor: colors.lineStrong,
-    backgroundColor: colors.white,
-  },
-  dotFilled: { backgroundColor: colors.terracotta, borderColor: colors.terracotta },
-  pad: {
-    marginTop: spacing(8),
-    width: 264,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 16,
-  },
-  key: {
-    width: 72,
-    height: 72,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.card,
-  },
-  keyPressed: { backgroundColor: colors.bgSoft, transform: [{ scale: 0.96 }] },
-  keyText: { fontFamily: fonts.textSemiBold, fontSize: 24, color: colors.ink },
-  keyIcon: { fontSize: 22 },
+  dots: { flexDirection: 'row', gap: 18, justifyContent: 'center', marginTop: spacing(8) },
+  dot: { width: 20, height: 20, borderRadius: 10, backgroundColor: colors.track },
+  err: { fontFamily: fonts.semibold, fontSize: 14.5, color: colors.danger, textAlign: 'center', marginTop: spacing(4), minHeight: 20 },
+  pad: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: spacing(7), marginTop: spacing(3) },
+  key: { width: '33.333%', height: 80, alignItems: 'center', justifyContent: 'center', borderRadius: 40 },
+  keyPressed: { backgroundColor: colors.surface },
+  keyText: { fontFamily: fonts.semibold, fontSize: 38, letterSpacing: -1, color: colors.text },
 });

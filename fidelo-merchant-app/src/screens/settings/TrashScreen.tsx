@@ -1,20 +1,17 @@
 import React, { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { FlatList, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, Text } from 'react-native';
 import * as api from '../../api/client';
-import { Button, Card, Screen } from '../../components/ui';
-import { colors, spacing } from '../../theme/theme';
+import { Avatar, Empty, NavBar, Row, Screen, Sub, Title } from '../../components/ui';
+import { colors, fonts, spacing } from '../../theme/theme';
 
 export default function TrashScreen() {
-  const [items, setItems] = useState<api.TrashItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [restoringId, setRestoringId] = useState<string | null>(null);
+  const [items, setItems] = useState<api.TrashItem[] | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
     const r = await api.listTrash();
-    setLoading(false);
-    if (r.ok) setItems(r.trash);
+    setItems(r.ok ? r.trash : []);
   }, []);
 
   useFocusEffect(
@@ -24,44 +21,42 @@ export default function TrashScreen() {
   );
 
   const restore = async (cid: string) => {
-    setRestoringId(cid);
-    await api.restoreTrash(cid);
-    setRestoringId(null);
-    load();
+    setBusy(cid);
+    const r = await api.restoreTrash(cid);
+    setBusy(null);
+    if (!r.ok) Alert.alert('Restauration impossible', api.errorText(r));
+    void load();
   };
 
   return (
-    <Screen>
-      <Text style={{ fontSize: 20, fontWeight: '700', color: colors.ink, marginBottom: spacing(2) }}>
-        Corbeille
-      </Text>
-      <Text style={{ fontSize: 13, color: colors.muted, marginBottom: spacing(4) }}>
-        Les clients supprimés restent ici 30 jours avant suppression définitive.
-      </Text>
-      <FlatList
-        data={items}
-        keyExtractor={(c) => c.id}
-        refreshing={loading}
-        onRefresh={load}
-        ListEmptyComponent={!loading ? <Text style={{ color: colors.faint, textAlign: 'center' }}>Corbeille vide.</Text> : undefined}
-        renderItem={({ item }) => (
-          <Card style={{ marginBottom: spacing(2.5), flexDirection: 'row', alignItems: 'center' }}>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontWeight: '700', color: colors.ink }}>{item.name || '(sans nom)'}</Text>
-              <Text style={{ fontSize: 12, color: colors.muted, marginTop: 2 }}>
-                {item.points} pts · supprimé le {new Date(item.at * 1000).toLocaleDateString('fr-FR')}
-              </Text>
-            </View>
-            <Button
-              title="Restaurer"
-              variant="secondary"
-              loading={restoringId === item.id}
-              onPress={() => restore(item.id)}
-              style={{ paddingVertical: 10, paddingHorizontal: 14 }}
-            />
-          </Card>
-        )}
-      />
+    <Screen scroll>
+      <NavBar />
+      <Title>Corbeille</Title>
+      <Sub>Les clients supprimés restent ici 30 jours, puis sont effacés définitivement.</Sub>
+      {items === null ? (
+        <ActivityIndicator color={colors.accent} style={{ marginTop: spacing(10) }} />
+      ) : items.length === 0 ? (
+        <Empty text="La corbeille est vide." />
+      ) : (
+        items.map((it, i) => (
+          <Row
+            key={it.id}
+            leading={<Avatar name={it.name} />}
+            title={it.name || '(sans nom)'}
+            sub={`${it.points} pts · supprimé le ${new Date(it.at * 1000).toLocaleDateString('fr-FR')}`}
+            last={i === items.length - 1}
+            right={
+              busy === it.id ? (
+                <ActivityIndicator color={colors.accent} />
+              ) : (
+                <Pressable onPress={() => restore(it.id)} hitSlop={8} style={{ backgroundColor: colors.surface, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 9 }}>
+                  <Text style={{ fontFamily: fonts.semibold, fontSize: 14, color: colors.text }}>Restaurer</Text>
+                </Pressable>
+              )
+            }
+          />
+        ))
+      )}
     </Screen>
   );
 }

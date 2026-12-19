@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
-import { Button, Field, Heading } from '../components/ui';
-import { Logo } from '../components/Logo';
+import { BASE_URL } from '../api/client';
+import { Button, Chip, Field, Label, Message, NavBar, Screen, Sub, Title } from '../components/ui';
 import { colors, fonts, spacing } from '../theme/theme';
 
 const TYPES = ['Café', 'Restaurant', 'Boulangerie', 'Salon', 'Commerce'];
@@ -24,6 +24,7 @@ export default function SignupScreen() {
   const [email, setEmail] = useState('');
   const [pass, setPass] = useState('');
   const [pin, setPin] = useState('');
+  const [promo, setPromo] = useState('');
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -34,48 +35,37 @@ export default function SignupScreen() {
     }
     setLoading(true);
     setErr(null);
-    const r = await doSignup({ name: name.trim(), email: email.trim(), pass, pin, type });
+    const r = await doSignup({ name: name.trim(), email: email.trim(), pass, pin, type, promo: promo.trim() || undefined, p: promo.trim() || undefined });
     setLoading(false);
-    if (!r.ok) {
-      setErr(ERROR_LABELS[r.error ?? ''] ?? 'Erreur — vérifiez vos informations.');
-    }
+    if (!r.ok) setErr(ERROR_LABELS[r.error ?? ''] ?? 'Erreur — vérifiez vos informations.');
   };
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ padding: spacing(5), paddingTop: spacing(10) }}>
-      <View style={{ alignItems: 'center', marginBottom: spacing(8) }}>
-        <View style={{ marginBottom: spacing(3) }}>
-          <Logo size={48} />
-        </View>
-        <Heading size="lg">Créer mon compte</Heading>
-        <Text style={{ fontFamily: fonts.textMedium, fontSize: 13.5, color: colors.muted, marginTop: 4 }}>
-          10 jours d’essai, sans carte bancaire
-        </Text>
-      </View>
+    <Screen
+      scroll
+      dock={
+        <>
+          <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted, textAlign: 'center', paddingHorizontal: spacing(4) }}>
+            En continuant, vous acceptez la{' '}
+            <Text style={{ color: colors.accent }} onPress={() => Linking.openURL(`${BASE_URL}/confidentialite.php`)}>
+              politique de confidentialité
+            </Text>
+            .
+          </Text>
+          <Button title="Créer mon commerce" onPress={submit} loading={loading} />
+        </>
+      }
+    >
+      <NavBar onLeft={switchToPassword} />
+      <Title>Créez votre{'\n'}commerce</Title>
+      <Sub>Gratuit pour démarrer. Sans carte bancaire.</Sub>
 
       <Field label="Nom du commerce" value={name} onChangeText={setName} placeholder="ex : Café des Arts" />
 
-      <Text style={{ fontFamily: fonts.textBold, fontSize: 12.5, color: colors.muted, marginBottom: spacing(1.5) }}>
-        Type de commerce
-      </Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing(2), marginBottom: spacing(3) }}>
+      <Label>Type de commerce</Label>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing(2), paddingHorizontal: spacing(6) }}>
         {TYPES.map((t) => (
-          <Pressable key={t} onPress={() => setType(t)}>
-            <View
-              style={{
-                paddingVertical: 8,
-                paddingHorizontal: 14,
-                borderRadius: 999,
-                backgroundColor: type === t ? colors.terracotta : colors.card,
-                borderWidth: 1,
-                borderColor: type === t ? colors.terracotta : colors.line,
-              }}
-            >
-              <Text style={{ fontFamily: fonts.textSemiBold, fontSize: 13, color: type === t ? colors.white : colors.ink }}>
-                {t}
-              </Text>
-            </View>
-          </Pressable>
+          <Chip key={t} label={t} selected={type === t} onPress={() => setType(t)} />
         ))}
       </View>
 
@@ -85,31 +75,22 @@ export default function SignupScreen() {
         onChangeText={setEmail}
         autoCapitalize="none"
         keyboardType="email-address"
-        placeholder="vous@votre-commerce.fr"
+        autoComplete="email"
+        placeholder="vous@commerce.fr"
       />
-      <Field label="Mot de passe (6 caractères min.)" value={pass} onChangeText={setPass} secureTextEntry />
+      <Field label="Mot de passe" value={pass} onChangeText={setPass} secureTextEntry autoComplete="new-password" placeholder="6 caractères minimum" />
       <Field
-        label="Code à 4 chiffres (déverrouillage rapide)"
+        label="Code à 4 chiffres"
+        hint="Pour déverrouiller l’app rapidement sur ce téléphone."
         value={pin}
         onChangeText={(v) => setPin(v.replace(/\D/g, '').slice(0, 4))}
         keyboardType="number-pad"
         secureTextEntry
         maxLength={4}
+        placeholder="••••"
       />
-
-      {err && (
-        <Text style={{ fontFamily: fonts.textSemiBold, color: colors.danger, fontSize: 13, marginBottom: 14 }}>
-          {err}
-        </Text>
-      )}
-
-      <Button title="Créer mon compte" onPress={submit} loading={loading} />
-
-      <Pressable onPress={switchToPassword} style={{ marginTop: 20, marginBottom: 20, alignSelf: 'center' }}>
-        <Text style={{ fontFamily: fonts.textBold, color: colors.terracotta, fontSize: 13.5 }}>
-          J’ai déjà un compte — me connecter
-        </Text>
-      </Pressable>
-    </ScrollView>
+      <Field label="Code promo ou parrain (facultatif)" value={promo} onChangeText={setPromo} autoCapitalize="characters" placeholder="—" />
+      <Message text={err} />
+    </Screen>
   );
 }

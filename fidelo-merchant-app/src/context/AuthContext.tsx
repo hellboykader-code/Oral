@@ -15,6 +15,7 @@ interface AuthContextValue {
   doPin: (pin: string) => Promise<api.LoginResult>;
   doPinFromBiometrics: () => Promise<api.LoginResult | null>;
   doLogout: () => Promise<void>;
+  afterAccountDeleted: () => Promise<void>;
   switchToPassword: () => void;
   switchToSignup: () => void;
 }
@@ -107,12 +108,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setStatus(deviceKnown ? 'needPin' : 'needLogin');
   }, [deviceKnown]);
 
+  /* Compte supprimé côté serveur (session + appareil de confiance déjà effacés) :
+     on oublie tout localement et on revient à l'écran de connexion. */
+  const afterAccountDeleted = useCallback(async () => {
+    await clearCachedPin();
+    setShop(null);
+    setDeviceKnown(false);
+    setError(null);
+    setStatus('needLogin');
+  }, []);
+
   const switchToPassword = useCallback(() => setStatus('needLogin'), []);
   const switchToSignup = useCallback(() => setStatus('needSignup'), []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ status, shop, deviceKnown, error, refresh, doLogin, doSignup, doPin, doPinFromBiometrics, doLogout, switchToPassword, switchToSignup }),
-    [status, shop, deviceKnown, error, refresh, doLogin, doSignup, doPin, doPinFromBiometrics, doLogout, switchToPassword, switchToSignup]
+    () => ({ status, shop, deviceKnown, error, refresh, doLogin, doSignup, doPin, doPinFromBiometrics, doLogout, afterAccountDeleted, switchToPassword, switchToSignup }),
+    [status, shop, deviceKnown, error, refresh, doLogin, doSignup, doPin, doPinFromBiometrics, doLogout, afterAccountDeleted, switchToPassword, switchToSignup]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

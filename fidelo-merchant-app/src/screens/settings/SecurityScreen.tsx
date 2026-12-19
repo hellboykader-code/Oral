@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { ScrollView, Switch, Text, View } from 'react-native';
+import { View } from 'react-native';
 import * as api from '../../api/client';
-import { Button, Field } from '../../components/ui';
-import { colors, spacing } from '../../theme/theme';
+import { Button, Field, Label, Message, NavBar, Row, Screen, Title, Toggle } from '../../components/ui';
+import { spacing } from '../../theme/theme';
 import { clearCachedPin } from '../../storage/secure';
 
 const PASS_ERR: Record<string, string> = {
-  old: 'Ancien mot de passe incorrect.',
+  old: 'Mot de passe actuel incorrect.',
   short: 'Le nouveau mot de passe doit faire au moins 8 caractères.',
   same: 'Le nouveau mot de passe doit être différent de l’ancien.',
   ratelimit: 'Trop de tentatives — réessayez plus tard.',
@@ -19,7 +19,6 @@ const PIN_ERR: Record<string, string> = {
 };
 
 export default function SecurityScreen() {
-  // --- Mot de passe ---
   const [oldPass, setOldPass] = useState('');
   const [newPass, setNewPass] = useState('');
   const [revoke, setRevoke] = useState(false);
@@ -32,15 +31,12 @@ export default function SecurityScreen() {
     const r = await api.changePassword(oldPass, newPass, revoke);
     setPassLoading(false);
     if (r.ok) {
-      setPassMsg({ ok: true, text: revoke ? `✓ Mot de passe changé — ${r.revoked} appareil(s) déconnecté(s).` : '✓ Mot de passe changé.' });
+      setPassMsg({ ok: true, text: revoke ? `Mot de passe changé — ${r.revoked} appareil(s) déconnecté(s).` : 'Mot de passe changé.' });
       setOldPass('');
       setNewPass('');
-    } else {
-      setPassMsg({ ok: false, text: PASS_ERR[r.error ?? ''] ?? 'Erreur.' });
-    }
+    } else setPassMsg({ ok: false, text: PASS_ERR[r.error ?? ''] ?? api.errorText(r) });
   };
 
-  // --- Code PIN ---
   const [pinPass, setPinPass] = useState('');
   const [newPin, setNewPin] = useState('');
   const [pinLoading, setPinLoading] = useState(false);
@@ -52,41 +48,31 @@ export default function SecurityScreen() {
     const r = await api.changePin(pinPass, newPin);
     setPinLoading(false);
     if (r.ok) {
-      await clearCachedPin(); // l'ancien PIN en cache (empreinte) ne vaut plus rien
-      setPinMsg({ ok: true, text: '✓ Code changé. Le déverrouillage par empreinte sera redemandé.' });
+      await clearCachedPin(); // l'ancien code mémorisé pour l'empreinte ne vaut plus rien
+      setPinMsg({ ok: true, text: 'Code changé. Le déverrouillage par empreinte sera reproposé.' });
       setPinPass('');
       setNewPin('');
-    } else {
-      setPinMsg({ ok: false, text: PIN_ERR[r.error ?? ''] ?? 'Erreur.' });
-    }
+    } else setPinMsg({ ok: false, text: PIN_ERR[r.error ?? ''] ?? api.errorText(r) });
   };
 
   return (
-    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={{ padding: spacing(5) }}>
-      <Text style={{ fontSize: 18, fontWeight: '700', color: colors.ink, marginBottom: spacing(3) }}>
-        Mot de passe
-      </Text>
-      <Field label="Mot de passe actuel" value={oldPass} onChangeText={setOldPass} secureTextEntry />
-      <Field label="Nouveau mot de passe (8 caractères min.)" value={newPass} onChangeText={setNewPass} secureTextEntry />
-      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: spacing(3) }}>
-        <Switch value={revoke} onValueChange={setRevoke} trackColor={{ true: colors.terracotta }} />
-        <Text style={{ marginLeft: spacing(2.5), fontSize: 13, color: colors.ink, flex: 1 }}>
-          Déconnecter tous les autres appareils
-        </Text>
+    <Screen scroll>
+      <NavBar />
+      <Title size="title">Mot de passe & code</Title>
+
+      <Label>Mot de passe</Label>
+      <Field label="Mot de passe actuel" value={oldPass} onChangeText={setOldPass} secureTextEntry autoCapitalize="none" />
+      <Field label="Nouveau mot de passe" hint="8 caractères minimum." value={newPass} onChangeText={setNewPass} secureTextEntry autoCapitalize="none" />
+      <View style={{ marginTop: spacing(2) }}>
+        <Row icon="log-out-outline" title="Déconnecter les autres appareils" right={<Toggle value={revoke} onValueChange={setRevoke} />} last />
       </View>
-      {passMsg && (
-        <Text style={{ color: passMsg.ok ? colors.green : colors.danger, fontSize: 13, marginBottom: 10 }}>
-          {passMsg.text}
-        </Text>
-      )}
-      <Button title="Changer le mot de passe" onPress={savePass} loading={passLoading} />
+      <Message text={passMsg?.text} ok={passMsg?.ok} />
+      <View style={{ marginHorizontal: spacing(6), marginTop: spacing(4) }}>
+        <Button title="Changer le mot de passe" size="md" onPress={savePass} loading={passLoading} disabled={!oldPass || !newPass} />
+      </View>
 
-      <View style={{ height: spacing(8) }} />
-
-      <Text style={{ fontSize: 18, fontWeight: '700', color: colors.ink, marginBottom: spacing(3) }}>
-        Code à 4 chiffres
-      </Text>
-      <Field label="Mot de passe (confirmation)" value={pinPass} onChangeText={setPinPass} secureTextEntry />
+      <Label style={{ marginTop: spacing(10) }}>Code à 4 chiffres</Label>
+      <Field label="Mot de passe (confirmation)" value={pinPass} onChangeText={setPinPass} secureTextEntry autoCapitalize="none" />
       <Field
         label="Nouveau code"
         value={newPin}
@@ -95,12 +81,10 @@ export default function SecurityScreen() {
         secureTextEntry
         maxLength={4}
       />
-      {pinMsg && (
-        <Text style={{ color: pinMsg.ok ? colors.green : colors.danger, fontSize: 13, marginBottom: 10 }}>
-          {pinMsg.text}
-        </Text>
-      )}
-      <Button title="Changer le code" onPress={savePin} loading={pinLoading} />
-    </ScrollView>
+      <Message text={pinMsg?.text} ok={pinMsg?.ok} />
+      <View style={{ marginHorizontal: spacing(6), marginTop: spacing(4) }}>
+        <Button title="Changer le code" size="md" onPress={savePin} loading={pinLoading} disabled={!pinPass || newPin.length !== 4} />
+      </View>
+    </Screen>
   );
 }

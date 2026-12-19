@@ -133,6 +133,7 @@ export function signup(fields: {
   type?: string;
   city?: string;
   promo?: string;
+  p?: string; // code parrain (un code saisi est envoyé aux deux : le serveur valide chacun)
 }) {
   return apiCall<LoginResult>('signup', fields);
 }
@@ -302,10 +303,14 @@ export function revokeDevice(k: string) {
 
 /* ---------------- Messages & annonces ---------------- */
 
+/* Message envoyé par un client depuis sa carte (carte.php client_msg) :
+   le texte est dans `text` (pas `body`). */
 export interface InboxMessage {
+  id?: string;
+  cid?: string;
   at: number;
   name: string;
-  body: string;
+  text: string;
   read?: boolean;
 }
 export function getInbox() {
@@ -332,12 +337,37 @@ export async function sendBroadcast(title: string, body: string, segment: Segmen
   params.set('title', title);
   params.set('body', body);
   params.set('segment', segment);
-  const res = await fetch(`${BASE_URL}/push.php`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF': csrfToken },
-    body: params.toString(),
-  });
-  return (await res.json()) as ApiResult & { clients: number; targets: number; sent: number };
+  type R = ApiResult & { clients: number; targets: number; sent: number };
+  try {
+    const res = await fetch(`${BASE_URL}/push.php`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF': csrfToken },
+      body: params.toString(),
+    });
+    return (await res.json()) as R;
+  } catch {
+    return { ok: false, error: 'network', clients: 0, targets: 0, sent: 0 } as R;
+  }
+}
+
+/* Annonces de l'équipe Fidelo (globales). */
+export interface Announcement {
+  title: string;
+  body: string;
+  at: number;
+}
+export function getAnnouncements() {
+  return apiCall<ApiResult & { items: Announcement[] }>('announcements');
+}
+
+/* Statistiques : répartition par segment (sert aux compteurs du message groupé). */
+export interface StatsResult extends ApiResult {
+  seg: Record<'champions' | 'fideles' | 'nouveaux' | 'endormis', number>;
+  nClients: number;
+  active: number;
+}
+export function getStats() {
+  return apiCall<StatsResult>('stats');
 }
 
 /* ---------------- Parrainage entre commerçants ---------------- */
@@ -357,4 +387,32 @@ export function getParrainage() {
 
 export function createBlankBatch(n: number) {
   return apiCall<ApiResult & { cards: { id: string; card: string }[] }>('blank_batch', { n });
+}
+
+/* ---------------- Compte ---------------- */
+
+/* Suppression DÉFINITIVE du compte (exigence Google Play) — mot de passe exigé. */
+export function deleteAccount(pass: string) {
+  return apiCall<ApiResult & { clients: number }>('account_delete', { pass });
+}
+
+/* Messages d'erreur affichés à l'utilisateur. Volontairement neutres sur la
+   formule : aucune incitation à payer hors de l'app (règles Google Play). */
+export function errorText(r: ApiResult, fallback = 'Une erreur est survenue. Réessayez.'): string {
+  switch (r.error) {
+    case 'network':
+      return 'Connexion impossible. Vérifiez votre réseau.';
+    case 'quota':
+      return 'Votre formule a atteint son nombre maximum de clients. Vos clients actuels restent intacts.';
+    case 'expired':
+      return 'Votre espace est en lecture seule : vos clients et leurs points sont conservés.';
+    case 'suspended':
+      return 'Ce compte est suspendu. Contactez le support.';
+    case 'ratelimit':
+      return 'Trop de tentatives — réessayez dans quelques minutes.';
+    case 'auth':
+      return 'Session expirée — reconnectez-vous.';
+    default:
+      return typeof r.message === 'string' && r.message ? r.message : fallback;
+  }
 }
