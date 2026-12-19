@@ -38,6 +38,12 @@
         {
           "faceIDPermission": "Fidelo utilise Face ID pour déverrouiller rapidement votre espace commerçant."
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Fidelo a besoin d'accéder à vos photos pour choisir le logo de votre commerce."
+        }
       ]
     ]
   }

@@ -418,18 +418,32 @@ projet passe par `git commit` + `git push`, jamais seulement par
     `index.php`/`carte.php`) — même préfixe à vérifier côté scanner mobile,
     avec le même fallback de saisie manuelle que le web.
 - **Écrans livrés** (testés : `tsc --noEmit`, `eslint`, `expo-doctor` 20/20,
-  export Metro réel 882 modules — tous propres, mais **jamais lancé sur un
+  export Metro réel 902 modules — tous propres, mais **jamais lancé sur un
   appareil/émulateur réel dans cet environnement**, à faire par le
-  propriétaire via `npx expo start` ou une build EAS) : Login, Pin (+
-  empreinte), Dashboard (stats du jour + clients récents), Scan (caméra QR +
-  saisie manuelle + gestion blank/recent/notfound), Clients (liste +
-  recherche), ClientDetail (voir/modifier/supprimer, ±1 point, remise de
-  récompense).
-- **Pas encore fait** (prochaine session) : Réglages (logo, mot de passe,
-  PIN, appareils connectés, corbeille), Inbox + message groupé + relance,
-  création de cartes vierges en lot, parrainage entre commerçants. Toutes
-  ces fonctionnalités existent déjà côté `index.php`/`api.php` — seul le
-  client mobile manque.
+  propriétaire via `npx expo start` ou une build EAS) :
+  - Login, Pin (+ empreinte), Dashboard (stats du jour + clients récents).
+  - Scan (caméra QR + saisie manuelle + gestion blank/recent/notfound),
+    Clients (liste + recherche), ClientDetail (voir/modifier/supprimer, ±1
+    point, remise de récompense depuis le vrai catalogue, **relancer**).
+  - Onglet **Plus** (4ᵉ onglet, menu façon Koko) → Infos du commerce
+    (nom/ville/objectif/avis Google/cadeau anniversaire), Récompenses
+    (éditeur du catalogue), Logo (`expo-image-picker`, upload base64),
+    Sécurité (changer mot de passe avec option "déconnecter les autres
+    appareils", changer le code PIN — efface le PIN en cache biométrique),
+    Appareils connectés (liste + révocation un par un ou "tous sauf moi"),
+    Cartes vierges (génère un lot, token `FIDELO:<jeton>`, partage texte —
+    l'impression de la planche QR reste une tâche web, `cartesvierges.php`),
+    Parrainage (lien + copier/partager, compteur filleuls/mois gagnés),
+    Messages & annonces (inbox client, composer un envoi groupé par segment
+    **via `/push.php` — endpoint différent de `/api.php`, même session/CSRF**,
+    historique des envois).
+  - Déconnexion (bouton en bas du menu Plus, confirmation).
+- **Tout est fait** côté fonctionnalités listées par le propriétaire. Pistes
+  restantes si besoin futur : export CSV (le serveur renvoie un fichier à
+  télécharger, pas juste du JSON — nécessiterait `expo-file-system` +
+  `expo-sharing`, volontairement pas fait faute de demande explicite),
+  inscription d'un nouveau commerce depuis le mobile (actuellement web only),
+  impression réelle de la planche de cartes vierges.
 - **Sécurité `ADMIN_KEY`** (évoqué en même temps par le propriétaire) :
   dans **ce dépôt Git**, `fidelo/lib.php` lit déjà `getenv('FIDELO_ADMIN_KEY')
   ?: ''` — vide par défaut, pas de valeur en dur. Si la copie EN LIGNE

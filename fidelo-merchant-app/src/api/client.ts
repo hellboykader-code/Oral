@@ -200,3 +200,147 @@ export function adjustPoints(cid: string, delta: number) {
 export function redeemReward(cid: string, rw: number) {
   return apiCall<ClientResult & { reward: Reward }>('redeem', { cid, rw });
 }
+
+/* Note sur un client (démo : canal gratuit push/WhatsApp géré ailleurs). */
+export function relance(cid: string) {
+  return apiCall<ApiResult>('relance', { cid });
+}
+
+/* ---------------- Corbeille (suppressions, 30 j) ---------------- */
+
+export interface TrashItem {
+  id: string;
+  name: string;
+  tel: string;
+  points: number;
+  at: number;
+}
+export function listTrash() {
+  return apiCall<ApiResult & { trash: TrashItem[] }>('trash');
+}
+export function restoreTrash(cid: string) {
+  return apiCall<ClientResult>('trash_restore', { cid });
+}
+
+/* Fusion des doublons (par téléphone normalisé uniquement). */
+export function dedup() {
+  return apiCall<ApiResult & { merged: number; nClients: number }>('dedup');
+}
+
+/* ---------------- Réglages du commerce ---------------- */
+
+export interface ShopResult extends ApiResult {
+  shop: Shop;
+}
+export function setSettings(fields: {
+  name?: string;
+  goal?: number;
+  city?: string;
+  googleReview?: string;
+  birthdayGift?: boolean;
+}) {
+  const params: Record<string, string | number | undefined> = { ...fields } as never;
+  if (fields.birthdayGift !== undefined) params.birthdayGift = fields.birthdayGift ? '1' : '0';
+  return apiCall<ShopResult>('settings_set', params);
+}
+
+export function setRewards(rewards: Reward[]) {
+  return apiCall<ApiResult & { rewards: Reward[] }>('rewards_set', {
+    rewards: JSON.stringify(rewards),
+  });
+}
+
+/* Logo : data URI base64 (png/jpg/webp, 2 Mo max côté serveur). "none" pour
+   revenir au monogramme automatique. */
+export function setLogo(dataUri: string | 'none') {
+  return apiCall<ApiResult & { logo: boolean }>('logo_set', { img: dataUri });
+}
+
+export function changePassword(oldPass: string, newPass: string, revokeOthers = false) {
+  return apiCall<ApiResult & { revoked: number }>('pass_set', {
+    old: oldPass,
+    new: newPass,
+    revoke: revokeOthers ? 1 : undefined,
+  });
+}
+
+export function changePin(currentPass: string, newPin: string) {
+  return apiCall<ApiResult>('pin_set', { pass: currentPass, pin: newPin });
+}
+
+/* ---------------- Appareils de confiance ---------------- */
+
+export interface DeviceItem {
+  k: string;
+  at: number;
+  face: boolean;
+  me: boolean;
+  expire: number;
+}
+export function listDevices() {
+  return apiCall<ApiResult & { devices: DeviceItem[] }>('devices');
+}
+/* k = identifiant court renvoyé par listDevices, ou 'all' pour tous SAUF
+   l'appareil courant (le serveur ne déconnecte jamais l'appareil appelant). */
+export function revokeDevice(k: string) {
+  return apiCall<ApiResult & { revoked: number }>('device_revoke', { k });
+}
+
+/* ---------------- Messages & annonces ---------------- */
+
+export interface InboxMessage {
+  at: number;
+  name: string;
+  body: string;
+  read?: boolean;
+}
+export function getInbox() {
+  return apiCall<ApiResult & { messages: InboxMessage[] }>('inbox');
+}
+
+export interface BroadcastItem {
+  at: number;
+  title: string;
+  body: string;
+  segment: string;
+  clients: number;
+  sent: number;
+}
+export function getBroadcastHistory() {
+  return apiCall<ApiResult & { items: BroadcastItem[] }>('broadcast_history');
+}
+
+/* L'envoi groupé passe par /push.php (pas /api.php), même session + CSRF. */
+export type Segment = 'all' | 'champions' | 'fideles' | 'nouveaux' | 'endormis';
+export async function sendBroadcast(title: string, body: string, segment: Segment = 'all') {
+  const params = new URLSearchParams();
+  params.set('a', 'broadcast');
+  params.set('title', title);
+  params.set('body', body);
+  params.set('segment', segment);
+  const res = await fetch(`${BASE_URL}/push.php`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF': csrfToken },
+    body: params.toString(),
+  });
+  return (await res.json()) as ApiResult & { clients: number; targets: number; sent: number };
+}
+
+/* ---------------- Parrainage entre commerçants ---------------- */
+
+export interface ParrainResult extends ApiResult {
+  code: string;
+  lien: string;
+  filleuls: number;
+  creditMois: number;
+  histo: unknown[];
+}
+export function getParrainage() {
+  return apiCall<ParrainResult>('parrain');
+}
+
+/* ---------------- Cartes vierges (stock physique pré-imprimé) ---------------- */
+
+export function createBlankBatch(n: number) {
+  return apiCall<ApiResult & { cards: { id: string; card: string }[] }>('blank_batch', { n });
+}

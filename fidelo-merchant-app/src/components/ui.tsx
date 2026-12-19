@@ -58,10 +58,10 @@ export function Button({
   );
 }
 
-export function Field(props: TextInputProps & { label?: string }) {
-  const { label, style, ...rest } = props;
+export function Field(props: TextInputProps & { label?: string; containerStyle?: object }) {
+  const { label, style, containerStyle, ...rest } = props;
   return (
-    <View style={{ marginBottom: spacing(3) }}>
+    <View style={[{ marginBottom: spacing(3) }, containerStyle]}>
       {label ? <Text style={styles.label}>{label}</Text> : null}
       <TextInput
         placeholderTextColor={colors.faint}

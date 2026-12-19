@@ -97,6 +97,16 @@ export default function ClientDetailScreen() {
     ]);
   };
 
+  const [relanceSent, setRelanceSent] = useState(false);
+  const sendRelance = async () => {
+    if (!client) return;
+    const r = await api.relance(client.id);
+    if (r.ok) {
+      setRelanceSent(true);
+      setTimeout(() => setRelanceSent(false), 2500);
+    }
+  };
+
   if (loading) return <Screen />;
 
   if (editing) {
@@ -178,6 +188,12 @@ export default function ClientDetailScreen() {
       )}
 
       <View style={{ marginTop: spacing(4) }}>
+        <Button
+          title={relanceSent ? '✓ Relance envoyée' : '🔔 Relancer ce client'}
+          variant="secondary"
+          onPress={sendRelance}
+        />
+        <View style={{ height: 8 }} />
         <Button title="✏️ Modifier la fiche" variant="secondary" onPress={() => setEditing(true)} />
         <View style={{ height: 8 }} />
         <Button title="🗑️ Supprimer le client" variant="danger" onPress={remove} />
