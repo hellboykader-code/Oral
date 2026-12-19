@@ -1,14 +1,16 @@
 import { useNavigation } from '@react-navigation/native';
-import React from 'react';
+import React, { useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { Card, Screen } from '../components/ui';
 import { colors, spacing } from '../theme/theme';
 import type { RootStackNavigation } from '../navigation/types';
+import { SupportSheet } from '../components/Support';
 
 export default function MoreScreen() {
   const navigation = useNavigation<RootStackNavigation>();
   const { shop, doLogout } = useAuth();
+  const [support, setSupport] = useState(false);
 
   const items: {
     route: 'ShopInfo' | 'Security' | 'Devices' | 'Trash' | 'Rewards' | 'Logo' | 'Inbox' | 'Parrainage' | 'BlankCards';
@@ -52,12 +54,24 @@ export default function MoreScreen() {
           </Pressable>
         ))}
 
+        <Pressable onPress={() => setSupport(true)}>
+          <Card style={{ marginBottom: spacing(2.5), flexDirection: 'row', alignItems: 'center' }}>
+            <Text style={{ fontSize: 22, marginRight: spacing(3) }}>🎧</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontWeight: '700', color: colors.ink }}>Aide & support</Text>
+              <Text style={{ fontSize: 12, color: colors.muted, marginTop: 2 }}>Téléphone, WhatsApp ou e-mail</Text>
+            </View>
+            <Text style={{ color: colors.faint, fontSize: 18 }}>›</Text>
+          </Card>
+        </Pressable>
+
         <Pressable onPress={logout} style={{ marginTop: spacing(3), marginBottom: spacing(10) }}>
           <Card style={{ alignItems: 'center' }}>
             <Text style={{ color: colors.danger, fontWeight: '700' }}>Se déconnecter</Text>
           </Card>
         </Pressable>
       </ScrollView>
+      <SupportSheet visible={support} onClose={() => setSupport(false)} shopName={shop?.name} />
     </Screen>
   );
 }

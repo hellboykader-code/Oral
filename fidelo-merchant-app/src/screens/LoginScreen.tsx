@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { saveLastEmail, getLastEmail } from '../storage/secure';
 import { Button, Field, Heading, Screen } from '../components/ui';
 import { Logo } from '../components/Logo';
+import { SupportButton } from '../components/Support';
 import { colors, fonts, spacing } from '../theme/theme';
 
 const ERROR_LABELS: Record<string, string> = {
@@ -41,6 +42,7 @@ export default function LoginScreen() {
 
   return (
     <Screen style={{ justifyContent: 'center' }}>
+      <SupportButton floating />
       <View style={{ alignItems: 'center', marginBottom: spacing(10) }}>
         <View style={{ marginBottom: spacing(4) }}>
           <Logo size={56} />

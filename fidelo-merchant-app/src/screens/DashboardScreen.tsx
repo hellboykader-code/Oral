@@ -4,6 +4,7 @@ import { FlatList, RefreshControl, Text, View } from 'react-native';
 import * as api from '../api/client';
 import { Card, Heading, Screen } from '../components/ui';
 import { colors, fonts, spacing } from '../theme/theme';
+import { SupportButton } from '../components/Support';
 import { useAuth } from '../context/AuthContext';
 
 function timeAgo(ts: number): string {
@@ -49,10 +50,13 @@ export default function DashboardScreen() {
 
   return (
     <Screen>
-      <Heading size="lg">{shop?.name ?? 'Fidelo'}</Heading>
-      <Text style={{ fontFamily: fonts.textMedium, fontSize: 13, color: colors.muted, marginTop: 3, marginBottom: spacing(5) }}>
-        Aujourd’hui
-      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', marginBottom: spacing(5) }}>
+        <View style={{ flex: 1, paddingRight: spacing(3) }}>
+          <Heading size="lg">{shop?.name ?? 'Fidelo'}</Heading>
+          <Text style={{ fontFamily: fonts.textMedium, fontSize: 13, color: colors.muted, marginTop: 3 }}>Aujourd’hui</Text>
+        </View>
+        <SupportButton shopName={shop?.name} />
+      </View>
 
       <FlatList
         data={data?.feed ?? []}
