@@ -23,7 +23,7 @@ const K = [
 ];
 const N = K.length;
 const PLANS = [
-  { name: 'Découverte', price: '0 €', unit: '', line: 'Jusqu’à 30 clients', line2: 'Sans carte bancaire' },
+  { name: 'Découverte', price: '0 €', unit: '', line: 'Jusqu’à 20 clients', line2: 'Sans carte bancaire' },
   { name: 'Mensuel', price: '29 €', unit: '/ mois', line: 'Clients illimités', line2: 'Sans engagement' },
   { name: 'Annuel', price: '250 €', unit: '/ an', line: 'Soit 20,83 € / mois', line2: '98 € économisés', badge: 'Le plus choisi', hi: true },
   { name: 'À vie + site', price: '525 €', unit: 'une fois', line: 'Site web pro offert', line2: 'puis 50 € / an (domaine)' },

@@ -116,7 +116,7 @@ logique), `shop_broadcast_set/shop_broadcast_log`, `admin_announce`,
 /quota_restant`, `promo_check/promo_apply`, `parrain_code/parrain_link`,
 `vapid_ensure`, `brand_colors/monogram` (identité visuelle auto par commerce).
 
-**Plans/tarifs** : `PLAN_FREE_MAX = 30` clients en formule Découverte.
+**Plans/tarifs** : `PLAN_FREE_MAX = 20` clients en formule Découverte (passé de 30 à 20 le 19 déc. 2026 à la demande du propriétaire).
 `TARIFS = ['mensuel'=>29, 'annuel'=>250, 'avie'=>525, 'domaine'=>50]`. L'à-vie
 est un paiement UNIQUE (jamais du MRR récurrent — piège corrigé cette
 session, voir Registre).

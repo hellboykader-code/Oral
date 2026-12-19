@@ -29,7 +29,7 @@ export default function MoreScreen() {
 
   const plan = (shop?.plan as string) ?? 'decouverte';
   const essai = !!shop?.essai;
-  const freeMax = (shop?.freeMax as number) ?? 30;
+  const freeMax = (shop?.freeMax as number) ?? 20;
   const limited = plan === 'decouverte' && !essai;
   const planSub = essai
     ? `Essai complet en cours${typeof shop?.trialDays === 'number' ? ` · ${shop.trialDays} j restants` : ''}`

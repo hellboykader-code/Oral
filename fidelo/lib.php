@@ -718,7 +718,7 @@ function monogram(string $name): string {
 /* ==================================================================
    FORMULES, CODES PROMO ET PARRAINAGE
    ------------------------------------------------------------------
-   decouverte : gratuit à vie, 30 clients maximum
+   decouverte : gratuit à vie, 20 clients maximum
    mensuel / annuel / avie : tout illimité
    Un nouveau commerce reçoit 10 jours de Fidelo complet, puis bascule
    automatiquement en Découverte — il ne perd JAMAIS ses clients.
@@ -744,7 +744,7 @@ define('EDITEUR', [
   'maj'       => '17 septembre 2026',
 ]);
 
-define('PLAN_FREE_MAX', 30);          // clients inclus dans la formule gratuite
+define('PLAN_FREE_MAX', 20);          // clients inclus dans la formule gratuite
 define('TARIFS', ['mensuel' => 29, 'annuel' => 250, 'avie' => 525, 'domaine' => 50]);
 
 function plan_of(array $s): string {
