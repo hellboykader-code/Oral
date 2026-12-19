@@ -6,6 +6,7 @@ import React from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import LoginScreen from '../screens/LoginScreen';
+import SignupScreen from '../screens/SignupScreen';
 import PinScreen from '../screens/PinScreen';
 import DashboardScreen from '../screens/DashboardScreen';
 import ScanScreen from '../screens/ScanScreen';
@@ -99,6 +100,7 @@ export default function RootNavigator() {
         </View>
       )}
       {status === 'needLogin' && <LoginScreen />}
+      {status === 'needSignup' && <SignupScreen />}
       {status === 'needPin' && <PinScreen />}
       {status === 'authed' && <AuthedStack />}
     </NavigationContainer>

@@ -123,6 +123,20 @@ export function pinLogin(pin: string) {
   return apiCall<LoginResult>('pin', { pin });
 }
 
+/* Création de compte commerçant (nouvelle action api.php). Ouvre la session
+   directement, réponse identique à login (shop + csrf). */
+export function signup(fields: {
+  name: string;
+  email: string;
+  pass: string;
+  pin: string;
+  type?: string;
+  city?: string;
+  promo?: string;
+}) {
+  return apiCall<LoginResult>('signup', fields);
+}
+
 export function logout() {
   return apiCall<ApiResult>('logout');
 }

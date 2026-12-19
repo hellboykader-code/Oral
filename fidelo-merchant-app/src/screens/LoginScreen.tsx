@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { saveLastEmail, getLastEmail } from '../storage/secure';
 import { Button, Field, Heading, Screen } from '../components/ui';
@@ -13,7 +13,7 @@ const ERROR_LABELS: Record<string, string> = {
 };
 
 export default function LoginScreen() {
-  const { doLogin } = useAuth();
+  const { doLogin, switchToSignup } = useAuth();
   const [email, setEmail] = useState('');
   const [pass, setPass] = useState('');
   const [loading, setLoading] = useState(false);
@@ -76,7 +76,13 @@ export default function LoginScreen() {
 
       <Button title="Se connecter" onPress={submit} loading={loading} />
 
-      <Text style={{ fontFamily: fonts.text, fontSize: 12, color: colors.faint, marginTop: 24, textAlign: 'center' }}>
+      <Pressable onPress={switchToSignup} style={{ marginTop: 20, alignSelf: 'center' }}>
+        <Text style={{ fontFamily: fonts.textBold, color: colors.terracotta, fontSize: 13.5 }}>
+          Pas encore de compte ? Créer mon commerce
+        </Text>
+      </Pressable>
+
+      <Text style={{ fontFamily: fonts.text, fontSize: 12, color: colors.faint, marginTop: 14, textAlign: 'center' }}>
         Même compte que sur fidelo.site — espace commerçant.
       </Text>
     </Screen>

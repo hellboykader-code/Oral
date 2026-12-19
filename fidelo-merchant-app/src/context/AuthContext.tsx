@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import * as api from '../api/client';
 import { clearCachedPin, getCachedPin } from '../storage/secure';
 
-type AuthStatus = 'loading' | 'needLogin' | 'needPin' | 'authed';
+type AuthStatus = 'loading' | 'needLogin' | 'needSignup' | 'needPin' | 'authed';
 
 interface AuthContextValue {
   status: AuthStatus;
@@ -11,10 +11,12 @@ interface AuthContextValue {
   error: string | null;
   refresh: () => Promise<void>;
   doLogin: (email: string, pass: string) => Promise<api.LoginResult>;
+  doSignup: (fields: Parameters<typeof api.signup>[0]) => Promise<api.LoginResult>;
   doPin: (pin: string) => Promise<api.LoginResult>;
   doPinFromBiometrics: () => Promise<api.LoginResult | null>;
   doLogout: () => Promise<void>;
   switchToPassword: () => void;
+  switchToSignup: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -63,6 +65,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return r;
   }, []);
 
+  const doSignup = useCallback(async (fields: Parameters<typeof api.signup>[0]) => {
+    setError(null);
+    const r = await api.signup(fields);
+    if (r.ok && r.shop) {
+      if (r.csrf) api.setCsrf(r.csrf);
+      setShop(r.shop);
+      setDeviceKnown(true);
+      setStatus('authed');
+    } else {
+      setError(r.error ?? 'bad');
+    }
+    return r;
+  }, []);
+
   const doPin = useCallback(async (pin: string) => {
     setError(null);
     const r = await api.pinLogin(pin);
@@ -92,10 +108,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [deviceKnown]);
 
   const switchToPassword = useCallback(() => setStatus('needLogin'), []);
+  const switchToSignup = useCallback(() => setStatus('needSignup'), []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ status, shop, deviceKnown, error, refresh, doLogin, doPin, doPinFromBiometrics, doLogout, switchToPassword }),
-    [status, shop, deviceKnown, error, refresh, doLogin, doPin, doPinFromBiometrics, doLogout, switchToPassword]
+    () => ({ status, shop, deviceKnown, error, refresh, doLogin, doSignup, doPin, doPinFromBiometrics, doLogout, switchToPassword, switchToSignup }),
+    [status, shop, deviceKnown, error, refresh, doLogin, doSignup, doPin, doPinFromBiometrics, doLogout, switchToPassword, switchToSignup]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
