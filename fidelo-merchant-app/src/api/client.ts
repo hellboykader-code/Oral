@@ -1,0 +1,202 @@
+/* Client API Fidelo — reproduit EXACTEMENT le contrat de fidelo/api.php
+   (vérifié ligne par ligne dans le code serveur, pas deviné). Les cookies
+   de session (PHPSESSID) et d'appareil de confiance (fidelo_dev) sont gérés
+   nativement par le moteur réseau de React Native : aucune gestion manuelle
+   de cookie n'est nécessaire, comme dans un navigateur normal. */
+
+export const BASE_URL = 'https://fidelo.site';
+
+export type ApiError =
+  | 'auth' | 'csrf' | 'ratelimit' | 'bad' | 'nodevice' | 'locked'
+  | 'notfound' | 'blank' | 'recent' | 'name' | 'bday' | 'range'
+  | 'insufficient' | 'none' | 'quota' | 'expired' | 'suspended'
+  | 'network' | string;
+
+export interface ApiResult {
+  ok: boolean;
+  error?: ApiError;
+  message?: string;
+  [key: string]: unknown;
+}
+
+export interface Reward {
+  pts: number;
+  t: string;
+  d?: string;
+}
+
+export interface Client {
+  id: string;
+  name: string;
+  tel: string;
+  card: string;
+  points: number;
+  visits: number;
+  last: number;
+  bday?: string;
+  next: Reward | null;
+  claim: Reward | null;
+}
+
+export interface Shop {
+  id: string;
+  name: string;
+  type: string;
+  city: string;
+  rewards: Reward[];
+  [key: string]: unknown;
+}
+
+/* Jeton CSRF courant — reçu à chaque réponse de `me`/`login`/`pin`, renvoyé
+   dans l'en-tête X-CSRF des actions qui le demandent (tout sauf
+   login/pin/me/logout/wa_aopts/wa_auth, voir api.php ligne 17-19). */
+let csrfToken = '';
+export function setCsrf(token: string) {
+  if (token) csrfToken = token;
+}
+export function getCsrf() {
+  return csrfToken;
+}
+
+/* Appel générique : POST form-urlencoded vers /api.php?a=<action>.
+   Le cookie de session part automatiquement avec chaque requête (même
+   origine) — le moteur réseau natif se comporte comme un navigateur. */
+export async function apiCall<T extends ApiResult = ApiResult>(
+  action: string,
+  params: Record<string, string | number | boolean | undefined> = {}
+): Promise<T> {
+  const body = new URLSearchParams();
+  body.set('a', action);
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined) body.set(k, String(v));
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(`${BASE_URL}/api.php`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'X-CSRF': csrfToken,
+      },
+      body: body.toString(),
+    });
+  } catch {
+    return { ok: false, error: 'network' } as T;
+  }
+
+  let json: T;
+  try {
+    json = (await res.json()) as T;
+  } catch {
+    return { ok: false, error: 'network' } as T;
+  }
+
+  const maybeCsrf = (json as { csrf?: unknown }).csrf;
+  if (typeof maybeCsrf === 'string' && maybeCsrf) setCsrf(maybeCsrf);
+
+  return json;
+}
+
+/* ---------------- Public (pas encore connecté) ---------------- */
+
+export interface MeResult extends ApiResult {
+  auth: boolean;
+  deviceKnown: boolean;
+  waReady: boolean;
+  csrf: string;
+  shop: Shop | null;
+}
+export function me() {
+  return apiCall<MeResult>('me');
+}
+
+export interface LoginResult extends ApiResult {
+  shop?: Shop;
+  csrf?: string;
+}
+export function login(email: string, pass: string) {
+  return apiCall<LoginResult>('login', { email, pass });
+}
+
+export function pinLogin(pin: string) {
+  return apiCall<LoginResult>('pin', { pin });
+}
+
+export function logout() {
+  return apiCall<ApiResult>('logout');
+}
+
+/* ---------------- Tableau de bord ---------------- */
+
+export interface HomeResult extends ApiResult {
+  today: { pts: number; rw: number; day: string };
+  goal?: number;
+  nClients: number;
+  feed: Client[];
+  inboxUnread: number;
+  annUnread: number;
+  quota: number | null;
+  freeMax: number;
+}
+export function home() {
+  return apiCall<HomeResult>('home');
+}
+
+/* ---------------- Clients ---------------- */
+
+export interface ClientsResult extends ApiResult {
+  clients: Client[];
+}
+export function listClients(q = '') {
+  return apiCall<ClientsResult>('clients', { q });
+}
+
+export interface ClientResult extends ApiResult {
+  client: Client;
+}
+export function getClient(cid: string) {
+  return apiCall<ClientResult>('client_get', { cid });
+}
+
+export function addClient(name: string, tel = '', bday = '') {
+  return apiCall<ClientResult & { existing?: boolean }>('client_add', { name, tel, bday });
+}
+
+export function editClient(cid: string, name: string, tel = '', bday = '') {
+  return apiCall<ClientResult>('client_edit', { cid, name, tel, bday });
+}
+
+export function deleteClient(cid: string) {
+  return apiCall<ApiResult>('client_del', { cid });
+}
+
+/* ---------------- Scan / points ---------------- */
+
+/* Ajoute un point. Accepte `card` (jeton scanné, QR "FIDELO:xxxx" déjà
+   dépouillé de son préfixe) OU `cid` — jamais besoin d'un client_get avant :
+   le serveur retrouve le client lui-même (api.php:300-332).
+   Erreurs possibles : 'notfound', 'blank' (carte vierge, jamais activée —
+   proposer blank_activate), 'recent' (re-scan < 90s, proposer force:true). */
+export function addPoint(opts: { card?: string; cid?: string; force?: boolean }) {
+  return apiCall<ClientResult & { seconds?: number; unlocked?: Reward | null }>('add_point', {
+    card: opts.card,
+    cid: opts.cid,
+    force: opts.force ? 1 : undefined,
+  });
+}
+
+/* Active une carte vierge scannée pour la première fois : compte comme la
+   première visite (1 point), comme sur le web (api.php:240-260). */
+export function activateBlankCard(card: string, name: string, tel = '') {
+  return apiCall<ClientResult>('blank_activate', { card, name, tel });
+}
+
+export function adjustPoints(cid: string, delta: number) {
+  return apiCall<ClientResult>('adjust', { cid, delta });
+}
+
+/* `rw` = coût en points de la récompense choisie (pas un index). */
+export function redeemReward(cid: string, rw: number) {
+  return apiCall<ClientResult & { reward: Reward }>('redeem', { cid, rw });
+}

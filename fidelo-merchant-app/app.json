@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "Fidelo",
+    "slug": "fidelo-merchant-app",
+    "scheme": "fidelo-merchant",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#f3e7d3",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "site.fidelo.merchant"
+    },
+    "android": {
+      "package": "site.fidelo.merchant",
+      "adaptiveIcon": {
+        "backgroundColor": "#f3e7d3",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Fidelo a besoin de la caméra pour scanner la carte QR de vos clients."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Fidelo utilise Face ID pour déverrouiller rapidement votre espace commerçant."
+        }
+      ]
+    ]
+  }
+}
