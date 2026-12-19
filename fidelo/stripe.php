@@ -115,3 +115,20 @@ function st_event_seen(array &$db, string $eventId): bool {
   $db['settings']['stripe']['seen'] = $seen;
   return false;
 }
+
+/* Résilie immédiatement tout abonnement Stripe rattaché au commerce
+   (metadata shop_id posée au Checkout). Retourne false si Stripe est
+   configuré mais injoignable / en erreur : on refuse alors de supprimer
+   le compte, pour ne jamais laisser un prélèvement tourner sans compte. */
+function st_cancel_shop(array $db, array $shop): bool {
+  if (!in_array($shop['plan'] ?? '', ['mensuel', 'annuel'], true)) return true;   // pas d'abonnement récurrent
+  if (!st_on($db)) return true;                                               // formule posée à la main (console)
+  $q = st_api($db, 'GET', '/subscriptions/search', ['query' => "metadata['shop_id']:'" . str_replace("'", '', $shop['id']) . "'", 'limit' => 20]);
+  if ($q['code'] !== 200) return false;
+  foreach ($q['body']['data'] ?? [] as $sub) {
+    if (in_array($sub['status'] ?? '', ['canceled', 'incomplete_expired'], true)) continue;
+    $r = st_api($db, 'DELETE', '/subscriptions/' . rawurlencode((string)$sub['id']));
+    if ($r['code'] !== 200) return false;
+  }
+  return true;
+}

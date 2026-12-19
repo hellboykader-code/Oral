@@ -475,6 +475,20 @@ case 'trash_restore': {
 }
 
 /* Le commerçant change SON mot de passe (l'ancien est exigé). */
+/* Suppression DÉFINITIVE du compte commerçant (exigence Google Play) :
+   mot de passe exigé, abonnement Stripe résilié d'abord, puis effacement
+   du commerce, de ses clients et de ses cartes. */
+case 'account_delete': {
+  if (!rate_hit($db, 'accdel:' . $sid, 5, 3600)) { db_save($db); json_out(['ok'=>false,'error'=>'ratelimit'],429); }
+  if (!password_verify((string)($_POST['pass'] ?? ''), $ref['passHash'] ?? '')) { db_save($db); json_out(['ok'=>false,'error'=>'bad'],403); }
+  if (!st_cancel_shop($db, $ref)) { db_save($db); json_out(['ok'=>false,'error'=>'billing',
+    'message'=>"Impossible de résilier votre abonnement automatiquement. Contactez le support : rien n'a été supprimé."],502); }
+  $n = shop_delete_account($db, $sid);
+  auth_logout();
+  setcookie('fidelo_dev', '', ['expires'=>1,'path'=>'/','secure'=>is_https(),'httponly'=>true,'samesite'=>'Lax']);
+  json_out(['ok'=>true,'clients'=>$n]);
+}
+
 case 'pass_set': {
   if (!rate_hit($db, 'passset:' . $sid, 10, 900)) { db_save($db); json_out(['ok'=>false,'error'=>'ratelimit'],429); }
   $old = (string)($_POST['old'] ?? '');

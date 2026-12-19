@@ -18,7 +18,7 @@
     <div style="display:flex;flex-direction:column;gap:16px">
       <div style="font:500 12px 'Geist Mono',monospace;letter-spacing:.2em;text-transform:uppercase;color:#f2a65a">RGPD</div>
       <h1 style="margin:0;font:400 clamp(2.6rem,5.4vw,4.6rem)/1 Gloock,serif;letter-spacing:-.02em;color:#f4efe6">Politique de confidentialité</h1>
-      <p style="margin:0;color:#a39a8c">Dernière mise à jour : 17 septembre 2026. Cette politique explique quelles données nous collectons, pourquoi, et comment exercer vos droits.</p>
+      <p style="margin:0;color:#a39a8c">Dernière mise à jour : 19 décembre 2026. Cette politique explique quelles données nous collectons, pourquoi, et comment exercer vos droits.</p>
     </div>
     <section style="display:flex;flex-direction:column;gap:10px;padding-top:26px;border-top:1px solid rgba(244,239,230,.1)">
       <h2 style="margin:0;font:400 1.7rem/1.2 Gloock,serif;color:#f4efe6">Responsable du traitement</h2>
@@ -45,6 +45,16 @@
     <section style="display:flex;flex-direction:column;gap:10px;padding-top:26px;border-top:1px solid rgba(244,239,230,.1)">
       <h2 style="margin:0;font:400 1.7rem/1.2 Gloock,serif;color:#f4efe6">Vos droits</h2>
       <p style="margin:0">Vous disposez d'un droit d'accès, de rectification, d'effacement, de limitation, d'opposition et de portabilité de vos données. Écrivez-nous à contact@fidelo.site : nous répondons au plus tard sous un mois. Vous pouvez aussi introduire une réclamation auprès de la <a href="https://www.cnil.fr" target="_blank" rel="noopener">CNIL</a>.</p>
+    </section>
+    <section style="display:flex;flex-direction:column;gap:10px;padding-top:26px;border-top:1px solid rgba(244,239,230,.1)">
+      <h2 style="margin:0;font:400 1.7rem/1.2 Gloock,serif;color:#f4efe6">Application mobile Fidelo</h2>
+      <p style="margin:0">L'application Android « Fidelo » permet aux commerçants de gérer leur programme de fidélité. Elle traite les mêmes données que l'espace commerçant du site (compte du commerce, liste des clients, points), transmises de façon chiffrée (HTTPS) à nos serveurs.</p>
+      <p style="margin:0"><strong style="color:#f4efe6">Caméra :</strong> utilisée uniquement pour lire le QR code de la carte d'un client. Aucune photo ni vidéo n'est enregistrée ou envoyée. <strong style="color:#f4efe6">Photos :</strong> l'image que vous choisissez comme logo est envoyée à nos serveurs pour l'afficher sur les cartes de vos clients ; aucune autre photo n'est lue. <strong style="color:#f4efe6">Empreinte / visage :</strong> la reconnaissance est faite par votre téléphone ; Fidelo ne reçoit jamais vos données biométriques. Votre code à 4 chiffres est conservé chiffré dans le trousseau sécurisé du téléphone.</p>
+      <p style="margin:0">L'application ne contient aucune publicité, aucun traceur publicitaire et ne revend aucune donnée.</p>
+    </section>
+    <section style="display:flex;flex-direction:column;gap:10px;padding-top:26px;border-top:1px solid rgba(244,239,230,.1)">
+      <h2 style="margin:0;font:400 1.7rem/1.2 Gloock,serif;color:#f4efe6">Suppression de votre compte</h2>
+      <p style="margin:0">Vous pouvez supprimer votre compte commerçant à tout moment : dans l'application (<strong style="color:#f4efe6">Plus → Supprimer mon compte</strong>) ou sur la page <a href="./supprimer-compte.php">fidelo.site/supprimer-compte.php</a>. La suppression efface immédiatement le compte, la liste de vos clients, leurs cartes, leurs points et votre logo, et résilie l'abonnement éventuel. Les sauvegardes techniques sont effacées sous 30 jours ; les factures sont conservées 10 ans (obligation légale).</p>
     </section>
     <section style="display:flex;flex-direction:column;gap:10px;padding-top:26px;border-top:1px solid rgba(244,239,230,.1)">
       <h2 style="margin:0;font:400 1.7rem/1.2 Gloock,serif;color:#f4efe6">Cookies</h2>
