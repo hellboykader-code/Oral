@@ -482,7 +482,7 @@ projet passe par `git commit` + `git push`, jamais seulement par
   générés par script PIL. Visuels Play prêts dans `fidelo-merchant-app/store/`
   (icône 512, bannière 1024×500).
 - **Suppression de compte** (obligatoire Play) : `api.php?a=account_delete`
-  (mot de passe + résiliation Stripe `st_cancel_shop` + `shop_delete_account`
+  (mot de passe + résiliation Stripe `st_cancel_shop` + `shop_delete_account` dans `compte.php` — fichier séparé exprès pour ne jamais devoir ré-uploader `lib.php`, qui porte la vraie ADMIN_KEY sur le serveur —
   qui efface index, shard, cartes, logos), page web publique
   `supprimer-compte.php` (URL à déclarer dans la Play Console), écran app
   Réglages → Supprimer mon compte. Politique de confidentialité complétée

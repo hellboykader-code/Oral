@@ -3,7 +3,7 @@
    Exigence Google Play : un lien public permettant de demander la
    suppression du compte créé dans l'application, sans devoir la réinstaller.
    Même logique que l'action API account_delete (lib.php / stripe.php). */
-require __DIR__ . '/lib.php'; require __DIR__ . '/stripe.php';
+require __DIR__ . '/lib.php'; require __DIR__ . '/stripe.php'; require __DIR__ . '/compte.php';
 fidelo_session();
 header('Cache-Control: no-store, private');
 $LOCK = db_lock();
