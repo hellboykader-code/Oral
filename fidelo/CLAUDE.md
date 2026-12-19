@@ -438,12 +438,25 @@ projet passe par `git commit` + `git push`, jamais seulement par
     **via `/push.php` — endpoint différent de `/api.php`, même session/CSRF**,
     historique des envois).
   - Déconnexion (bouton en bas du menu Plus, confirmation).
-- **Tout est fait** côté fonctionnalités listées par le propriétaire. Pistes
-  restantes si besoin futur : export CSV (le serveur renvoie un fichier à
-  télécharger, pas juste du JSON — nécessiterait `expo-file-system` +
-  `expo-sharing`, volontairement pas fait faute de demande explicite),
-  inscription d'un nouveau commerce depuis le mobile (actuellement web only),
-  impression réelle de la planche de cartes vierges.
+- **Création de compte (signup) ajoutée** (session suivante) : `inscription.php`
+  reste le formulaire web classique (HTML), mais il renvoie du HTML sur
+  erreur/succès — inexploitable proprement en JSON. Ajouté `api.php?a=signup`
+  (publique, même traitement CSRF que login/pin, réutilise `shop_create()`/
+  `promo_apply()`/`parrain_link()`, ouvre la session directement comme login).
+  Écran mobile `SignupScreen.tsx` accessible depuis Login ("Créer mon
+  commerce"). Testé en isolation (succès, e-mail déjà utilisé, mot de passe
+  trop court) avant de livrer.
+- **Identité visuelle refaite** (même session) : l'app utilisait la police
+  système + emoji + aplats sans relief ("sent" l'app générée). Chargée la
+  vraie typo du site (`expo-font` : Young Serif pour titres ET gros chiffres
+  de stats — même choix qu'accueil.php pour "30 %"/"91 %" —, Figtree pour le
+  texte), logo vectoriel exact du site (`react-native-svg`, mêmes chemins/
+  couleurs que le SVG d'accueil.php), boutons en dégradé terracotta + ombre
+  (`expo-linear-gradient`), icônes vectorielles (`@expo/vector-icons`/
+  Ionicons) au lieu d'emoji pour la tab bar et les en-têtes.
+- Pistes restantes si besoin futur : export CSV (le serveur renvoie un
+  fichier à télécharger, pas juste du JSON — nécessiterait `expo-file-system`
+  + `expo-sharing`), impression réelle de la planche de cartes vierges.
 - **Sécurité `ADMIN_KEY`** (évoqué en même temps par le propriétaire) :
   dans **ce dépôt Git**, `fidelo/lib.php` lit déjà `getenv('FIDELO_ADMIN_KEY')
   ?: ''` — vide par défaut, pas de valeur en dur. Si la copie EN LIGNE
