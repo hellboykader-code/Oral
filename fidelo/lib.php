@@ -23,9 +23,19 @@ define('DEVICE_TTL', 120 * 86400);      // 120 jours
    (jamais dans Git) avec une valeur générée par vous
    (ex. bin2hex(random_bytes(24))). Tant qu'aucune vraie clé n'est réglée,
    la clé de secours reste désactivée (strlen < 16 ci-dessous) — seul le
-   mot de passe permet de se connecter. */
+   mot de passe permet de se connecter.
+   Méthode recommandée : un fichier config.ini posé UNIQUEMENT sur le
+   serveur, à côté de lib.php (jamais dans Git ni dans un zip livré) :
+       ADMIN_KEY = "votre-cle"
+   Le .htaccess refuse déjà tout accès web aux .ini, et le fichier est LU
+   (parse_ini_file), jamais exécuté : une faute de frappe ne peut pas
+   afficher la clé dans une page. lib.php peut ainsi être remplacé sans
+   jamais toucher à la clé. */
 if (!defined('ADMIN_KEY')) {
-  define('ADMIN_KEY', getenv('FIDELO_ADMIN_KEY') ?: '');
+  $cfgIni = __DIR__ . '/config.ini';
+  $cfg = is_file($cfgIni) ? (@parse_ini_file($cfgIni) ?: []) : [];
+  define('ADMIN_KEY', (string)($cfg['ADMIN_KEY'] ?? (getenv('FIDELO_ADMIN_KEY') ?: '')));
+  unset($cfgIni, $cfg);
 }
 
 /* ---------- session durcie ---------- */
@@ -503,7 +513,72 @@ function shop_public(array $s): array {
     'creditMois'  => (int)($s['creditMois'] ?? 0),
     'googleReview' => $s['googleReview'] ?? '',
     'birthdayGift' => ($s['birthdayGift'] ?? true) !== false,
+    'owner'        => $s['owner'] ?? '',
+    'address'      => $s['address'] ?? '',
+    'placeId'      => $s['placeId'] ?? '',
+    'welcomeBonus' => shop_welcome_bonus($s),
+    'refBonus'     => shop_ref_bonus($s),
   ];
+}
+
+/* Cadeau de bienvenue : points offerts au client qui crée sa carte lui-même
+   (QR/NFC « Rejoindre »). 0 = désactivé. Réglable par le commerçant (0-3). */
+function shop_welcome_bonus(array $s): int { return max(0, min(3, (int)($s['welcomeBonus'] ?? 0))); }
+/* Parrainage client : points offerts AU PARRAIN ET AU FILLEUL au 1er passage
+   du filleul. 0 = désactivé. Activé par défaut (1 point chacun). */
+function shop_ref_bonus(array $s): int { return max(0, min(3, (int)($s['refBonus'] ?? 1))); }
+/* Plafond anti-abus : filleuls récompensés par parrain et par mois. */
+const REF_MAX_MOIS = 10;
+
+/* Fiche Google du commerce (choisie dans la recherche Google Places, voir
+   lieu.php) → champs stockés sur le commerce. Le lien d'avis est construit
+   depuis le placeId officiel : il ouvre directement la fenêtre « Écrire un
+   avis » de la bonne fiche, sans que le commerçant ait à le chercher. */
+function place_fields(array $p): array {
+  $id = preg_replace('/[^A-Za-z0-9_-]/', '', (string)($p['id'] ?? ''));
+  if ($id === '') return [];
+  return [
+    'placeId'      => $id,
+    'address'      => mb_substr(trim((string)($p['address'] ?? '')), 0, 200),
+    'lat'          => round((float)($p['lat'] ?? 0), 6),
+    'lng'          => round((float)($p['lng'] ?? 0), 6),
+    'googleReview' => 'https://search.google.com/local/writereview?placeid=' . $id,
+  ];
+}
+
+/* Code de parrainage d'un client (créé à la demande, jamais son id interne). */
+function client_ref_code(array &$c): string {
+  if (empty($c['rc'])) $c['rc'] = rid(7);
+  return $c['rc'];
+}
+
+/* 1er passage d'un client parrainé : le parrain ET le filleul gagnent
+   refBonus point(s), une seule fois par filleul, plafonné par parrain/mois.
+   À appeler juste APRÈS l'incrément de points/visites (visits passe à 1).
+   $shop = tableau du commerce (avec clients/events) passé par référence.
+   Retourne la carte du parrain récompensé (pour la synchro Wallet) ou null. */
+function client_first_visit_rewards(array &$shop, int $ci): ?string {
+  $bonus = shop_ref_bonus($shop);
+  $f = &$shop['clients'][$ci];
+  if ($bonus <= 0 || (int)($f['visits'] ?? 0) !== 1 || empty($f['refBy']) || !empty($f['refPaid'])) return null;
+  $f['refPaid'] = true;   // une seule tentative, même si le parrain a disparu
+  foreach ($shop['clients'] as $pi => $pc) {
+    if (($pc['id'] ?? '') !== $f['refBy'] || !empty($pc['corbeille'])) continue;
+    $p = &$shop['clients'][$pi];
+    $mois = date('Y-m');
+    if (($p['refMois'] ?? '') !== $mois) { $p['refMois'] = $mois; $p['refN'] = 0; }
+    if ((int)$p['refN'] >= REF_MAX_MOIS) return null;
+    $p['refN'] = (int)$p['refN'] + 1;
+    $p['points'] = (int)$p['points'] + $bonus;
+    $f['points'] = (int)$f['points'] + $bonus;
+    $prenom = explode(' ', trim((string)$f['name']))[0] ?: 'Votre ami';
+    $p['msg'] = ['title' => '🎉 Merci pour le parrainage !',
+                 'body'  => $prenom . ' est venu grâce à vous : +' . $bonus . ' point' . ($bonus > 1 ? 's' : '') . ' sur votre carte.',
+                 'at'    => now()];
+    $shop['events'][] = ['at' => now(), 'type' => 'parrain', 'cid' => $p['id'], 'from' => $f['id'], 'pts' => $bonus];
+    return (string)($p['card'] ?? '');
+  }
+  return null;
 }
 
 /* Création d'un commerce (inscription). */
@@ -523,6 +598,7 @@ function shop_create(array &$db, array $in): array {
     'name'     => $name,
     'type'     => $in['type'] ?? 'Commerce',
     'city'     => trim($in['city'] ?? ''),
+    'owner'    => mb_substr(trim($in['owner'] ?? ''), 0, 60),
     'email'    => $email,
     'passHash' => password_hash($pass, PASSWORD_DEFAULT),
     'pinHash'  => password_hash($pin, PASSWORD_DEFAULT),
@@ -541,7 +617,7 @@ function shop_create(array &$db, array $in): array {
     'plan'     => 'decouverte',
     'trialEnds'=> now() + 10 * 86400,
     'createdAt'=> now(),
-  ];
+  ] + (is_array($in['place'] ?? null) ? place_fields($in['place']) : []);
   shard_write($id, [], []);
   db_save($db);
   return ['ok' => true, 'id' => $id];

@@ -343,11 +343,13 @@ case 'add_point': {
   $c['points']++; $c['visits']++; $c['last']=now();
   today_reset($ref); $ref['today']['pts']++;
   $ref['events'][] = ['at'=>now(),'type'=>'point','cid'=>$c['id']];
+  $parrainCard = client_first_visit_rewards($ref, $i);   // 1er passage d'un filleul
   if (count($ref['events'])>400) $ref['events']=array_slice($ref['events'],-400);
   $after = claimable($ref['rewards'], (int)$c['points']);
   $unlocked = ($after && (!$before || $after['pts']>$before['pts'])) ? $after : null;
   db_save($db);
   gw_sync_later($sid, (string)($c['card'] ?? ''));   // points à jour dans Google Wallet
+  if ($parrainCard) gw_sync_later($sid, $parrainCard);
   json_out(['ok'=>true,'client'=>client_view($c,$ref['rewards']),'unlocked'=>$unlocked]);
 }
 

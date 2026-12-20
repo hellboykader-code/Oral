@@ -40,6 +40,8 @@ if ($nfcShop !== '') {
       if (!($depuis < 90 && (int)($c['visits'] ?? 0) > 0)) {
         $c['points']++; $c['visits']++; $c['last'] = now();
         $db['shops'][$si]['events'][] = ['at' => now(), 'type' => 'point', 'cid' => $c['id']];
+        $parrainCard = client_first_visit_rewards($db['shops'][$si], $ci);
+        if ($parrainCard) gw_sync_later($nfcShop, $parrainCard);
         if (count($db['shops'][$si]['events']) > 400) $db['shops'][$si]['events'] = array_slice($db['shops'][$si]['events'], -400);
         $pt = 1;
       }
@@ -65,13 +67,26 @@ if ($a !== '') {
 
   if ($a === 'get') {
     $s = $found['shop']; $c = $found['client'];
+    /* Code de parrainage du client (créé une fois, à la demande). */
+    $rc = '';
+    if (shop_ref_bonus($s) > 0) {
+      if (empty($c['rc'])) {
+        foreach ($db['shops'] as $si => $sh) {
+          if ($sh['id'] !== $s['id']) continue;
+          foreach ($sh['clients'] as $ci => $cc) if ($cc['id'] === $c['id']) { $rc = client_ref_code($db['shops'][$si]['clients'][$ci]); db_save($db); break 2; }
+        }
+      } else $rc = $c['rc'];
+    }
     json_out(['ok' => true,
       'shop' => ['id' => $s['id'], 'name' => $s['name'], 'type' => $s['type'] ?? 'Commerce',
                  'brandAt' => (int)($s['brandAt'] ?? 1), 'googleReview' => $s['googleReview'] ?? '',
+                 'welcomeBonus' => shop_welcome_bonus($s), 'refBonus' => shop_ref_bonus($s),
+                 'join' => $rc !== '' ? ($s['joinToken'] ?? '') : '',
                  'c1' => brand_colors($s)[0], 'c2' => brand_colors($s)[1]],
       'rewards' => array_values($s['rewards'] ?? []),
       'client' => ['id' => $c['id'], 'name' => $c['name'], 'points' => (int)$c['points'],
-        'visits' => (int)$c['visits'], 'card' => $c['card'], 'created' => (int)($c['created'] ?? now())],
+        'visits' => (int)$c['visits'], 'card' => $c['card'], 'created' => (int)($c['created'] ?? now()),
+        'welcomeGift' => (int)($c['welcomeGift'] ?? 0), 'rc' => $rc],
       'vapidPub' => vapid_ensure($db),
       'msg' => $found['client']['msg'] ?? null,
       'gw' => gw_live($db),
@@ -208,6 +223,33 @@ h1,h2,h3{font-family:var(--disp);font-weight:600;letter-spacing:-.02em;margin:0}
 .rw.ok{border-color:var(--or)}.rw.lock{opacity:.6}.rw .n{width:50px;height:50px;border-radius:14px;display:grid;place-items:center;font-family:var(--mono);font-weight:600;background:var(--me);color:var(--em-d)}
 .rw.ok .n{background:linear-gradient(140deg,var(--or-l),var(--or));color:#000000}.rw .t{font-weight:600;font-size:14px}.rw .d{font-size:12px;color:var(--muted)}.rw .st{margin-left:auto;font-size:11px;font-weight:700}.rw.ok .st{color:var(--or-d)}.rw .st.done{color:var(--em)}.rw.lock .st{color:var(--faint)}
 .foot{text-align:center;margin-top:26px;color:var(--faint);font-size:12px;line-height:1.6}.foot b{color:var(--em)}.foot i{color:var(--or);font-style:normal}
+/* ---- Tableau de bienvenue (après inscription / point NFC) ---- */
+.wl{position:fixed;inset:0;z-index:110;background:rgba(0,0,0,.72);display:none;align-items:flex-end;justify-content:center}
+.wl.on{display:flex}
+.wl-s{background:#111;color:#fff;width:100%;max-width:440px;border-radius:28px 28px 0 0;border:1px solid #2a2a2a;border-bottom:0;padding:10px 20px calc(20px + env(safe-area-inset-bottom));max-height:92vh;overflow-y:auto;animation:wlUp .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes wlUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@media(min-width:600px){.wl{align-items:center}.wl-s{border-radius:28px;border-bottom:1px solid #2a2a2a}}
+.wl-grip{width:40px;height:5px;border-radius:9px;background:#333;margin:0 auto 14px}
+.wl-head{display:flex;gap:13px;align-items:center}
+.wl-ic{width:52px;height:52px;flex:none;border-radius:50%;background:#00d64f;color:#000;display:grid;place-items:center;font-weight:800;font-size:19px}
+.wl-t{font-weight:800;font-size:21px;letter-spacing:-.02em;line-height:1.15}.wl-su{color:#8b8b8b;font-size:13.5px;margin-top:3px}
+.wl-gift{display:flex;gap:13px;align-items:center;margin-top:16px;background:#00d64f;color:#000;border-radius:18px;padding:13px 16px}
+.wl-gift .n{font-weight:800;font-size:30px;letter-spacing:-.03em}.wl-gift b{font-size:15px}.wl-gift .d{font-size:12.5px;opacity:.75}
+.wl-goal{margin-top:14px;background:#1b1b1b;border-radius:16px;padding:13px 15px}
+.wl-goal .r{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;color:#c9c9c9}.wl-goal .r b{color:#00d64f}
+.wl-goal .track{height:7px;border-radius:9px;background:#2a2a2a;margin-top:9px;overflow:hidden}.wl-goal .track i{display:block;height:100%;width:0;background:#00d64f;border-radius:9px;transition:width .8s}
+.wl-btn{display:flex;width:100%;align-items:center;justify-content:center;gap:9px;margin-top:10px;padding:16px;border-radius:999px;font:inherit;font-weight:700;font-size:15.5px;border:0;cursor:pointer}
+.wl-btn svg{width:18px;height:18px}.wl-btn:disabled{opacity:.6}
+.wl-p{background:#00d64f;color:#000}.wl-o{background:#000;color:#fff;border:1.5px solid #333}.wl-o svg{color:#fbbc04}
+.wl-g{background:transparent;color:#8b8b8b;font-weight:600;font-size:14px;padding:12px}
+.wl-p:first-of-type{margin-top:16px}
+.wl-inv{display:flex;align-items:center;gap:12px;margin-top:12px;background:#1b1b1b;border-radius:16px;padding:12px 12px 12px 15px}
+.wl-inv>div{flex:1;font-size:14px}.wl-inv .d{color:#8b8b8b;font-size:12.5px;margin-top:2px}
+.wl-share{background:#fff;color:#000;border:0;border-radius:999px;padding:10px 16px;font:inherit;font-weight:700;font-size:13.5px;cursor:pointer}
+.wl-link{display:block;margin:14px auto 0;background:none;border:0;color:#8b8b8b;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
+.wl-msg{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.wl-msg textarea{border-radius:14px;border:1.5px solid #2a2a2a;padding:11px 13px;font:inherit;font-size:14px;resize:vertical;background:#000;color:#fff}
+.wl-note{font-size:12px;color:#8b8b8b;text-align:center}
 .qr-full{position:fixed;inset:0;z-index:100;background:rgba(6,14,11,.72);display:none;place-items:center;padding:24px}.qr-full.on{display:grid}
 .qr-full .s{background:#fff;border-radius:24px;padding:26px;text-align:center;max-width:340px;width:100%}.qr-full .w{font-family:var(--disp);font-weight:600;font-size:18px;color:#000000}.qr-full .su{font-size:12.5px;color:#5a675f;margin-top:4px}
 .qr-full img{width:230px;height:230px;image-rendering:pixelated;margin-top:14px}.qr-full .cd{font-family:var(--mono);font-size:12px;color:#8a958e;margin-top:8px}.qr-full .cl{margin-top:16px;width:100%;padding:13px;border-radius:13px;background:#000000;color:#fff;font-weight:600}
@@ -250,19 +292,21 @@ h1,h2,h3{font-family:var(--disp);font-weight:600;letter-spacing:-.02em;margin:0}
 </div>
 <div class="qr-full" id="qrFull"><div class="s"><div class="w" id="fw">…</div><div class="su">Montrez ce code au commerçant.<br>Il le scanne, votre point est ajouté.</div><img id="fq"><div class="cd" id="fc"></div><button class="cl" id="fClose">Fermer</button></div></div>
 
-<div class="qr-full" id="welcomeFull"><div class="s" style="max-width:360px;text-align:left">
-  <div class="w" id="wTitle" style="text-align:center">Bienvenue !</div>
-  <div class="su" id="wSub" style="text-align:center;margin-top:4px">Merci de votre visite.</div>
-  <div style="display:flex;flex-direction:column;gap:10px;margin-top:18px">
-    <button class="btn btn-gw" id="wReview" hidden style="width:100%;margin-top:0">⭐ Laisser un avis Google</button>
-    <button class="btn btn-o" id="wMsgToggle" style="width:100%;margin-top:0">✉️ Envoyer un message au commerçant</button>
-    <div id="wMsgForm" hidden style="display:flex;flex-direction:column;gap:8px">
-      <textarea id="wMsgText" rows="3" maxlength="500" placeholder="Votre message…" style="border-radius:12px;border:1.5px solid var(--line);padding:10px 12px;font:inherit;font-size:14px;resize:vertical;background:var(--card);color:var(--text)"></textarea>
-      <button class="btn btn-p" id="wMsgSend" style="width:100%;margin-top:0">Envoyer</button>
-      <div id="wMsgNote" style="font-size:12px;color:var(--muted);text-align:center"></div>
-    </div>
+<div class="wl" id="welcomeFull" role="dialog" aria-modal="true" aria-labelledby="wTitle"><div class="wl-s">
+  <div class="wl-grip"></div>
+  <div class="wl-head"><div class="wl-ic" id="wIc">·</div><div><div class="wl-t" id="wTitle">Bienvenue !</div><div class="wl-su" id="wSub"></div></div></div>
+  <div class="wl-gift" id="wGift" hidden><div class="n" id="wGiftN">+1</div><div><b>Cadeau de bienvenue</b><div class="d" id="wGiftD">déjà sur votre carte</div></div></div>
+  <div class="wl-goal" id="wGoal" hidden><div class="r"><span id="wGoalT"></span><b id="wGoalC"></b></div><div class="track"><i id="wGoalF"></i></div></div>
+  <button class="wl-btn wl-p" id="wWallet" hidden></button>
+  <button class="wl-btn wl-o" id="wReview" hidden><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z"/></svg>Laisser un avis Google</button>
+  <div class="wl-inv" id="wInvite" hidden><div><b>👥 Invitez un ami</b><div class="d" id="wInvD"></div></div><button class="wl-share" id="wShare">Inviter</button></div>
+  <button class="wl-link" id="wMsgToggle">✉️ Envoyer un message au commerçant</button>
+  <div id="wMsgForm" hidden class="wl-msg">
+    <textarea id="wMsgText" rows="3" maxlength="500" placeholder="Votre message…"></textarea>
+    <button class="wl-btn wl-p" id="wMsgSend">Envoyer</button>
+    <div id="wMsgNote" class="wl-note"></div>
   </div>
-  <button class="cl" id="wClose">Continuer vers ma carte</button>
+  <button class="wl-btn wl-g" id="wClose">Voir ma carte</button>
 </div></div>
 <div class="toast" id="toast"></div>
 <script>
@@ -305,17 +349,49 @@ $('#qm').onclick=$('#showBtn').onclick=()=>$('#qrFull').classList.add('on');
 $('#fClose').onclick=()=>$('#qrFull').classList.remove('on');
 $('#qrFull').onclick=e=>{if(e.target.id==='qrFull')$('#qrFull').classList.remove('on');};
 
-/* ---- Bandeau de bienvenue / +1 point (après inscription ou pointage NFC) ---- */
+/* ---- Tableau de bienvenue / +1 point (après inscription ou pointage NFC) ----
+   Nouveau client : cadeau de bienvenue, objectif, Wallet, avis Google, invitation.
+   Point NFC : objectif + avis Google + invitation. Avis TOUJOURS sans contrepartie
+   (règles Google : jamais de point contre un avis). */
+function inviteUrl(){return location.origin+BASE+'/rejoindre.php?s='+encodeURIComponent(M.shop.join)+'&par='+encodeURIComponent(M.client.rc);}
 function maybeShowWelcome(){
   const p=new URLSearchParams(location.search), isNew=p.get('bienvenue')==='1', gotPoint=p.get('pt')==='1';
   if(!isNew&&!gotPoint)return;
   history.replaceState(null,'',location.pathname+'?c='+encodeURIComponent(CARD));
-  $('#wTitle').textContent=isNew?'Bienvenue chez '+(M.shop.name||'nous')+' ! 🎉':'+1 point ! 🎉';
-  $('#wSub').textContent=isNew?'Votre carte de fidélité digitale est prête — scannez-la à chaque passage.':'Merci de votre visite, à bientôt !';
-  const rv=$('#wReview'); rv.hidden=!(M.shop.googleReview);
+  const s=M.shop,c=M.client,prenom=(c.name||'').split(' ')[0];
+  $('#wIc').textContent=initials(s.name);
+  $('#wTitle').textContent=isNew?'Bienvenue chez '+(s.name||'nous')+' ! 🎉':'+1 point'+(prenom?', '+prenom:'')+' ! 🎉';
+  $('#wSub').textContent=isNew?'Votre carte de fidélité est prête.':'Merci de votre visite, à très vite.';
+  // cadeau de bienvenue
+  const g=isNew?(c.welcomeGift||0):0; $('#wGift').hidden=!g;
+  if(g){$('#wGiftN').textContent='+'+g;$('#wGiftD').textContent=(g>1?g+' points offerts, déjà':'1 point offert, déjà')+' sur votre carte';}
+  // objectif : prochaine récompense
+  const rw=(M.rewards||[]).slice().sort((a,b)=>a.pts-b.pts), nx=rw.find(r=>r.pts>c.points);
+  $('#wGoal').hidden=!nx;
+  if(nx){const n=nx.pts-c.points;$('#wGoalT').textContent='Plus que '+n+' passage'+(n>1?'s':'')+' pour « '+nx.t+' »';
+    $('#wGoalC').textContent=c.points+'/'+nx.pts;$('#wGoalF').style.width='0';setTimeout(()=>$('#wGoalF').style.width=Math.min(100,c.points/nx.pts*100)+'%',120);}
+  // Wallet : Google Wallet sur Android (si actif), sinon écran d'accueil
+  const wb=$('#wWallet'), android=/Android/i.test(navigator.userAgent);
+  if(isNew&&!standalone){wb.hidden=false;
+    wb.innerHTML=(M.gw&&android)
+      ?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/></svg>Ajouter à Google Wallet'
+      :'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Ajouter à mon téléphone';
+    wb.onclick=()=>{ if(M.gw&&android) $('#gwBtn').click(); else $('#installBtn').click(); };
+  } else wb.hidden=true;
+  // avis Google (sans contrepartie)
+  $('#wReview').hidden=!s.googleReview;
+  // parrainage client
+  const rb=s.refBonus||0, canInv=rb>0&&s.join&&c.rc; $('#wInvite').hidden=!canInv;
+  if(canInv)$('#wInvD').textContent='+'+rb+' point'+(rb>1?'s':'')+' pour vous deux à sa 1re visite';
   $('#wMsgForm').hidden=true; $('#wMsgToggle').hidden=false; $('#wMsgText').value=''; $('#wMsgNote').textContent='';
   $('#welcomeFull').classList.add('on');
 }
+$('#wShare').onclick=async()=>{
+  const url=inviteUrl(), txt='Je te fais découvrir '+M.shop.name+' : crée ta carte de fidélité ici, on gagne chacun un point à ta première visite 🎁';
+  if(navigator.share){try{await navigator.share({title:M.shop.name,text:txt,url});return;}catch(e){if(e&&e.name==='AbortError')return;}}
+  try{await navigator.clipboard.writeText(txt+' '+url);toast('🔗 Lien copié — envoyez-le à un ami.');}
+  catch(e){location.href='https://wa.me/?text='+encodeURIComponent(txt+' '+url);}
+};
 $('#wReview').onclick=()=>{ if(M.shop.googleReview) window.open(M.shop.googleReview,'_blank','noopener'); };
 $('#wMsgToggle').onclick=()=>{$('#wMsgForm').hidden=false;$('#wMsgToggle').hidden=true;$('#wMsgText').focus();};
 $('#wMsgSend').onclick=async()=>{
@@ -331,6 +407,7 @@ $('#wMsgSend').onclick=async()=>{
 };
 $('#wClose').onclick=()=>$('#welcomeFull').classList.remove('on');
 $('#welcomeFull').onclick=e=>{if(e.target.id==='welcomeFull')$('#welcomeFull').classList.remove('on');};
+addEventListener('keydown',e=>{if(e.key==='Escape')$('#welcomeFull').classList.remove('on');});
 
 /* ---- Push (gratuit) ---- */
 function b64u(s){const p='='.repeat((4-s.length%4)%4);const b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...b].map(c=>c.charCodeAt(0)));}

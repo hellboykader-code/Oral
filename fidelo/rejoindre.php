@@ -9,11 +9,20 @@ $base = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
 $csrf = csrf_token();
 $s = preg_replace('/[^A-Za-z0-9_-]/', '', $_GET['s'] ?? ($_POST['s'] ?? ''));
 $j = preg_replace('/[^A-Za-z0-9]/', '', $_GET['j'] ?? ($_POST['j'] ?? ''));
+/* Parrainage client : ?par=<code du parrain> (lien partagé depuis sa carte). */
+$par = substr(preg_replace('/[^A-Z0-9]/', '', strtoupper($_GET['par'] ?? ($_POST['par'] ?? ''))), 0, 12);
 $db = db_load();
 $shop = shop_by_join($db, $s);
 if (!$shop && $j !== '') { $shop = shop_by_short($db, $j); if ($shop) $s = $shop['joinToken']; }
 if ($shop) { $LOCK = db_lock($shop['id']); shop_hydrate($db, $shop['id']); $shop = shop_ref($db, $shop['id']); }
 $err = '';
+$parrain = null;   // client parrain (même commerce uniquement)
+if ($shop && $par !== '' && shop_ref_bonus($shop) > 0) {
+  foreach ($shop['clients'] ?? [] as $pc) {
+    if (($pc['rc'] ?? '') !== '' && hash_equals($pc['rc'], $par) && empty($pc['corbeille'])) { $parrain = $pc; break; }
+  }
+}
+$bonus = $shop ? shop_welcome_bonus($shop) : 0;
 
 if ($shop && $_SERVER['REQUEST_METHOD'] === 'POST') {
   if (!hash_equals($_SESSION['csrf'] ?? '', $_POST['_csrf'] ?? '')) { $err = 'Session expirée, réessayez.'; }
@@ -35,10 +44,14 @@ if ($shop && $_SERVER['REQUEST_METHOD'] === 'POST') {
       }
       $card = unique_card($db);
       foreach ($db['shops'] as $i => $sh) if ($sh['id'] === $shop['id']) {
-        $db['shops'][$i]['clients'][] = [
+        $nc = [
           'id' => 'F' . rid(6), 'name' => $name, 'tel' => $tel ?: '—',
-          'points' => 0, 'visits' => 0, 'last' => now(), 'card' => $card, 'push' => [], 'created' => now(),
+          'points' => $bonus, 'visits' => 0, 'last' => now(), 'card' => $card, 'push' => [], 'created' => now(),
         ];
+        if ($bonus > 0) $nc['welcomeGift'] = $bonus;
+        if ($parrain) $nc['refBy'] = $parrain['id'];
+        $db['shops'][$i]['clients'][] = $nc;
+        if ($bonus > 0) $db['shops'][$i]['events'][] = ['at' => now(), 'type' => 'bienvenue', 'cid' => $nc['id'], 'pts' => $bonus];
         db_save($db);
         header('Location: ' . ($base ?: '') . '/carte.php?c=' . $card . '&bienvenue=1');
         exit;
@@ -72,6 +85,7 @@ form{margin-top:26px}label{display:block;font-size:13px;font-weight:600;color:rg
 .inp:focus{outline:none;border-color:var(--em)}.inp::placeholder{color:rgba(238,247,242,.4)}
 .btn{width:100%;margin-top:22px;padding:16px;border-radius:14px;background:var(--em);color:#000000;font-weight:700;font-size:16px;border:0;cursor:pointer}
 .btn:hover{background:#3dff7f}
+.gift{margin-top:14px;background:#111;border:1px solid #2a2a2a;border-radius:14px;padding:12px 14px;font-size:14px;color:#fff}.gift b{color:#00d64f}
 .err{background:rgba(224,122,99,.16);border:1px solid var(--bad);color:#ffb9a6;padding:12px 14px;border-radius:12px;font-size:14px;margin-top:16px}
 .foot{margin-top:auto;padding-top:26px;text-align:center;font-size:12px;color:rgba(238,247,242,.45)}
 .empty{text-align:center;margin-top:20vh}
@@ -90,10 +104,12 @@ form{margin-top:26px}label{display:block;font-size:13px;font-weight:600;color:rg
     <div class="hero"><h1>Votre carte de fidélité, offerte 🎁</h1>
       <p>Créez-la en 10 secondes. Rien à installer : elle se range dans votre téléphone. Chaque passage compte.</p>
       <?php if($rw): ?><div class="rew"><?php foreach(array_slice($rw,0,3) as $r): ?><span><?= (int)$r['pts'] ?> pts · <?= e($r['t']) ?></span><?php endforeach; ?></div><?php endif; ?>
+      <?php if($bonus > 0): ?><div class="gift">🎁 <b><?= $bonus ?> point<?= $bonus > 1 ? 's' : '' ?> offert<?= $bonus > 1 ? 's' : '' ?></b> dès la création de votre carte</div><?php endif; ?>
+      <?php if($parrain): $rb = shop_ref_bonus($shop); ?><div class="gift">👥 Invité par <b><?= e(explode(' ', trim($parrain['name']))[0]) ?></b> : <?= $rb ?> point<?= $rb > 1 ? 's' : '' ?> offert<?= $rb > 1 ? 's' : '' ?> à chacun de vous à votre 1<sup>er</sup> passage</div><?php endif; ?>
     </div>
     <?php if($err): ?><div class="err"><?= e($err) ?></div><?php endif; ?>
     <form method="post">
-      <input type="hidden" name="_csrf" value="<?= e($csrf) ?>"><input type="hidden" name="s" value="<?= e($s) ?>">
+      <input type="hidden" name="_csrf" value="<?= e($csrf) ?>"><input type="hidden" name="s" value="<?= e($s) ?>"><?php if($parrain): ?><input type="hidden" name="par" value="<?= e($par) ?>"><?php endif; ?>
       <label>Prénom *</label><input class="inp" name="prenom" placeholder="Votre prénom" required autofocus value="<?= e($_POST['prenom'] ?? '') ?>">
       <label>Nom</label><input class="inp" name="nom" placeholder="Votre nom" value="<?= e($_POST['nom'] ?? '') ?>">
       <label>Téléphone <span style="color:rgba(238,247,242,.4);font-weight:400">(recommandé — retrouve votre carte si vous changez de téléphone)</span></label>
