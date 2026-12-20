@@ -1,12 +1,14 @@
-/* Publicité Fidelo — 9:16 : crochet → problème → Fidelo → 6 avantages → offre. */
+/* Publicité Fidelo v3 « cinématique » — 9:16.
+   Vrais plans (Mixkit, licence libre pub), vrais écrans de l'app en téléphone 3D,
+   texte cinétique, light leaks aux coupes. */
 import { Audio } from "@remotion/media";
 import { linearTiming, TransitionSeries } from "@remotion/transitions";
 import { fade } from "@remotion/transitions/fade";
-import { slide } from "@remotion/transitions/slide";
 import { AbsoluteFill, Sequence, staticFile } from "remotion";
+import { LightLeak } from "./cine";
 import { AvisGoogle } from "./scenes/AvisGoogle";
 import { Cadeau } from "./scenes/Cadeau";
-import { Hook } from "./scenes/Hook";
+import { Crochet } from "./scenes/Crochet";
 import { Intro } from "./scenes/Intro";
 import { MessageStock } from "./scenes/MessageStock";
 import { NfcInscription } from "./scenes/NfcInscription";
@@ -16,47 +18,48 @@ import { Probleme } from "./scenes/Probleme";
 import { Proximite } from "./scenes/Proximite";
 import { VOIX } from "./voix.gen";
 
-export const TRANSITION = 10;
+export const FONDU = 10;
+const FUITE = 20;
 
-/** Ordre, durée (images) et transition d'entrée de chaque scène. */
-export const SCENES = [
-  { id: "Crochet", C: Hook, d: 105, t: null },
-  { id: "Probleme", C: Probleme, d: 245, t: "fade" },
-  { id: "Intro", C: Intro, d: 110, t: "fade" },
-  { id: "NfcInscription", C: NfcInscription, d: 200, t: "slide" },
-  { id: "NfcPoint", C: NfcPoint, d: 165, t: "slide" },
-  { id: "Cadeau", C: Cadeau, d: 130, t: "slide" },
-  { id: "MessageStock", C: MessageStock, d: 180, t: "slide" },
-  { id: "Proximite", C: Proximite, d: 185, t: "slide" },
-  { id: "AvisGoogle", C: AvisGoogle, d: 140, t: "slide" },
-  { id: "Offre", C: Offre, d: 240, t: "up" },
-] as const;
+type Entree = null | "fondu" | { seed: number; hue: number };
+
+/** Ordre, durée (images) et raccord d'entrée de chaque scène.
+    Un light leak (objet) se pose SUR la coupe sans raccourcir la timeline. */
+export const SCENES: { id: string; C: React.FC; d: number; t: Entree }[] = [
+  { id: "Crochet", C: Crochet, d: 100, t: null },
+  { id: "Probleme", C: Probleme, d: 296, t: "fondu" },
+  { id: "Intro", C: Intro, d: 130, t: { seed: 3, hue: 0 } },
+  { id: "NfcInscription", C: NfcInscription, d: 205, t: "fondu" },
+  { id: "NfcPoint", C: NfcPoint, d: 215, t: { seed: 5, hue: 0 } },
+  { id: "Cadeau", C: Cadeau, d: 125, t: "fondu" },
+  { id: "MessageStock", C: MessageStock, d: 196, t: { seed: 8, hue: 10 } },
+  { id: "Proximite", C: Proximite, d: 170, t: "fondu" },
+  { id: "AvisGoogle", C: AvisGoogle, d: 140, t: { seed: 2, hue: 20 } },
+  { id: "Offre", C: Offre, d: 220, t: { seed: 6, hue: 0 } },
+];
+
+const estFondu = (t: Entree) => t === "fondu";
 
 export const DUREE_TOTALE =
-  SCENES.reduce((s, x) => s + x.d, 0) - (SCENES.length - 1) * TRANSITION;
+  SCENES.reduce((s, x) => s + x.d, 0) -
+  SCENES.filter((s) => estFondu(s.t)).length * FONDU;
 
-/** Image de début de chaque scène dans la vidéo finale (pour caler voix/musique). */
+/** Image de début de chaque scène dans la vidéo finale (voix/musique). */
 export const DEBUTS: Record<string, number> = {};
 SCENES.reduce((acc, s, i) => {
-  DEBUTS[s.id] = acc;
-  return acc + s.d - (i < SCENES.length - 1 ? TRANSITION : 0);
+  const debut = acc - (estFondu(s.t) ? FONDU : 0);
+  DEBUTS[s.id] = i === 0 ? 0 : debut;
+  return debut + s.d;
 }, 0);
 
-const presentation = (t: string) =>
-  t === "fade"
-    ? fade()
-    : t === "up"
-      ? slide({ direction: "from-bottom" })
-      : slide({ direction: "from-right" });
-
 export const FideloPub: React.FC = () => (
-  <AbsoluteFill>
+  <AbsoluteFill style={{ background: "#000" }}>
     {/* musique originale : tools/musique.py */}
     <Audio
       src={staticFile("musique.wav")}
       volume={Object.keys(VOIX).length ? 0.22 : 0.45}
     />
-    {/* voix off Vivienne (tools/voix.sh), calée 6 images après le début de chaque scène */}
+    {/* voix off Vivienne (tools/voix.sh), 6 images après le début de chaque scène */}
     {SCENES.filter((s) => VOIX[s.id]).map((s) => (
       <Sequence
         key={`voix-${s.id}`}
@@ -69,21 +72,23 @@ export const FideloPub: React.FC = () => (
     <TransitionSeries>
       {SCENES.flatMap((s) => {
         const items = [];
-        if (s.t) {
+        if (s.t === "fondu") {
           items.push(
             <TransitionSeries.Transition
               key={`t-${s.id}`}
-              presentation={presentation(s.t)}
-              timing={linearTiming({ durationInFrames: TRANSITION })}
+              presentation={fade()}
+              timing={linearTiming({ durationInFrames: FONDU })}
             />,
+          );
+        } else if (s.t) {
+          items.push(
+            <TransitionSeries.Overlay key={`o-${s.id}`} durationInFrames={FUITE}>
+              <LightLeak seed={s.t.seed} hueShift={s.t.hue} />
+            </TransitionSeries.Overlay>,
           );
         }
         items.push(
-          <TransitionSeries.Sequence
-            key={s.id}
-            name={s.id}
-            durationInFrames={s.d}
-          >
+          <TransitionSeries.Sequence key={s.id} name={s.id} durationInFrames={s.d}>
             <s.C />
           </TransitionSeries.Sequence>,
         );

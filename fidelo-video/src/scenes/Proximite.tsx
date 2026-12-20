@@ -1,126 +1,63 @@
-/* Avantage — le client passe près de la boutique : message automatique. */
-import { AbsoluteFill, Sequence, staticFile, useCurrentFrame } from "remotion";
-import { Audio } from "@remotion/media";
+/* 8 · Notification de proximité (géorepérage) — ville la nuit. */
+import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { Logo } from "../Logo";
-import { BOUNCE, C, FONT, ip } from "../theme";
-import { EnTete, Notif, Vert } from "../ui";
+import { Etiquette, Mots, Notification, Plan, Sfx } from "../cine";
+import { BOUNCE, C, ip } from "../theme";
 
-const ENTRE = 84; // le client entre dans la zone
-const CX = 540;
-const CY = 1020;
+export const ENTRE = 70;
 
 export const Proximite: React.FC = () => {
   const f = useCurrentFrame();
-  const t = ip(f, [6, 110], [0, 1], (x) => x);
-  // trajet du client : descend la rue de gauche, tourne vers la boutique
-  const px = 140 + t * 330;
-  const py = 560 + t * 380;
-  const dedans = f >= ENTRE;
-  const notif = ip(f, [ENTRE + 2, ENTRE + 18], [0, 1], BOUNCE);
-  const pulse = (f % 40) / 40;
+  const pin = ip(f, [8, 28], [0, 1], BOUNCE);
   return (
-    <AbsoluteFill style={{ background: C.bg, fontFamily: FONT }}>
-      <EnTete f={f}>
-        Il passe tout près ? <Vert>Il reçoit votre message.</Vert>
-      </EnTete>
-      {/* plan stylisé */}
+    <AbsoluteFill>
+      <Plan clip="40746" sombre={0.35} zoom={[1.0, 1.15]} />
+      <Etiquette n="04" texte="Message de proximité" />
+      <Mots texte={"Il passe près\nde chez vous ?"} top={240} from={2} taille={100} sortie={ENTRE - 6} />
+      {/* périmètre autour de la boutique */}
+      {[0, 20, 40].map((d) => {
+        const t = ((f + d) % 60) / 60;
+        return (
+          <div
+            key={d}
+            style={{
+              position: "absolute",
+              left: 540 - 60 - t * 300,
+              top: 1240 - 60 - t * 300,
+              width: 120 + t * 600,
+              height: 120 + t * 600,
+              borderRadius: "50%",
+              border: `4px solid ${C.accent}`,
+              background: "rgba(0,214,79,.06)",
+              opacity: pin * (1 - t) * 0.8,
+            }}
+          />
+        );
+      })}
       <div
         style={{
           position: "absolute",
-          left: 60,
-          right: 60,
-          top: 470,
-          height: 1100,
-          borderRadius: 60,
-          background: "#0b0b0b",
-          overflow: "hidden",
-          border: `3px solid ${C.surface}`,
+          left: 540 - 70,
+          top: 1240 - 70,
+          scale: pin,
+          filter: `drop-shadow(0 0 40px ${C.accent})`,
         }}
       >
-        {[180, 470, 760].map((y) => (
-          <div
-            key={`h${y}`}
-            style={{
-              position: "absolute",
-              left: 0,
-              right: 0,
-              top: y,
-              height: 46,
-              background: "#161616",
-            }}
-          />
-        ))}
-        {[200, 620].map((x) => (
-          <div
-            key={`v${x}`}
-            style={{
-              position: "absolute",
-              top: 0,
-              bottom: 0,
-              left: x,
-              width: 46,
-              background: "#161616",
-            }}
-          />
-        ))}
+        <Logo size={140} />
       </div>
-      {/* zone autour de la boutique */}
-      <div
-        style={{
-          position: "absolute",
-          left: CX - 230,
-          top: CY - 230,
-          width: 460,
-          height: 460,
-          borderRadius: "50%",
-          background: dedans ? "rgba(0,214,79,.16)" : "rgba(0,214,79,.07)",
-          border: `4px dashed ${dedans ? C.accent : "rgba(0,214,79,.5)"}`,
-        }}
+      <Notification
+        from={ENTRE}
+        top={230}
+        titre="Vous êtes tout près 📍"
+        texte="Votre café vous attend chez Café Lumière."
       />
-      <div
-        style={{
-          position: "absolute",
-          left: CX - 230 - pulse * 80,
-          top: CY - 230 - pulse * 80,
-          width: 460 + pulse * 160,
-          height: 460 + pulse * 160,
-          borderRadius: "50%",
-          border: `3px solid ${C.accent}`,
-          opacity: (1 - pulse) * 0.4,
-        }}
+      <Mots
+        texte={"Il reçoit votre message.\n*Automatiquement.*"}
+        top={1600}
+        from={ENTRE + 18}
+        taille={84}
       />
-      <div style={{ position: "absolute", left: CX - 60, top: CY - 60 }}>
-        <Logo size={120} />
-      </div>
-      {/* le client */}
-      <div
-        style={{
-          position: "absolute",
-          left: px - 30,
-          top: py - 30,
-          width: 60,
-          height: 60,
-          borderRadius: 30,
-          background: C.text,
-          boxShadow: "0 0 0 10px rgba(255,255,255,.18)",
-        }}
-      />
-      <Notif
-        titre="Bonjour Sarah !"
-        texte="Vous êtes tout près : votre café vous attend."
-        w={900}
-        k={1.8}
-        style={{
-          position: "absolute",
-          left: 90,
-          top: 1330,
-          opacity: notif,
-          translate: `0px ${(1 - notif) * 160}px`,
-        }}
-      />
-      <Sequence from={ENTRE + 2} durationInFrames={60}>
-        <Audio src={staticFile("sfx/ding.wav")} volume={0.4} />
-      </Sequence>
+      <Sfx a={ENTRE} son="ding" vol={0.4} />
     </AbsoluteFill>
   );
 };

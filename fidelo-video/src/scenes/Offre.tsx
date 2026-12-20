@@ -1,42 +1,34 @@
-/* Scène 4 — l'offre et l'appel à l'action. */
-import { AbsoluteFill, Sequence, staticFile, useCurrentFrame } from "remotion";
-import { Audio } from "@remotion/media";
+/* 10 · Offre : gratuit jusqu'à 20 clients + appel à l'action. */
+import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { Logo } from "../Logo";
-import { BOUNCE, C, FONT, ip } from "../theme";
+import { arrivee, Mots, Plan, Sfx, Tel3D } from "../cine";
+import { C, FONT, ip } from "../theme";
 
 export const Offre: React.FC = () => {
   const f = useCurrentFrame();
-  const pulse = f > 90 ? 1 + Math.sin((f - 90) / 6) * 0.025 : 1;
-
+  const a = arrivee(f, 0, 34);
+  const pouls = 1 + Math.sin(Math.max(0, f - 120) / 6) * 0.03 * ip(f, [120, 130], [0, 1]);
   return (
-    <AbsoluteFill
-      style={{
-        background: C.bg,
-        fontFamily: FONT,
-        alignItems: "center",
-      }}
-    >
-      <AbsoluteFill
-        style={{
-          background:
-            "radial-gradient(60% 40% at 50% 46%, rgba(0,214,79,.28) 0%, rgba(0,0,0,0) 70%)",
-          opacity: ip(f, [0, 40], [0, 1]),
-        }}
-      />
+    <AbsoluteFill>
+      <Plan clip="813" sombre={0.6} flou={12} zoom={[1.1, 1.2]} />
       <div
         style={{
-          marginTop: 260,
+          position: "absolute",
+          top: 120,
+          left: 0,
+          right: 0,
           display: "flex",
+          justifyContent: "center",
           alignItems: "center",
-          gap: 22,
+          gap: 20,
           opacity: ip(f, [0, 12], [0, 1]),
-          scale: ip(f, [0, 16], [0.7, 1], BOUNCE),
         }}
       >
-        <Logo size={110} />
+        <Logo size={88} />
         <div
           style={{
-            fontSize: 92,
+            fontFamily: FONT,
+            fontSize: 80,
             fontWeight: 800,
             color: C.text,
             letterSpacing: -2,
@@ -45,91 +37,54 @@ export const Offre: React.FC = () => {
           Fidelo
         </div>
       </div>
-
+      <Tel3D
+        ecrans={[{ src: "s03", a: 0 }]}
+        x={540}
+        y={790 + (1 - a) * 1000}
+        w={370}
+        rotY={-20 + ip(f, [0, 240], [0, 34])}
+        rotX={10}
+      />
+      <Mots texte="*Gratuit*" top={1240} from={26} taille={200} pas={1} />
+      <Mots texte="jusqu'à 20 clients." top={1450} from={40} taille={76} poids={700} />
+      <Mots
+        texte="Sans carte bancaire · 10 jours illimités offerts"
+        top={1560}
+        from={56}
+        taille={36}
+        poids={500}
+        pas={1}
+      />
       <div
         style={{
-          marginTop: 170,
-          fontSize: 220,
-          fontWeight: 800,
-          color: C.accent,
-          letterSpacing: -8,
-          lineHeight: 1,
-          opacity: ip(f, [10, 20], [0, 1]),
-          scale: ip(f, [10, 30], [0.5, 1], BOUNCE),
-        }}
-      >
-        Gratuit
-      </div>
-      <div
-        style={{
-          marginTop: 20,
-          fontSize: 92,
-          fontWeight: 700,
-          color: C.text,
-          opacity: ip(f, [24, 36], [0, 1]),
-          translate: `0px ${ip(f, [24, 40], [30, 0])}px`,
-        }}
-      >
-        jusqu’à 20 clients.
-      </div>
-      <div
-        style={{
-          marginTop: 40,
-          fontSize: 54,
-          fontWeight: 500,
-          color: C.muted,
-          textAlign: "center",
-          lineHeight: 1.35,
-          opacity: ip(f, [40, 52], [0, 1]),
-        }}
-      >
-        Sans carte bancaire.
-        <br />
-        10 jours en illimité offerts.
-      </div>
-
-      <div
-        style={{
-          marginTop: 130,
-          height: 160,
-          padding: "0 90px",
-          borderRadius: 80,
-          background: C.accent,
+          position: "absolute",
+          top: 1680,
+          left: 0,
+          right: 0,
           display: "flex",
-          alignItems: "center",
-          gap: 24,
-          opacity: ip(f, [60, 70], [0, 1]),
-          scale: ip(f, [60, 80], [0.6, 1], BOUNCE) * pulse,
+          justifyContent: "center",
+          opacity: ip(f, [90, 104], [0, 1]),
+          translate: `0px ${ip(f, [90, 108], [40, 0])}px`,
         }}
       >
         <div
           style={{
-            fontSize: 80,
-            fontWeight: 800,
+            scale: pouls,
+            background: C.accent,
             color: "#000",
-            letterSpacing: -1,
+            fontFamily: FONT,
+            fontSize: 64,
+            fontWeight: 800,
+            padding: "26px 64px",
+            borderRadius: 999,
+            boxShadow: "0 0 80px rgba(0,214,79,.5)",
           }}
         >
-          fidelo.site
+          fidelo.site →
         </div>
-        <svg width={64} height={64} viewBox="0 0 24 24">
-          <path
-            d="M5 12h13M13 6l6 6-6 6"
-            fill="none"
-            stroke="#000"
-            strokeWidth={3}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
       </div>
-
-      <Sequence from={12} durationInFrames={20}>
-        <Audio src={staticFile("sfx/whoosh.wav")} volume={0.5} />
-      </Sequence>
-      <Sequence from={62} durationInFrames={60}>
-        <Audio src={staticFile("sfx/ding.wav")} volume={0.45} />
-      </Sequence>
+      <Sfx a={26} son="whoosh" vol={0.4} />
+      <Sfx a={92} son="ding" vol={0.45} />
     </AbsoluteFill>
   );
 };

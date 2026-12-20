@@ -1,92 +1,63 @@
-/* Scène — entrée de Fidelo : prise de pouvoir verte puis promesse. */
-import { AbsoluteFill, Sequence, staticFile, useCurrentFrame } from "remotion";
-import { Audio } from "@remotion/media";
+/* 3 · Fidelo entre en scène — logo puis téléphone 3D (vraie app). */
+import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { Logo } from "../Logo";
-import { BOUNCE, C, EASE_IN, FONT, ip } from "../theme";
+import { arrivee, Mots, Sfx, Tel3D } from "../cine";
+import { BOUNCE, C, EASE_IN_OUT, FONT, ip } from "../theme";
 
 export const Intro: React.FC = () => {
   const f = useCurrentFrame();
-  const vert = ip(f, [0, 14], [0, 1]) * ip(f, [44, 58], [1, 0], EASE_IN);
+  const pop = ip(f, [0, 22], [0, 1], BOUNCE);
+  const monte = ip(f, [40, 62], [0, 1], EASE_IN_OUT);
+  const a = arrivee(f, 48, 34);
   return (
     <AbsoluteFill
       style={{
-        background: C.bg,
-        fontFamily: FONT,
-        alignItems: "center",
-        justifyContent: "center",
+        background: `radial-gradient(70% 45% at 50% ${ip(f, [0, 60], [50, 62])}%, rgba(0,214,79,${0.45 - monte * 0.2}) 0%, #000 70%)`,
       }}
     >
       <div
         style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          top: 820 - monte * 680,
           display: "flex",
           alignItems: "center",
-          gap: 26,
-          opacity: ip(f, [50, 62], [0, 1]),
-          scale: ip(f, [50, 70], [0.7, 1], BOUNCE),
+          justifyContent: "center",
+          gap: 30 - monte * 12,
+          scale: (0.4 + pop * 0.6) * (1 - monte * 0.45),
+          opacity: pop,
         }}
       >
-        <Logo size={130} />
+        <Logo size={170} />
         <div
           style={{
-            fontSize: 120,
+            fontFamily: FONT,
+            fontSize: 150,
             fontWeight: 800,
             color: C.text,
-            letterSpacing: -3,
+            letterSpacing: -5,
           }}
         >
           Fidelo
         </div>
       </div>
-      <div
-        style={{
-          marginTop: 60,
-          fontSize: 92,
-          fontWeight: 700,
-          lineHeight: 1.06,
-          color: C.text,
-          textAlign: "center",
-          padding: "0 80px",
-          opacity: ip(f, [58, 70], [0, 1]),
-          translate: `0px ${ip(f, [58, 74], [40, 0])}px`,
-        }}
-      >
-        Chaque passage devient{" "}
-        <span style={{ color: C.accent }}>un retour.</span>
-      </div>
-
-      <AbsoluteFill
-        style={{
-          background: C.accent,
-          clipPath: `circle(${vert * 120}% at 50% 50%)`,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <div
-          style={{
-            fontSize: 230,
-            fontWeight: 800,
-            color: "#000",
-            letterSpacing: -8,
-            scale: ip(f, [6, 24], [0.6, 1], BOUNCE),
-          }}
-        >
-          Fidelo
-        </div>
-        <div
-          style={{
-            fontSize: 56,
-            fontWeight: 600,
-            color: "#000",
-            opacity: ip(f, [18, 28], [0, 0.8]),
-          }}
-        >
-          la carte de fidélité moderne
-        </div>
-      </AbsoluteFill>
-      <Sequence durationInFrames={20}>
-        <Audio src={staticFile("sfx/whoosh.wav")} volume={0.6} />
-      </Sequence>
+      <Mots
+        texte={"Chaque passage\ndevient un *retour.*"}
+        top={330}
+        from={54}
+        taille={96}
+      />
+      <Tel3D
+        ecrans={[{ src: "s03", a: 0 }]}
+        x={540}
+        y={1310 + (1 - a) * 900}
+        w={500}
+        rotY={-28 + a * 20 + ip(f, [82, 120], [0, 6])}
+        rotX={24 - a * 18}
+        rotZ={6 - a * 6}
+      />
+      <Sfx a={0} son="whoosh" vol={0.55} />
     </AbsoluteFill>
   );
 };

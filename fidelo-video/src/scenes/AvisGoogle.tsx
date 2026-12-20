@@ -1,96 +1,59 @@
-/* Avantage — les clients fidèles laissent des avis Google (sans contrepartie). */
-import { AbsoluteFill, Sequence, staticFile, useCurrentFrame } from "remotion";
-import { Audio } from "@remotion/media";
-import { BOUNCE, C, FONT, ip } from "../theme";
-import { Appui, EnTete, Telephone, Vert } from "../ui";
-
-const JAUNE = "#fbbc04";
-
-const Etoile: React.FC<{ on: number; size: number }> = ({ on, size }) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    style={{ scale: 0.7 + on * 0.3 }}
-  >
-    <path
-      d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"
-      fill={on > 0.5 ? JAUNE : C.track}
-    />
-  </svg>
-);
+/* 9 · Demande d'avis Google (sans contrepartie) — vrai écran « +1 point ». */
+import { AbsoluteFill, useCurrentFrame } from "remotion";
+import { arrivee, Etiquette, Mots, Plan, Sfx, Tel3D } from "../cine";
+import { FONT, ip } from "../theme";
 
 export const AvisGoogle: React.FC = () => {
   const f = useCurrentFrame();
+  const a = arrivee(f, 20, 30);
   return (
-    <AbsoluteFill style={{ background: C.bg, fontFamily: FONT }}>
-      <EnTete f={f}>
-        Vos clients fidèles <Vert>parlent de vous.</Vert>
-      </EnTete>
-      <Telephone x={320} y={470} w={440}>
-        <AbsoluteFill
-          style={{
-            background: "#050505",
-            alignItems: "center",
-            padding: 30,
-            boxSizing: "border-box",
-          }}
-        >
-          <div
-            style={{
-              marginTop: 120,
-              fontSize: 36,
-              fontWeight: 700,
-              color: C.text,
-              textAlign: "center",
-            }}
-          >
-            Vous avez aimé ?
-          </div>
-          <div
-            style={{
-              marginTop: 8,
-              fontSize: 24,
-              color: C.muted,
-              textAlign: "center",
-            }}
-          >
-            Votre avis aide Votre commerce
-          </div>
-          <div style={{ marginTop: 50, display: "flex", gap: 4 }}>
-            {[0, 1, 2, 3, 4].map((i) => (
-              <Etoile
-                key={i}
-                size={70}
-                on={ip(f, [20 + i * 5, 26 + i * 5], [0, 1], BOUNCE)}
-              />
-            ))}
-          </div>
-          <div
-            style={{
-              marginTop: 60,
-              width: "100%",
-              height: 86,
-              borderRadius: 43,
-              background: C.accent,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: 30,
-              fontWeight: 800,
-              color: "#000",
-            }}
-          >
-            Laisser un avis Google
-          </div>
-        </AbsoluteFill>
-      </Telephone>
-      <Appui f={f} from={52}>
-        Plus de clients fidèles, plus d’avis Google.
-      </Appui>
-      <Sequence from={20} durationInFrames={40}>
-        <Audio src={staticFile("sfx/switch.wav")} volume={0.4} />
-      </Sequence>
+    <AbsoluteFill>
+      <Plan clip="41174" sombre={0.2} zoom={[1.0, 1.1]} originX={40} />
+      <Etiquette n="05" texte="Avis Google" />
+      <Mots
+        texte={"Vos clients fidèles\nparlent de vous\nsur *Google.*"}
+        top={230}
+        from={2}
+        taille={88}
+      />
+      <Tel3D
+        ecrans={[{ src: "pt10", a: 0 }]}
+        x={800 + (1 - a) * 500}
+        y={1300}
+        w={380}
+        rotY={-22 + ip(f, [20, 140], [0, 8])}
+        rotZ={5}
+      />
+      <div
+        style={{
+          position: "absolute",
+          top: 1720,
+          left: 70,
+          display: "flex",
+          gap: 10,
+        }}
+      >
+        {[0, 1, 2, 3, 4].map((i) => {
+          const s = ip(f, [50 + i * 6, 62 + i * 6], [0, 1]);
+          return (
+            <span
+              key={i}
+              style={{
+                fontFamily: FONT,
+                fontSize: 96,
+                color: "#fbbc04",
+                opacity: 0.25 + s * 0.75,
+                scale: 0.7 + s * 0.3,
+                display: "inline-block",
+                textShadow: "0 4px 30px rgba(0,0,0,.5)",
+              }}
+            >
+              ★
+            </span>
+          );
+        })}
+      </div>
+      <Sfx a={80} son="switch" vol={0.35} />
     </AbsoluteFill>
   );
 };

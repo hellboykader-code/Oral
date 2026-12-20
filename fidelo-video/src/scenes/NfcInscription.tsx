@@ -1,111 +1,69 @@
-/* Avantage — badge NFC « Inscription » posé sur le comptoir. */
-import { AbsoluteFill, Sequence, staticFile, useCurrentFrame } from "remotion";
-import { Audio } from "@remotion/media";
-import { BOUNCE, C, FONT, SPRING, ip } from "../theme";
-import {
-  Appui,
-  BadgeNfc,
-  EnTete,
-  Ondes,
-  Telephone,
-  Verrouille,
-  Vert,
-} from "../ui";
+/* 4 · Badge « Bienvenue » : le client approche son téléphone → carte créée. */
+import { AbsoluteFill, useCurrentFrame } from "remotion";
+import { arrivee, Badge, Contact, Etiquette, Mots, Plan, Sfx, Tel3D } from "../cine";
+import { BOUNCE, C, EASE_IN_OUT, FONT, ip } from "../theme";
 
-const TOUCHE = 50;
+export const TOUCHE = 96;
 
 export const NfcInscription: React.FC = () => {
   const f = useCurrentFrame();
-  // le téléphone descend vers le badge, le touche, puis remonte un peu
-  const y =
-    ip(f, [10, TOUCHE], [440, 530], SPRING) -
-    ip(f, [TOUCHE + 10, TOUCHE + 30], [0, 60], SPRING);
-  const cree = ip(f, [TOUCHE + 4, TOUCHE + 14], [0, 1]);
+  const a = arrivee(f, 4, 30);
+  const vers = ip(f, [TOUCHE - 34, TOUCHE], [0, 1], EASE_IN_OUT);
+  const recule = ip(f, [TOUCHE + 6, TOUCHE + 30], [0, 1], EASE_IN_OUT);
+  const b = ip(f, [10, 30], [0, 1], BOUNCE);
+  const p = vers * (1 - recule * 0.85);
   return (
-    <AbsoluteFill style={{ background: C.bg, fontFamily: FONT }}>
-      <EnTete f={f}>
-        Nouveau client ? <Vert>Sa carte en un geste.</Vert>
-      </EnTete>
-      {/* comptoir + badge */}
+    <AbsoluteFill>
+      <Plan clip="41222" sombre={0.5} flou={7} zoom={[1.1, 1.18]} />
+      <Etiquette n="01" texte="Badge d'inscription" />
+      <Mots texte="Un nouveau client ?" top={250} from={2} taille={92} sortie={TOUCHE + 14} />
+      <Mots
+        texte={"Un geste :\nsa carte est *créée.*"}
+        top={230}
+        from={TOUCHE + 22}
+        taille={92}
+      />
+      <Badge
+        label="BIENVENUE"
+        fond={C.accent}
+        encre="#000"
+        x={290}
+        y={1500}
+        taille={270}
+        rot={-8}
+        style={{ scale: b, opacity: b > 0.02 ? 1 : 0 }}
+      />
+      <Contact from={TOUCHE} x={290} y={1500} />
+      <Tel3D
+        ecrans={[
+          { src: "rejoindre", a: 0 },
+          { src: "bienvenue", a: TOUCHE + 6 },
+        ]}
+        x={700 - p * 130}
+        y={1150 + (1 - a) * 900 + p * 120}
+        w={460}
+        rotY={-24 + a * 10 + p * 10}
+        rotX={18 - a * 10}
+        rotZ={8 - p * 20}
+        echelle={1 - p * 0.12}
+      />
       <div
         style={{
           position: "absolute",
+          top: 1770,
           left: 0,
           right: 0,
-          top: 1560,
-          height: 360,
-          background: "#0d0d0d",
-          borderTop: `4px solid ${C.surface}`,
+          textAlign: "center",
+          fontFamily: FONT,
+          fontSize: 44,
+          fontWeight: 600,
+          color: "#e8e8e8",
+          opacity: ip(f, [TOUCHE + 62, TOUCHE + 74], [0, 1]),
         }}
-      />
-      <BadgeNfc
-        label="BIENVENUE"
-        sous="Approchez votre téléphone"
-        fond={C.accent}
-        encre="#000"
-        style={{
-          position: "absolute",
-          left: 390,
-          top: 1330,
-          width: 300,
-          height: 300,
-          scale: ip(f, [0, 12], [0.8, 1], BOUNCE),
-        }}
-      />
-      <Ondes f={f} from={TOUCHE} x={540} y={1420} />
-      <Telephone x={340} y={y} w={400}>
-        <Verrouille>
-          <div
-            style={{
-              marginTop: 40,
-              width: 340,
-              borderRadius: 30,
-              background: C.accent,
-              padding: 26,
-              boxSizing: "border-box",
-              opacity: cree,
-              scale: ip(f, [TOUCHE + 4, TOUCHE + 18], [0.85, 1], BOUNCE),
-            }}
-          >
-            <div
-              style={{
-                fontSize: 26,
-                fontWeight: 700,
-                color: "#000",
-                opacity: 0.7,
-              }}
-            >
-              VOTRE COMMERCE
-            </div>
-            <div
-              style={{
-                fontSize: 34,
-                fontWeight: 800,
-                color: "#000",
-                marginTop: 6,
-              }}
-            >
-              Bienvenue Sarah !
-            </div>
-            <div
-              style={{
-                fontSize: 23,
-                fontWeight: 600,
-                color: "#000",
-                marginTop: 6,
-              }}
-            >
-              Votre carte est créée · 1 point
-            </div>
-          </div>
-        </Verrouille>
-      </Telephone>
-      <Appui f={f} from={TOUCHE + 20}>
-        Sans application. Sans carte en papier.
-      </Appui>
-      <Sequence from={TOUCHE} durationInFrames={60}>
-        <Audio src={staticFile("sfx/ding.wav")} volume={0.4} />
-      </Sequence>
+      >
+        Sans application · sans carte papier
+      </div>
+      <Sfx a={TOUCHE} son="ding" vol={0.45} />
     </AbsoluteFill>
   );
 };

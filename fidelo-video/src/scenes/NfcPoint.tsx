@@ -1,111 +1,64 @@
-/* Avantage — badge NFC « Point » : le commerçant le sort, touche, le range. */
-import { AbsoluteFill, Sequence, staticFile, useCurrentFrame } from "remotion";
-import { Audio } from "@remotion/media";
-import { BOUNCE, C, EASE_IN, FONT, SPRING, ip } from "../theme";
-import { Appui, BadgeNfc, EnTete, Ondes, Telephone, Vert } from "../ui";
+/* 5 · Badge « Point » : le commerçant l'approche du téléphone → +1 point,
+   puis le badge retourne sous le comptoir. */
+import { AbsoluteFill, useCurrentFrame } from "remotion";
+import { arrivee, Badge, Contact, Etiquette, Mots, Plan, Sfx, Tel3D } from "../cine";
+import { C, EASE_IN, EASE_IN_OUT, FONT, ip } from "../theme";
 
-const TOUCHE = 44;
+export const TOUCHE = 100;
 
 export const NfcPoint: React.FC = () => {
   const f = useCurrentFrame();
-  // le badge sort de sous le comptoir (bas), monte jusqu'au téléphone, puis redescend
-  const by =
-    ip(f, [8, TOUCHE], [1950, 1180], SPRING) +
-    ip(f, [TOUCHE + 40, TOUCHE + 70], [0, 800], EASE_IN);
-  const point = ip(f, [TOUCHE + 2, TOUCHE + 10], [0, 1]);
+  const a = arrivee(f, 0, 26);
+  const monte = ip(f, [TOUCHE - 38, TOUCHE], [0, 1], EASE_IN_OUT);
+  const descend = ip(f, [TOUCHE + 42, TOUCHE + 72], [0, 1], EASE_IN);
   return (
-    <AbsoluteFill style={{ background: C.bg, fontFamily: FONT }}>
-      <EnTete f={f}>
-        Un achat ? <Vert>+1 point en un geste.</Vert>
-      </EnTete>
-      <Telephone x={320} y={470} w={440}>
-        <AbsoluteFill
-          style={{
-            background: "#050505",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <div style={{ fontSize: 30, color: C.muted, letterSpacing: 3 }}>
-            MA CARTE
-          </div>
-          <div
-            style={{
-              fontSize: 110,
-              fontWeight: 800,
-              color: C.text,
-              marginTop: 10,
-            }}
-          >
-            {f < TOUCHE + 4 ? 7 : 8}
-          </div>
-          <div style={{ fontSize: 30, color: C.muted }}>points sur 10</div>
-        </AbsoluteFill>
-        <AbsoluteFill
-          style={{
-            background: C.accent,
-            alignItems: "center",
-            justifyContent: "center",
-            opacity: point,
-          }}
-        >
-          <div
-            style={{
-              fontSize: 110,
-              fontWeight: 800,
-              color: "#000",
-              letterSpacing: -3,
-              scale: ip(f, [TOUCHE + 2, TOUCHE + 18], [0.6, 1], BOUNCE),
-            }}
-          >
-            +1 point
-          </div>
-          <div
-            style={{
-              fontSize: 34,
-              fontWeight: 700,
-              color: "#000",
-              opacity: 0.75,
-            }}
-          >
-            8 / 10 · Sarah
-          </div>
-        </AbsoluteFill>
-      </Telephone>
-      <BadgeNfc
+    <AbsoluteFill>
+      <Plan clip="41856" sombre={0.45} flou={6} zoom={[1.08, 1.16]} originX={60} />
+      <Etiquette n="02" texte="Badge de points" />
+      <Mots texte={"À chaque achat :\n*+1 point.*"} top={250} from={2} taille={100} />
+      <Tel3D
+        ecrans={[
+          { src: "carte8", a: 0 },
+          { src: "pt10", a: TOUCHE + 4 },
+        ]}
+        x={540}
+        y={1130 + (1 - a) * 900}
+        w={440}
+        rotY={-16 + a * 16 + ip(f, [TOUCHE, 210], [0, 8])}
+        rotX={16 - a * 16}
+      />
+      <Badge
         label="POINT"
-        sous="Fidelo · commerçant"
         fond="#111"
         encre={C.accent}
-        style={{
-          position: "absolute",
-          left: 390,
-          top: by,
-          border: `4px solid ${C.accent}`,
-        }}
+        x={540}
+        y={2300 - monte * 680 + descend * 900}
+        taille={250}
+        rot={-6 + monte * 6}
+        style={{ border: `3px solid ${C.accent}` }}
       />
-      <Ondes f={f} from={TOUCHE} x={540} y={1330} />
-      {/* comptoir devant le badge rangé */}
+      <Contact from={TOUCHE} x={540} y={1620} />
       <div
         style={{
           position: "absolute",
-          left: 0,
-          right: 0,
-          top: 1600,
-          height: 320,
-          background: "#0d0d0d",
-          borderTop: `4px solid ${C.surface}`,
+          top: 1720,
+          left: 60,
+          right: 60,
+          textAlign: "center",
+          fontFamily: FONT,
+          fontSize: 46,
+          fontWeight: 600,
+          color: "#e8e8e8",
+          lineHeight: 1.2,
+          opacity: ip(f, [TOUCHE + 46, TOUCHE + 58], [0, 1]),
         }}
-      />
-      <Appui f={f} from={TOUCHE + 44}>
-        Puis le badge retourne sous le comptoir.
-      </Appui>
-      <Sequence from={TOUCHE} durationInFrames={60}>
-        <Audio src={staticFile("sfx/ding.wav")} volume={0.4} />
-      </Sequence>
-      <Sequence from={TOUCHE + 40} durationInFrames={20}>
-        <Audio src={staticFile("sfx/whoosh.wav")} volume={0.35} />
-      </Sequence>
+      >
+        Puis le badge retourne
+        <br />
+        sous le comptoir.
+      </div>
+      <Sfx a={TOUCHE} son="ding" vol={0.45} />
+      <Sfx a={TOUCHE + 42} son="whoosh" vol={0.3} />
     </AbsoluteFill>
   );
 };

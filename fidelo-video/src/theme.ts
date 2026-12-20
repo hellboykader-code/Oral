@@ -34,6 +34,7 @@ export const fontsPrets = Promise.all(
 
 export const EASE_OUT = Easing.bezier(0.16, 1, 0.3, 1);
 export const EASE_IN = Easing.bezier(0.7, 0, 0.84, 0);
+export const EASE_IN_OUT = Easing.bezier(0.65, 0, 0.35, 1);
 export const SPRING = Easing.spring({ damping: 200 });
 export const BOUNCE = Easing.spring({ damping: 12, stiffness: 140 });
 

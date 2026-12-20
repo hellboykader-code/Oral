@@ -11,3 +11,5 @@ Config.setRspack(true);
 Config.setVideoImageFormat("jpeg");
 Config.setOverwriteOutput(true);
 Config.setDefaultPremountInSeconds(2);
+// light leaks (WebGL2) : rendu logiciel, fonctionne sans GPU
+Config.setChromiumOpenGlRenderer("swangle");
