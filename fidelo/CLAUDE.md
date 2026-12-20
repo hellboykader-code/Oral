@@ -574,3 +574,19 @@ jamais promettre en pub une fonction qui n'existe pas encore).
    DGCCRF). Version légale validée : après chaque point, la carte affiche
    « Vous avez aimé ? Laissez un avis » (lien `googleReview` déjà en place),
    SANS contrepartie. Argument : plus de clients fidèles = plus d'avis.
+
+## 🎨 Demande du propriétaire (20 déc. 2026) — refonte COMPLÈTE du site au design de l'app
+
+« Le site doit être modifié entièrement : même style, même thème que l'app,
+même nouveau logo — tout. » Cible = design **Cash** de l'app mobile
+(`fidelo-merchant-app/`) : fond noir #000, surfaces #1b1b1b/#111, texte blanc,
+gris #8b8b8b, accent vert **#00d64f**, police **Outfit**, gros chiffres, boutons
+pilule, nouveau logo (rond vert + « F » noir, voir `fidelo-video/src/Logo.tsx`
+et les icônes de l'app). Périmètre : pages marketing (accueil, tarifs, contact,
+légales) **et** espace commerçant web (`index.php`) + pages client
+(`carte.php`, `rejoindre.php`) + favicon/manifest/PWA. La carte client garde
+les couleurs propres à chaque commerce (thème marchand), seul l'habillage change.
+⚠️ Les pages marketing v3-light ne sont PAS dans git : demander d'abord le zip
+du `public_html/` live (SANS `data/`) avant toute modification.
+Vidéo pub v3 validée par le propriétaire (« 3djebni bezzaf ») — publication
+seulement après la livraison des fonctionnalités NFC / proximité.
