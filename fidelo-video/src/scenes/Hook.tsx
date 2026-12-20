@@ -3,13 +3,21 @@ import { AbsoluteFill, Sequence, staticFile, useCurrentFrame } from "remotion";
 import { Audio } from "@remotion/media";
 import { C, EASE_IN, FONT, ip } from "../theme";
 
-const Boutique: React.FC<{ x: number; label: string; color: string; lit: number }> = ({
-  x,
-  label,
-  color,
-  lit,
-}) => (
-  <div style={{ position: "absolute", left: x, top: 1080, width: 400, height: 470 }}>
+const Boutique: React.FC<{
+  x: number;
+  label: string;
+  color: string;
+  lit: number;
+}> = ({ x, label, color, lit }) => (
+  <div
+    style={{
+      position: "absolute",
+      left: x,
+      top: 1080,
+      width: 400,
+      height: 470,
+    }}
+  >
     {/* store (auvent) */}
     <div
       style={{
@@ -61,7 +69,11 @@ const Boutique: React.FC<{ x: number; label: string; color: string; lit: number 
   </div>
 );
 
-const Client: React.FC<{ x: number; opacity: number; bob: number }> = ({ x, opacity, bob }) => (
+const Client: React.FC<{ x: number; opacity: number; bob: number }> = ({
+  x,
+  opacity,
+  bob,
+}) => (
   <div
     style={{
       position: "absolute",
@@ -72,7 +84,15 @@ const Client: React.FC<{ x: number; opacity: number; bob: number }> = ({ x, opac
       opacity,
     }}
   >
-    <div style={{ width: 70, height: 70, borderRadius: 35, background: C.text, margin: "0 auto" }} />
+    <div
+      style={{
+        width: 70,
+        height: 70,
+        borderRadius: 35,
+        background: C.text,
+        margin: "0 auto",
+      }}
+    />
     <div
       style={{
         width: 90,
@@ -130,14 +150,27 @@ export const Hook: React.FC = () => {
             translate: `0px ${ip(f, [34, 50], [40, 0])}px`,
           }}
         >
-          vous ne le reverrez{" "}
-          <span style={{ color: C.danger }}>jamais.</span>
+          vous ne le reverrez <span style={{ color: C.danger }}>jamais.</span>
         </div>
       </div>
 
       <Boutique x={40} label="VOUS" color={C.muted} lit={0} />
-      <Boutique x={640} label="EN FACE" color={C.text} lit={ip(f, [70, 90], [0, 1])} />
-      <div style={{ position: "absolute", top: 1550, left: 0, right: 0, height: 3, background: C.surface }} />
+      <Boutique
+        x={640}
+        label="EN FACE"
+        color={C.text}
+        lit={ip(f, [70, 90], [0, 1])}
+      />
+      <div
+        style={{
+          position: "absolute",
+          top: 1550,
+          left: 0,
+          right: 0,
+          height: 3,
+          background: C.surface,
+        }}
+      />
       <Client x={x} opacity={opacity} bob={bob} />
 
       <Sequence from={34} durationInFrames={20}>

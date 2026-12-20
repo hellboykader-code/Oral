@@ -10,9 +10,10 @@ from scipy.signal import butter, fftconvolve, sosfilt
 from scipy.io import wavfile
 
 SR = 44100
-TOTAL = 29.4
-DROP = 320 / 30  # début de la scène Solution (images, transitions déduites)
-OFFRE = 670 / 30
+# usage : musique.py sortie.wav [total_s drop_s offre_s] (voir src/FideloPub.tsx)
+TOTAL = float(sys.argv[2]) if len(sys.argv) > 2 else 29.4
+DROP = float(sys.argv[3]) if len(sys.argv) > 3 else 320 / 30  # entrée de Fidelo
+OFFRE = float(sys.argv[4]) if len(sys.argv) > 4 else 670 / 30
 rng = np.random.default_rng(7)
 L = np.zeros(int(TOTAL * SR))
 R = np.zeros_like(L)

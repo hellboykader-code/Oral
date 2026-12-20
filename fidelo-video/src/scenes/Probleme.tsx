@@ -3,7 +3,13 @@ import { AbsoluteFill, Sequence, staticFile, useCurrentFrame } from "remotion";
 import { Audio } from "@remotion/media";
 import { C, EASE_IN, FONT, ip } from "../theme";
 
-const METIERS = ["Boulangerie.", "Boucherie.", "Restaurant.", "Coiffeur.", "Épicerie."];
+const METIERS = [
+  "Boulangerie.",
+  "Boucherie.",
+  "Restaurant.",
+  "Coiffeur.",
+  "Épicerie.",
+];
 const PAS = 18; // images par métier
 
 const CartePapier: React.FC<{ f: number }> = ({ f }) => {
@@ -26,13 +32,29 @@ const CartePapier: React.FC<{ f: number }> = ({ f }) => {
         boxShadow: "0 30px 60px rgba(0,0,0,.5)",
       }}
     >
-      <div style={{ fontFamily: FONT, fontWeight: 700, fontSize: 44, color: "#3d3326" }}>
+      <div
+        style={{
+          fontFamily: FONT,
+          fontWeight: 700,
+          fontSize: 44,
+          color: "#3d3326",
+        }}
+      >
         CARTE DE FIDÉLITÉ
       </div>
-      <div style={{ fontFamily: FONT, fontSize: 30, color: "#7b6d58", marginTop: 6 }}>
+      <div
+        style={{
+          fontFamily: FONT,
+          fontSize: 30,
+          color: "#7b6d58",
+          marginTop: 6,
+        }}
+      >
         10 tampons = 1 cadeau
       </div>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 22, marginTop: 40 }}>
+      <div
+        style={{ display: "flex", flexWrap: "wrap", gap: 22, marginTop: 40 }}
+      >
         {Array.from({ length: 10 }).map((_, i) => (
           <div
             key={i}
@@ -110,7 +132,9 @@ export const Probleme: React.FC = () => {
         }}
       >
         Sa carte papier{"\u00a0"}?
-        <div style={{ color: C.danger, opacity: ip(f, [124, 134], [0, 1]) }}>Perdue.</div>
+        <div style={{ color: C.danger, opacity: ip(f, [124, 134], [0, 1]) }}>
+          Perdue.
+        </div>
       </div>
       <CartePapier f={f} />
 
@@ -132,9 +156,11 @@ export const Probleme: React.FC = () => {
         En face,
         <br />
         on lui donne
-        <div style={{ color: C.accent }}>une raison
-        <br />
-        de revenir.</div>
+        <div style={{ color: C.accent }}>
+          une raison
+          <br />
+          de revenir.
+        </div>
       </div>
 
       <Sequence from={126} durationInFrames={30}>

@@ -18,7 +18,8 @@ export const Offre: React.FC = () => {
     >
       <AbsoluteFill
         style={{
-          background: "radial-gradient(60% 40% at 50% 46%, rgba(0,214,79,.28) 0%, rgba(0,0,0,0) 70%)",
+          background:
+            "radial-gradient(60% 40% at 50% 46%, rgba(0,214,79,.28) 0%, rgba(0,0,0,0) 70%)",
           opacity: ip(f, [0, 40], [0, 1]),
         }}
       />
@@ -33,7 +34,16 @@ export const Offre: React.FC = () => {
         }}
       >
         <Logo size={110} />
-        <div style={{ fontSize: 92, fontWeight: 800, color: C.text, letterSpacing: -2 }}>Fidelo</div>
+        <div
+          style={{
+            fontSize: 92,
+            fontWeight: 800,
+            color: C.text,
+            letterSpacing: -2,
+          }}
+        >
+          Fidelo
+        </div>
       </div>
 
       <div
@@ -92,9 +102,25 @@ export const Offre: React.FC = () => {
           scale: ip(f, [60, 80], [0.6, 1], BOUNCE) * pulse,
         }}
       >
-        <div style={{ fontSize: 80, fontWeight: 800, color: "#000", letterSpacing: -1 }}>fidelo.site</div>
+        <div
+          style={{
+            fontSize: 80,
+            fontWeight: 800,
+            color: "#000",
+            letterSpacing: -1,
+          }}
+        >
+          fidelo.site
+        </div>
         <svg width={64} height={64} viewBox="0 0 24 24">
-          <path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="#000" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+          <path
+            d="M5 12h13M13 6l6 6-6 6"
+            fill="none"
+            stroke="#000"
+            strokeWidth={3}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </svg>
       </div>
 

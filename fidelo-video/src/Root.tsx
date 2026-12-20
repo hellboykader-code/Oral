@@ -1,9 +1,5 @@
 import { Composition, Folder } from "remotion";
-import { DUREE_TOTALE, DUREES, FideloPub } from "./FideloPub";
-import { Hook } from "./scenes/Hook";
-import { Offre } from "./scenes/Offre";
-import { Probleme } from "./scenes/Probleme";
-import { Solution } from "./scenes/Solution";
+import { DUREE_TOTALE, FideloPub, SCENES } from "./FideloPub";
 import { fontsPrets } from "./theme";
 
 const W = 1080;
@@ -17,11 +13,27 @@ const meta = async () => {
 export const RemotionRoot: React.FC = () => (
   <>
     <Folder name="Scenes">
-      <Composition id="Crochet" component={Hook} width={W} height={H} fps={FPS} durationInFrames={DUREES.hook} calculateMetadata={meta} />
-      <Composition id="Probleme" component={Probleme} width={W} height={H} fps={FPS} durationInFrames={DUREES.probleme} calculateMetadata={meta} />
-      <Composition id="Solution" component={Solution} width={W} height={H} fps={FPS} durationInFrames={DUREES.solution} calculateMetadata={meta} />
-      <Composition id="Offre" component={Offre} width={W} height={H} fps={FPS} durationInFrames={DUREES.offre} calculateMetadata={meta} />
+      {SCENES.map((s) => (
+        <Composition
+          key={s.id}
+          id={s.id}
+          component={s.C}
+          width={W}
+          height={H}
+          fps={FPS}
+          durationInFrames={s.d}
+          calculateMetadata={meta}
+        />
+      ))}
     </Folder>
-    <Composition id="FideloPub" component={FideloPub} width={W} height={H} fps={FPS} durationInFrames={DUREE_TOTALE} calculateMetadata={meta} />
+    <Composition
+      id="FideloPub"
+      component={FideloPub}
+      width={W}
+      height={H}
+      fps={FPS}
+      durationInFrames={DUREE_TOTALE}
+      calculateMetadata={meta}
+    />
   </>
 );
