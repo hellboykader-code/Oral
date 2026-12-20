@@ -51,35 +51,35 @@ if ($shop && $_SERVER['REQUEST_METHOD'] === 'POST') {
 <!doctype html><html lang="fr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="<?= e($base) ?>/favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="<?= e($base) ?>/logo.svg"><link rel="apple-touch-icon" href="<?= e($base) ?>/apple-touch-icon.png">
-<title><?= $shop ? 'Rejoindre '.e($shop['name']) : 'Fidelo' ?></title><meta name="theme-color" content="#0A2E38">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Instrument+Sans:wght@400;500;600&display=swap">
+<title><?= $shop ? 'Rejoindre '.e($shop['name']) : 'Fidelo' ?></title><meta name="theme-color" content="#000000">
+<link rel="preload" href="fonts/outfit-800.ttf" as="font" type="font/ttf" crossorigin>
 <style>
-:root{--em:#06B6D4;--em-d:#0891B2;--or:#D9A94E;--or-l:#f0d488;--iv:#F3FCFD;--card:#fff;--line:#D6EEF1;--text:#1c2a25;--muted:#5a675f;--faint:#6f7c76;--deep:#0A2E38;--bad:#c0492f;
---disp:"Bricolage Grotesque",system-ui,sans-serif;--body:"Instrument Sans",system-ui,sans-serif;}
-@media(prefers-color-scheme:dark){:root{--em:#22D3EE;--em-d:#0891B2;--or:#e3ba63;--iv:#07222A;--card:#0E323C;--line:#1C4650;--text:#e6efea;--muted:#9fc4cc;--faint:#8fa39a;}}
+:root{--em:#00d64f;--em-d:#00b843;--or:#00d64f;--or-l:#7dffaa;--iv:#000000;--card:#fff;--line:#2a2a2a;--text:#1c2a25;--muted:#5a675f;--faint:#6f7c76;--deep:#000000;--bad:#ff5a4f;
+--disp:"Outfit",system-ui,sans-serif;--body:"Outfit",system-ui,sans-serif;}
+@media(prefers-color-scheme:dark){:root{--em:#3dff7f;--em-d:#00b843;--or:#00d64f;--iv:#000000;--card:#0E323C;--line:#1C4650;--text:#e6efea;--muted:#9fc4cc;--faint:#8fa39a;}}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:var(--body);color:#eef7f2;-webkit-font-smoothing:antialiased;
-background:radial-gradient(70% 40% at 80% 5%,rgba(6,182,212,.2),transparent 60%),radial-gradient(60% 40% at 15% 100%,rgba(227,186,99,.16),transparent 62%),linear-gradient(168deg,#0A2E38,#0B2C35 55%,#0A2E38)}
+background:radial-gradient(70% 40% at 80% 5%,rgba(0,214,79,.2),transparent 60%),radial-gradient(60% 40% at 15% 100%,rgba(0,214,79,.16),transparent 62%),linear-gradient(168deg,#000000,#0b0b0b 55%,#000000)}
 h1,h2{font-family:var(--disp);font-weight:600;letter-spacing:-.02em;margin:0}
 .wrap{max-width:420px;margin:0 auto;padding:34px 22px;min-height:100vh;display:flex;flex-direction:column}
 .brand{font-family:var(--disp);font-weight:700;font-size:19px;color:#fff}.brand i{color:var(--or);font-style:normal}
 .shopcard{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:18px;margin-top:28px;display:flex;align-items:center;gap:13px}
-.shopcard .ic{width:48px;height:48px;border-radius:13px;background:var(--em);color:#053642;display:grid;place-items:center;font-family:var(--disp);font-weight:700;font-size:20px}
+.shopcard .ic{width:48px;height:48px;border-radius:13px;background:var(--em);color:#000000;display:grid;place-items:center;font-family:var(--disp);font-weight:700;font-size:20px}
 .shopcard .nm{font-family:var(--disp);font-weight:600;font-size:19px;color:#fff}.shopcard .sb{font-size:12px;color:rgba(238,247,242,.6)}
 .hero{margin-top:30px}.hero h1{font-size:30px;color:#fff}.hero p{color:rgba(238,247,242,.7);font-size:15px;margin-top:10px}
-.rew{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}.rew span{background:rgba(217,169,78,.14);border:1px solid rgba(217,169,78,.4);color:var(--or-l);padding:6px 11px;border-radius:99px;font-size:12.5px;font-weight:600}
+.rew{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}.rew span{background:rgba(0,214,79,.14);border:1px solid rgba(0,214,79,.4);color:var(--or-l);padding:6px 11px;border-radius:99px;font-size:12.5px;font-weight:600}
 form{margin-top:26px}label{display:block;font-size:13px;font-weight:600;color:rgba(238,247,242,.75);margin:14px 0 6px}
 .inp{width:100%;padding:14px;border-radius:13px;border:1.5px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#fff;font-size:16px}
 .inp:focus{outline:none;border-color:var(--em)}.inp::placeholder{color:rgba(238,247,242,.4)}
-.btn{width:100%;margin-top:22px;padding:16px;border-radius:14px;background:var(--em);color:#053642;font-weight:700;font-size:16px;border:0;cursor:pointer}
-.btn:hover{background:#22D3EE}
+.btn{width:100%;margin-top:22px;padding:16px;border-radius:14px;background:var(--em);color:#000000;font-weight:700;font-size:16px;border:0;cursor:pointer}
+.btn:hover{background:#3dff7f}
 .err{background:rgba(224,122,99,.16);border:1px solid var(--bad);color:#ffb9a6;padding:12px 14px;border-radius:12px;font-size:14px;margin-top:16px}
 .foot{margin-top:auto;padding-top:26px;text-align:center;font-size:12px;color:rgba(238,247,242,.45)}
 .empty{text-align:center;margin-top:20vh}
 .flogo{width:1.35em;height:1.35em;display:inline-block;vertical-align:-.32em;margin-right:.32em}
-</style></head><body>
+</style><link rel="stylesheet" href="cash-theme.css?v=1">
+</head><body>
 <div class="wrap">
-  <div class="brand"><svg class="flogo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="rja" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#06B6D4"/><stop offset=".55" stop-color="#22D3EE"/><stop offset="1" stop-color="#FF6B6B"/></linearGradient><linearGradient id="rjb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect x="3" y="13" width="58" height="40" rx="11" fill="url(#rja)"/><rect x="3" y="13" width="58" height="40" rx="11" fill="url(#rjb)"/><rect x="11" y="24" width="24" height="4.4" rx="2.2" fill="#fff" opacity=".95"/><rect x="11" y="33" width="14" height="4.4" rx="2.2" fill="#fff" opacity=".6"/><path d="M45 16.4C45.5 18 46.4 18.9 54.6 26C46.4 33.1 45.5 34 45 35.6C44.5 34 43.6 33.1 35.4 26C43.6 18.9 44.5 18 45 16.4Z" fill="#fff"/><path d="M53.4 34.1C53.6 34.8 54 35.2 57.8 38.5C54 41.8 53.6 42.2 53.4 42.9C53.2 42.2 52.8 41.8 49 38.5C52.8 35.2 53.2 34.8 53.4 34.1Z" fill="#fff" opacity=".88"/></svg>Fidelo<i>.</i></div>
+  <div class="brand"><svg class="flogo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#00d64f"/><path d="M11 8h11v3.6h-7v3.4h5v3.5h-5V24h-4z" fill="#000"/><circle cx="22" cy="16.8" r="2.1" fill="#fff"/></svg>Fidelo</div>
   <?php if(!$shop): ?>
     <div class="empty"><h2 style="color:#fff">Lien invalide</h2><p style="color:rgba(238,247,242,.7);margin-top:10px">Ce QR ne correspond à aucun commerce. Demandez au personnel de vous en présenter un valide.</p></div>
   <?php else:

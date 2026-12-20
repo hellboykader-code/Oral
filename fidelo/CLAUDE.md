@@ -590,3 +590,29 @@ les couleurs propres à chaque commerce (thème marchand), seul l'habillage chan
 du `public_html/` live (SANS `data/`) avant toute modification.
 Vidéo pub v3 validée par le propriétaire (« 3djebni bezzaf ») — publication
 seulement après la livraison des fonctionnalités NFC / proximité.
+
+## 🎨 Refonte « Nuit Cash » du site (20 déc. 2026) — LIVRÉE
+
+- **Choix du propriétaire** : garder le film 3D cinématique (mêmes scènes) et
+  seulement changer couleurs/logo/police (le projet de page d'accueil « plate »
+  a été abandonné : « el site rah cinematic 3d khalih kima rah »).
+- **Marketing (jamais en git)** : accueil/tarifs/contact/légales + accueil3.js,
+  fidelo3-scene.js, fidelo3-textures.js recolorés (nuit noire, pots/accents
+  #00d64f, Outfit auto-hébergée `fonts/outfit-*.ttf`, nouveau logo, « 20
+  clients » partout). Sources de travail : `scratchpad/site3d/` (éphémère) —
+  la vérité reste le live.
+- **App (en git)** : `cash-theme.css` (chargé en dernier dans `</head>`)
+  redéfinit les tokens (`--em`, `--card`, `--iv`, `--text`…) en clair ET sombre
+  → index/inscription/rejoindre/carte/console/supprimer-compte en noir/vert.
+  Imprimables (affiche, carteimp, cartesvierges) gardent un fond clair (pas de
+  cash-theme). La carte client garde le dégradé du commerçant (`s.c1/s.c2`).
+  Icônes PWA/favicon/logo.svg régénérés (rond vert, F noir, point blanc).
+- ⚠️ **Le live a du RETARD sur git** (constaté sur le zip du 20 déc.) : le
+  `lib.php` serveur n'a pas `client_segment`, `admin_announce`,
+  `bday_gifts_process`, `shop_broadcast_log` (registre n° 7-12), et
+  `PLAN_FREE_MAX` = 30. Donc ne JAMAIS livrer les `index.php`/`console.php`/
+  `api.php`/`push.php` de git sans le `lib.php` correspondant → la livraison
+  « Nuit Cash » a recoloré les versions LIVE d'index.php et console.php
+  (script déterministe, vérifié identique au résultat sur git). Pour livrer
+  les fonctions 7-12 un jour, il faudra mettre `lib.php` à jour sur le serveur
+  (le propriétaire recolle sa ligne ADMIN_KEY à la main) — à proposer.

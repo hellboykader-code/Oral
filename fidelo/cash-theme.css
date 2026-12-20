@@ -1,0 +1,42 @@
+/* Fidelo — thème « Cash » commun aux pages de l'app web (espace commerçant,
+   inscription, carte client, rejoindre). Chargé APRÈS le <style> de chaque page :
+   il redéfinit les jetons (--em, --card…) dans les deux modes, clair et sombre.
+   Les couleurs propres à chaque commerce (carte client) restent pilotées par le JS. */
+@font-face{font-family:'Outfit';src:url(fonts/outfit-400.ttf) format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family:'Outfit';src:url(fonts/outfit-500.ttf) format('truetype');font-weight:500;font-display:swap}
+@font-face{font-family:'Outfit';src:url(fonts/outfit-600.ttf) format('truetype');font-weight:600;font-display:swap}
+@font-face{font-family:'Outfit';src:url(fonts/outfit-700.ttf) format('truetype');font-weight:700;font-display:swap}
+@font-face{font-family:'Outfit';src:url(fonts/outfit-800.ttf) format('truetype');font-weight:800;font-display:swap}
+
+:root,:root:not(#_){color-scheme:dark;
+  --em:#00d64f;--em-d:#00b843;--em-l:#3dff7f;--em-btn:#00d64f;--lien:#00d64f;
+  --or:#00d64f;--or-l:#7dffaa;--or-d:#00b843;
+  --iv:#000;--me:#111;--me-d:#1b1b1b;--card:#111;--line:#2a2a2a;--grid:#1b1b1b;
+  --text:#fff;--muted:#8b8b8b;--faint:#5a5a5a;
+  --deep:#000;--deep2:#111;--good:#00d64f;--warn:#ffb020;--bad:#ff5a4f;
+  --disp:"Outfit",system-ui,sans-serif;--body:"Outfit",system-ui,sans-serif;--mono:"Outfit",system-ui,sans-serif}
+@media(prefers-color-scheme:dark){:root,:root:not(#_){
+  --em:#00d64f;--em-d:#00b843;--em-l:#3dff7f;--em-btn:#00d64f;--lien:#00d64f;
+  --or:#00d64f;--or-l:#7dffaa;--or-d:#00b843;
+  --iv:#000;--me:#111;--me-d:#1b1b1b;--card:#111;--line:#2a2a2a;--grid:#1b1b1b;
+  --text:#fff;--muted:#8b8b8b;--faint:#5a5a5a}}
+
+body{background:#000;font-family:var(--body)}
+h1,h2,h3,h4{font-family:var(--disp);font-weight:800;letter-spacing:-.03em}
+.mono{font-variant-numeric:tabular-nums}
+::selection{background:#00d64f;color:#000}
+/* Boutons : pilule verte, texte noir (comme l'app) */
+.btn,.big-btn{border-radius:999px}
+.btn-p,.big-btn,.btn-gold{color:#000!important}
+.field{border-radius:14px}
+.field:focus{border-color:#00d64f;box-shadow:0 0 0 3px rgba(0,214,79,.18)}
+a{color:var(--lien,#00d64f)}
+
+/* En-tête de l’espace commerçant : noir comme l’app */
+.ahead{background:#000!important;border-bottom:1px solid #1b1b1b}
+
+/* Polices héritées partout (boutons, champs) */
+button,input,select,textarea{font-family:inherit}
+/* Carte client : bouton d’installation en vert plein */
+.btn-install{background:#00d64f!important;color:#000!important;box-shadow:none!important}
+.prog .h b{color:var(--text)!important}

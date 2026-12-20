@@ -16,29 +16,28 @@ $rw = $shop['rewards'] ?? []; usort($rw, fn($a,$b)=>$a['pts']-$b['pts']);
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="<?= e($base) ?>/favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="<?= e($base) ?>/logo.svg"><link rel="apple-touch-icon" href="<?= e($base) ?>/apple-touch-icon.png">
 <title>Affichette — <?= e($shop['name']) ?></title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>@font-face{font-family:'Outfit';src:url(fonts/outfit-400.ttf) format('truetype');font-weight:400}@font-face{font-family:'Outfit';src:url(fonts/outfit-500.ttf) format('truetype');font-weight:500}@font-face{font-family:'Outfit';src:url(fonts/outfit-600.ttf) format('truetype');font-weight:600}@font-face{font-family:'Outfit';src:url(fonts/outfit-700.ttf) format('truetype');font-weight:700}@font-face{font-family:'Outfit';src:url(fonts/outfit-800.ttf) format('truetype');font-weight:800}</style>
 <style>
 *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-:root{--tq:#06B6D4;--tq-d:#0891B2;--co:#FF6B6B;--ink:#0A2E38;--cream:#F3FCFD;--line:#D6EEF1;--muted:#4e767f;
---grad:linear-gradient(125deg,#06B6D4 0%,#22D3EE 45%,#FF6B6B 112%);
---disp:"Bricolage Grotesque",sans-serif;--body:"Plus Jakarta Sans",sans-serif}
+:root{--tq:#00b843;--tq-d:#00a33b;--co:#d1fc71;--ink:#0b0b0b;--cream:#F3FCFD;--line:#D6EEF1;--muted:#4e767f;
+--grad:linear-gradient(125deg,#00b843 0%,#00d64f 45%,#d1fc71 112%);
+--disp:"Outfit",sans-serif;--body:"Outfit",sans-serif}
 body{margin:0;font-family:var(--body);background:#e2e7e9;color:var(--ink)}
 .bar{max-width:640px;margin:0 auto;padding:16px 20px;display:flex;gap:10px;align-items:center}
 .bar .t{display:flex;align-items:center;gap:7px;font-family:var(--disp);font-weight:800;font-size:18px}
 .bar .t i{color:var(--co);font-style:normal}.bar .t svg{width:24px;height:24px}
-.btn{margin-left:auto;padding:12px 20px;border-radius:12px;background:var(--grad);color:#fff;font-weight:700;border:0;cursor:pointer;font-size:14.5px;font-family:var(--body);box-shadow:0 12px 26px -12px rgba(6,182,212,.7)}
+.btn{margin-left:auto;padding:12px 20px;border-radius:12px;background:var(--grad);color:#fff;font-weight:700;border:0;cursor:pointer;font-size:14.5px;font-family:var(--body);box-shadow:0 12px 26px -12px rgba(0,214,79,.7)}
 .hint{max-width:640px;margin:0 auto 8px;padding:0 20px;color:var(--muted);font-size:13px}
 .sheet{max-width:640px;margin:0 auto 40px;background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 22px 54px -22px rgba(0,0,0,.34)}
 .poster{aspect-ratio:210/297;display:flex;flex-direction:column;align-items:center;text-align:center;padding:8.5% 8%;
-  background:radial-gradient(80% 42% at 82% 6%,rgba(6,182,212,.10),transparent 60%),#fff}
+  background:radial-gradient(80% 42% at 82% 6%,rgba(0,214,79,.10),transparent 60%),#fff}
 .top{display:flex;align-items:center;gap:7px;font-family:var(--disp);font-weight:800;font-size:21px;color:var(--ink)}
 .top i{color:var(--co);font-style:normal}.top svg{width:27px;height:27px}
 .h1{font-family:var(--disp);font-weight:800;font-size:min(8.4vw,38px);line-height:1.04;letter-spacing:-.02em;margin-top:8%}
 .shopn{font-family:var(--disp);font-weight:800;font-size:min(5.4vw,23px);color:var(--tq-d);margin-top:12px}
 .sub{color:var(--muted);font-size:min(3.9vw,16px);margin-top:10px;max-width:26ch}
 .qrbox{width:46%;max-width:230px;aspect-ratio:1;background:#fff;border:2px solid var(--line);border-radius:20px;padding:4%;margin-top:6%;
-  box-shadow:0 18px 34px -18px rgba(6,182,212,.5)}
+  box-shadow:0 18px 34px -18px rgba(0,214,79,.5)}
 .qrbox svg{display:block;width:100%;height:100%}
 .cta{font-family:var(--disp);font-weight:800;font-size:min(4.8vw,20px);color:var(--tq);margin-top:5%}
 /* rabais / lien court pour les téléphones anciens */
@@ -60,7 +59,7 @@ body{margin:0;font-family:var(--body);background:#e2e7e9;color:var(--ink)}
 }
 </style></head><body>
 <div class="bar">
-  <span class="t"><svg viewBox="0 0 64 64"><defs><linearGradient id="afa" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#06B6D4"/><stop offset=".55" stop-color="#22D3EE"/><stop offset="1" stop-color="#FF6B6B"/></linearGradient></defs><rect x="3" y="13" width="58" height="40" rx="11" fill="url(#afa)"/><rect x="11" y="24" width="24" height="4.4" rx="2.2" fill="#fff" opacity=".95"/><rect x="11" y="33" width="14" height="4.4" rx="2.2" fill="#fff" opacity=".6"/><path d="M45 16.4C45.5 18 46.4 18.9 54.6 26C46.4 33.1 45.5 34 45 35.6C44.5 34 43.6 33.1 35.4 26C43.6 18.9 44.5 18 45 16.4Z" fill="#fff"/><path d="M53.4 34.1C53.6 34.8 54 35.2 57.8 38.5C54 41.8 53.6 42.2 53.4 42.9C53.2 42.2 52.8 41.8 49 38.5C52.8 35.2 53.2 34.8 53.4 34.1Z" fill="#fff" opacity=".88"/></svg>Fidelo<i>.</i></span>
+  <span class="t"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="#00d64f"/><path d="M11 8h11v3.6h-7v3.4h5v3.5h-5V24h-4z" fill="#000"/><circle cx="22" cy="16.8" r="2.1" fill="#fff"/></svg>Fidelo<i>.</i></span>
   <button class="btn" onclick="window.print()">🖨️ Imprimer l'affichette</button>
 </div>
 <div class="hint">Imprimez en A4, puis posez l'affichette sur votre comptoir. Vos clients scannent avec l'appareil photo de leur téléphone.</div>

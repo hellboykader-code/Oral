@@ -46,17 +46,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <link rel="icon" href="<?= e($base) ?>/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="<?= e($base) ?>/apple-touch-icon.png">
 <title>Supprimer mon compte — Fidelo</title>
 <style>
-:root{--bg:#f3e7d3;--card:#fffdf8;--ink:#1f2a1c;--muted:#5d6152;--line:rgba(31,42,28,.14);--acc:#c4532d;--bad:#b3261e;--ok:#45603a}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@font-face{font-family:'Outfit';src:url(fonts/outfit-400.ttf) format('truetype');font-weight:400}@font-face{font-family:'Outfit';src:url(fonts/outfit-700.ttf) format('truetype');font-weight:700}@font-face{font-family:'Outfit';src:url(fonts/outfit-800.ttf) format('truetype');font-weight:800}
+:root{color-scheme:dark;--bg:#000;--card:#111;--ink:#fff;--muted:#8b8b8b;--line:#2a2a2a;--acc:#00d64f;--bad:#ff5a4f;--ok:#00d64f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Outfit",system-ui,sans-serif}
 main{width:min(560px,92%);margin:48px auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px}
-h1{font-size:28px;line-height:1.15;margin:0 0 10px;letter-spacing:-.02em}
+h1{font-size:30px;line-height:1.1;margin:0 0 10px;letter-spacing:-.03em;font-weight:800}
 p{margin:0 0 14px;color:var(--muted)}ul{margin:0 0 18px;padding-left:20px;color:var(--muted)}li{margin-bottom:4px}
 label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
-input{width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;font:inherit;background:#fff}
+input{width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;font:inherit;background:#000;color:#fff}
 input:focus{outline:none;border-color:var(--acc)}
-button{width:100%;margin-top:22px;padding:15px;border:0;border-radius:999px;background:var(--bad);color:#fff;font:700 16px system-ui,sans-serif;cursor:pointer}
-.err{background:#fbe9e7;color:var(--bad);border-radius:12px;padding:12px 14px;margin-bottom:6px;font-weight:600}
+button{width:100%;margin-top:22px;padding:15px;border:0;border-radius:999px;background:var(--bad);color:#fff;font:700 16px "Outfit",system-ui,sans-serif;cursor:pointer}
+.err{background:#2a1210;color:var(--bad);border-radius:12px;padding:12px 14px;margin-bottom:6px;font-weight:600}
 .ok{color:var(--ok);font-weight:700}.hp{position:absolute;left:-9999px}
 .foot{text-align:center;font-size:14px;margin-top:20px;color:var(--muted)}a{color:var(--acc)}
 </style></head><body><main>
