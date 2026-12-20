@@ -8,6 +8,13 @@ Ce projet et ses contenus sont **en français** (site pour cabinets dentaires en
 France). Rédigez le contenu utilisateur, les libellés et les commentaires en
 français. Le propriétaire de ce dépôt communique en arabe.
 
+**⭐⭐ RÈGLE ABSOLUE DE COMMUNICATION (demandée par le propriétaire, à ne plus
+jamais lui faire répéter) : dans le chat, lui parler UNIQUEMENT en arabe
+(dialecte algérien) ÉCRIT EN LETTRES ARABES — jamais en français, jamais en
+anglais, jamais en arabizi (arabe en lettres latines). Seuls les noms de
+fichiers, commandes, code et termes techniques restent tels quels. Le contenu
+des sites, le code, les commentaires et les commits restent en français.**
+
 ## Règles produit (permanentes)
 
 - **⭐ RÈGLE CAPITALE — AUCUNE ville / localisation / adresse réelle sur un site.**
