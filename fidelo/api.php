@@ -4,7 +4,7 @@
    Toute action portant sur des clients est cloisonnée au commerce
    en SESSION : jamais un id de commerce venu de la requête.
    ================================================================== */
-require __DIR__ . '/lib.php'; require __DIR__ . '/gwallet.php'; require __DIR__ . '/stripe.php'; require __DIR__ . '/compte.php';
+require __DIR__ . '/lib.php'; require __DIR__ . '/gwallet.php'; require __DIR__ . '/stripe.php'; require __DIR__ . '/compte.php'; require __DIR__ . '/lieu.php';
 fidelo_session();
 /* Verrou et chargement limités AU commerce connecté : deux commerces
    différents ne s'attendent plus, et on ne lit pas les clients des autres. */
@@ -106,7 +106,10 @@ case 'signup': {
   if (!rate_hit($db, 'signup:' . client_ip(), 8, 3600)) { db_save($db); json_out(['ok'=>false,'error'=>'ratelimit'],429); }
   $codePromo = promo_norm((string)($_POST['promo'] ?? ''));
   $codeParr  = promo_norm((string)($_POST['p'] ?? ''));
+  /* owner/placeId facultatifs ici (les anciennes versions de l'app ne les
+     envoient pas) ; placeId = uniquement un lieu cherché dans CETTE session. */
   $r = shop_create($db, [
+    'owner' => $_POST['owner'] ?? '', 'place' => places_pick((string)($_POST['placeId'] ?? '')),
     'name' => $_POST['name'] ?? '', 'type' => $_POST['type'] ?? 'Commerce',
     'city' => $_POST['city'] ?? '', 'email' => $_POST['email'] ?? '',
     'pass' => $_POST['pass'] ?? '', 'pin' => $_POST['pin'] ?? '',
@@ -573,6 +576,25 @@ case 'settings_set': {
     $ref['googleReview'] = mb_substr($gr, 0, 300);
   }
   if (isset($_POST['birthdayGift'])) $ref['birthdayGift'] = $_POST['birthdayGift'] === '1';
+  if (isset($_POST['owner'])) $ref['owner'] = mb_substr(trim($_POST['owner']), 0, 60);
+  if (isset($_POST['welcomeBonus'])) $ref['welcomeBonus'] = max(0, min(3, (int)$_POST['welcomeBonus']));
+  if (isset($_POST['refBonus'])) $ref['refBonus'] = max(0, min(3, (int)$_POST['refBonus']));
+  db_save($db);
+  json_out(['ok'=>true,'shop'=>shop_public($ref)]);
+}
+
+/* Boutique sur Google : lieu choisi parmi une recherche lieu.php?a=search
+   faite dans CETTE session (jamais d'adresse/coordonnées venues du navigateur).
+   Remplit adresse, position et lien d'avis Google. */
+case 'place_set': {
+  $p = places_pick((string)($_POST['placeId'] ?? ''));
+  if (!$p) json_out(['ok'=>false,'error'=>'place'],400);
+  foreach (place_fields($p) as $k => $v) $ref[$k] = $v;
+  db_save($db);
+  json_out(['ok'=>true,'shop'=>shop_public($ref)]);
+}
+case 'place_clear': {
+  unset($ref['placeId'], $ref['address'], $ref['lat'], $ref['lng']);
   db_save($db);
   json_out(['ok'=>true,'shop'=>shop_public($ref)]);
 }

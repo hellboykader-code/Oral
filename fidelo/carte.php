@@ -264,7 +264,7 @@ h1,h2,h3{font-family:var(--disp);font-weight:600;letter-spacing:-.02em;margin:0}
 .empty{text-align:center;padding:60px 20px;color:var(--muted)}.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--deep);color:#eef7f2;padding:12px 18px;border-radius:12px;font-size:14px;z-index:200;opacity:0;transition:.3s;pointer-events:none}.toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){.card::after{display:none}*{transition:none!important}}
 .flogo{width:1.35em;height:1.35em;display:inline-block;vertical-align:-.32em;margin-right:.32em}
-</style><link rel="stylesheet" href="cash-theme.css?v=2">
+</style><link rel="stylesheet" href="cash-theme.css?v=3">
 </head><body>
 <?php if(!$exists): ?>
 <div class="app"><div class="bar"><div class="ic">F</div><div><div class="shop">Fidelo</div><div class="sub">CARTE DE FIDÉLITÉ</div></div></div>

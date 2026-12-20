@@ -1,6 +1,6 @@
 <?php
 /* Fidelo — inscription commerçant (Part 3). Crée le compte + ouvre la session. */
-require __DIR__ . '/lib.php'; fidelo_session();
+require __DIR__ . '/lib.php'; require __DIR__ . '/lieu.php'; fidelo_session();
 $LOCK = db_lock();   // sérialise les écritures concurrentes (lecture-modification-écriture)
 $base = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
 $csrf = csrf_token();
@@ -8,6 +8,7 @@ $err = '';
 
 $dbCheck = db_load();
 $signupOpen = ($dbCheck['settings']['signupOpen'] ?? true) !== false;
+$placesOn = places_on($dbCheck);
 
 /* Code promo (saisi) et code parrain (dans le lien ?p=…) */
 $codePromo = promo_norm($_POST['promo'] ?? ($_GET['promo'] ?? ''));
@@ -24,11 +25,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $db = db_load();
     if (!rate_hit($db, 'signup:' . client_ip(), 8, 3600)) { $err = 'Trop de tentatives, réessayez plus tard.'; db_save($db); }
     else {
-      $r = shop_create($db, [
+      /* Lieu Google : uniquement un placeId reçu de Google dans CETTE session. */
+      $place = places_pick((string)($_POST['placeId'] ?? ''));
+      $r = trim($_POST['owner'] ?? '') === '' ? ['ok' => false, 'error' => 'owner'] : shop_create($db, [
+        'owner' => $_POST['owner'] ?? '', 'place' => $place,
         'name' => $_POST['name'] ?? '', 'type' => $_POST['type'] ?? 'Commerce',
         'city' => $_POST['city'] ?? '', 'email' => $_POST['email'] ?? '',
         'pass' => $_POST['pass'] ?? '', 'pin' => $_POST['pin'] ?? '',
       ]);
+      if (!$r['ok']) db_save($db);   // garde le compteur anti-abus (shop_create n'a rien modifié)
       if ($r['ok']) {
         // code promo puis parrainage : les deux créditent le nouveau commerce
         if ($codePromo !== '') promo_apply($db, $r['id'], $codePromo);
@@ -38,7 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         auth_login($db, mb_strtolower(trim($_POST['email'])), $_POST['pass']);
         header('Location: ' . ($base ?: '') . '/index.php'); exit;
       }
-      $map = ['name'=>'Indiquez le nom du commerce.','email'=>'E-mail invalide.','pass'=>'Mot de passe : 6 caractères min.',
+      $map = ['owner'=>'Indiquez votre nom.','name'=>'Indiquez le nom du commerce.','email'=>'E-mail invalide.','pass'=>'Mot de passe : 6 caractères min.',
         'pin'=>'Le code doit contenir 4 chiffres.','exists'=>'Un compte existe déjà avec cet e-mail.'];
       $err = $map[$r['error']] ?? 'Erreur, vérifiez vos informations.';
     }
@@ -76,8 +81,19 @@ h1{font-size:clamp(26px,5vw,34px);margin:8px 0 6px}.lead{color:var(--muted);font
 .btn{width:100%;padding:15px;border-radius:13px;background:var(--em-btn);color:#fff;font-weight:700;font-size:15px;margin-top:8px}.btn:hover{background:#00b843}
 .alt{text-align:center;margin-top:16px;font-size:14px;color:var(--muted)}.alt a{color:var(--lien);font-weight:600;text-decoration:none}
 .trial{display:inline-flex;align-items:center;gap:7px;background:var(--me);border:1px solid var(--me-d);color:var(--em-d);padding:6px 12px;border-radius:99px;font-size:13px;font-weight:600;margin-bottom:16px}
+.gsearch{display:flex;gap:8px}.gsearch[hidden]{display:none}.gsearch .inp{flex:1}
+.gbtn{padding:0 16px;border-radius:12px;background:#1b1b1b;color:#fff;font-weight:700;font-size:14px;border:1.5px solid #2a2a2a}
+.gres{display:flex;flex-direction:column;gap:6px;margin-top:8px}.gres:empty{display:none}
+.gres button{display:block;text-align:left;width:100%;padding:11px 13px;border-radius:12px;background:#111;border:1.5px solid #2a2a2a;color:#fff;font-size:14px}
+.gres button b{display:block;font-weight:600}.gres button span{display:block;font-size:12.5px;color:#8b8b8b;margin-top:2px}
+.gres button:hover{border-color:#00d64f}.gres .gskip{background:none;border:0;color:#8b8b8b;font-size:13px;text-align:center;padding:6px}
+.gres .gmsg{font-size:13px;color:#8b8b8b;padding:4px 2px}
+.gpicked{display:flex;align-items:center;gap:11px;margin-top:8px;padding:11px 13px;border-radius:12px;background:color-mix(in srgb,#00d64f 10%,#111);border:1.5px solid #00d64f}
+.gpicked[hidden]{display:none}.gpi{width:26px;height:26px;border-radius:50%;background:#00d64f;color:#000;display:grid;place-items:center;font-weight:800;flex:none}
+.gpicked div{flex:1;min-width:0}.gpicked b{display:block;font-size:14px}.gpicked span{display:block;font-size:12.5px;color:#8b8b8b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gpicked button{background:none;color:#00d64f;font-weight:600;font-size:13px}
 .flogo{width:1.35em;height:1.35em;display:inline-block;vertical-align:-.32em;margin-right:.32em}
-</style><link rel="stylesheet" href="cash-theme.css?v=2">
+</style><link rel="stylesheet" href="cash-theme.css?v=3">
 </head><body>
 <div class="top"><span class="brand"><svg class="flogo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#00d64f"/><path d="M11 8h11v3.6h-7v3.4h5v3.5h-5V24h-4z" fill="#000"/><circle cx="22" cy="16.8" r="2.1" fill="#fff"/></svg>Fidelo</span></div>
 <div class="wrap">
@@ -95,7 +111,20 @@ h1{font-size:clamp(26px,5vw,34px);margin:8px 0 6px}.lead{color:var(--muted);font
     <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"
            style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
     <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
-    <div class="f"><label>Nom du commerce <span class="req">*</span></label><input class="inp" name="name" value="<?= $old('name') ?>" placeholder="Ex. Café des Amis" required></div>
+    <div class="two">
+      <div class="f"><label>Votre nom <span class="req">*</span></label><input class="inp" name="owner" value="<?= $old('owner') ?>" placeholder="Prénom Nom" autocomplete="name" maxlength="60" required></div>
+      <div class="f"><label>Nom du commerce <span class="req">*</span></label><input class="inp" name="name" id="shopName" value="<?= $old('name') ?>" placeholder="Ex. Café des Amis" autocomplete="organization" required></div>
+    </div>
+    <?php if ($placesOn): ?>
+    <div class="f gplace" id="gPlace">
+      <label>📍 Votre boutique sur Google <span style="font-weight:400;color:var(--muted)">(recommandé)</span></label>
+      <div class="gsearch"><input class="inp" id="gQ" placeholder="Nom de la boutique + ville" autocomplete="off"><button type="button" class="gbtn" id="gGo">Chercher</button></div>
+      <div class="hint">Remplit l'adresse et le lien « Laisser un avis Google » de votre carte.</div>
+      <div id="gRes" class="gres"></div>
+      <div id="gPicked" class="gpicked" hidden><span class="gpi"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#000" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><div><b id="gPN"></b><span id="gPA"></span></div><button type="button" id="gChange">Modifier</button></div>
+      <input type="hidden" name="placeId" id="placeId" value="">
+    </div>
+    <?php endif; ?>
     <div class="f"><label>Type d'établissement</label>
       <div class="chips" id="chips">
         <?php foreach($types as $t): ?><button type="button" class="chip <?= $t===$curType?'on':'' ?>" data-t="<?= e($t) ?>"><?= $te[$t] ?> <?= e($t) ?></button><?php endforeach; ?>
@@ -145,6 +174,38 @@ h1{font-size:clamp(26px,5vw,34px);margin:8px 0 6px}.lead{color:var(--muted);font
 <script>
 const $=s=>document.querySelector(s);
 $('#chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;document.querySelectorAll('#chips .chip').forEach(c=>c.classList.remove('on'));b.classList.add('on');$('#typeInp').value=b.dataset.t;};
+<?php if ($placesOn): ?>
+/* Recherche Google Places : le serveur interroge Google et garde les
+   résultats en session ; on ne renvoie que le placeId choisi. */
+(function(){
+  const CSRF=<?= json_encode($csrf) ?>, q=$('#gQ'), res=$('#gRes');
+  let touched=false;
+  $('#shopName').addEventListener('input',()=>{if(!touched)q.value=$('#shopName').value;});
+  q.addEventListener('input',()=>{touched=true;});
+  const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  async function go(){
+    const t=q.value.trim(); if(t.length<3){q.focus();return;}
+    res.innerHTML='<div class="gmsg">Recherche…</div>';
+    try{
+      const r=await (await fetch('lieu.php?a=search',{method:'POST',headers:{'X-CSRF':CSRF,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({q:t})})).json();
+      if(!r.ok){res.innerHTML='<div class="gmsg">'+(r.error==='ratelimit'?'Trop de recherches, réessayez plus tard.':'Recherche indisponible pour le moment — vous pourrez le faire plus tard dans Réglages.')+'</div>';return;}
+      res.innerHTML=(r.places.length?r.places.map(p=>'<button type="button" data-id="'+esc(p.id)+'"><b>'+esc(p.name)+'</b><span>'+esc(p.address)+'</span></button>').join(''):'<div class="gmsg">Aucun résultat. Essayez avec la ville ou la rue.</div>')
+        +'<button type="button" class="gskip">Je ne trouve pas — continuer sans</button>';
+    }catch(e){res.innerHTML='<div class="gmsg">Connexion impossible.</div>';}
+  }
+  $('#gGo').onclick=go;
+  q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go();}});
+  res.onclick=e=>{
+    const b=e.target.closest('button'); if(!b)return;
+    if(b.classList.contains('gskip')){res.innerHTML='';return;}
+    $('#placeId').value=b.dataset.id;
+    $('#gPN').textContent=b.querySelector('b').textContent;
+    $('#gPA').textContent=b.querySelector('span').textContent;
+    $('#gPicked').hidden=false; res.innerHTML=''; q.parentNode.hidden=true;
+  };
+  $('#gChange').onclick=()=>{$('#placeId').value='';$('#gPicked').hidden=true;q.parentNode.hidden=false;q.focus();};
+})();
+<?php endif; ?>
 $('#pin').oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,4);};
 document.querySelector('form').addEventListener('submit',e=>{
   if(document.querySelector('[name=pass]').value!==$('#pass2').value){e.preventDefault();alert('Les mots de passe ne correspondent pas.');}

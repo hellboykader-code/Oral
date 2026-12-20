@@ -598,7 +598,7 @@ seulement après la livraison des fonctionnalités NFC / proximité.
   a été abandonné : « el site rah cinematic 3d khalih kima rah »).
 - **Marketing (jamais en git)** : accueil/tarifs/contact/légales + accueil3.js,
   fidelo3-scene.js, fidelo3-textures.js recolorés (nuit noire, pots/accents
-  #00d64f, Outfit auto-hébergée `fonts/outfit-*.ttf`, nouveau logo, « 20
+  #00d64f, Outfit auto-hébergée `fonts/outfit-*.woff2` (⚠️ PAS de .ttf : le `.htaccess` bloque l'extension `ttf` → 403 vécu en live), nouveau logo, « 20
   clients » partout). Sources de travail : `scratchpad/site3d/` (éphémère) —
   la vérité reste le live.
 - **App (en git)** : `cash-theme.css` (chargé en dernier dans `</head>`)
@@ -616,3 +616,42 @@ seulement après la livraison des fonctionnalités NFC / proximité.
   (script déterministe, vérifié identique au résultat sur git). Pour livrer
   les fonctions 7-12 un jour, il faudra mettre `lib.php` à jour sur le serveur
   (le propriétaire recolle sa ligne ADMIN_KEY à la main) — à proposer.
+
+## 📍 Inscription enrichie + panneau de bienvenue + parrainage client (20 déc. 2026)
+
+Demandé par le propriétaire (choix « 1 2 3 4 5 » parmi 8 propositions inspirées
+des concurrents) :
+- **`config.ini`** (à côté de `lib.php`, JAMAIS en git — `.gitignore` — ni dans
+  un zip) porte `ADMIN_KEY = "…"`. `lib.php` le lit avec `parse_ini_file`
+  (jamais exécuté) ; le `.htaccess` bloque déjà `.ini`. ⇒ `lib.php` de git est
+  désormais livrable tel quel (plus besoin de recoller la clé à la main).
+- **Google Places (API New)** : `lieu.php` (fichier séparé). Clé réglée dans
+  console.php → bouton « 📍 Google Places » (`places_set`/`places_test`, masquée
+  '••••••••', stockée `settings.places.key`). Recherche `lieu.php?a=search`
+  (POST + X-CSRF, 25/h/IP) : les résultats restent EN SESSION, le serveur ne
+  fait confiance qu'à un `placeId` qu'il a reçu lui-même (`places_pick`).
+  `place_fields()` → `placeId, address, lat, lng, googleReview`
+  (`https://search.google.com/local/writereview?placeid=<id>`). lat/lng
+  serviront aux `merchantLocations` Google Wallet (proximité, en attente).
+- **Inscription** : champ obligatoire « Votre nom » (`owner`) + bloc « Votre
+  boutique sur Google » (visible seulement si la clé est réglée). `api.php
+  signup` accepte `owner`/`placeId` en FACULTATIF (anciennes versions de l'app).
+- **Réglages (index.php)** : Votre nom, Ma boutique sur Google (`place_set`/
+  `place_clear`), 🎁 Cadeau de bienvenue (`welcomeBonus` 0-3, défaut 0),
+  🤝 Parrainage client (`refBonus` 0-3, défaut 1).
+- **Panneau de bienvenue (`carte.php`, `?bienvenue=1`)** : feuille noire du bas —
+  titre, cadeau de bienvenue, objectif (« Plus que N passages pour … »),
+  Ajouter à Google Wallet (Android) / à l'écran d'accueil, Laisser un avis
+  Google (SANS contrepartie — jamais de point contre un avis), Inviter un ami
+  (`rejoindre.php?s=<joinToken>&par=<rc>`, navigator.share → presse-papier →
+  WhatsApp), message au commerçant.
+- **Parrainage client** : `client.rc` (code lazy), `refBy` posé à l'inscription
+  de l'ami ; à sa 1ʳᵉ visite (`visits` passe à 1 via `add_point` OU point NFC)
+  `client_first_visit_rewards()` donne `refBonus` aux DEUX, une seule fois
+  (`refPaid`), plafond `REF_MAX_MOIS=10` filleuls récompensés/parrain/mois,
+  message « 🎉 Merci pour le parrainage ! » sur la carte du parrain.
+- Correctif autofill Chrome (fond bleu) dans `cash-theme.css` (v=3).
+- Testé en isolation avec un faux serveur Google (inscription + choix du lieu,
+  Réglages, A rejoint → panneau, B rejoint via le lien de A → bonus + chip
+  « Invité par », 1er point de B → A +1 et B +1, 2ᵉ point sans re-bonus,
+  console : clé bonne/mauvaise, clé jamais renvoyée au HTML).

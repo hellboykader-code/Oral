@@ -4,7 +4,7 @@
    La clé n'est JAMAIS renvoyée au navigateur ni stockée en clair côté
    client : elle ouvre une session admin, puis on travaille en session.
    ================================================================== */
-require __DIR__ . '/lib.php'; require __DIR__ . '/gwallet.php'; require __DIR__ . '/stripe.php'; fidelo_session();
+require __DIR__ . '/lib.php'; require __DIR__ . '/gwallet.php'; require __DIR__ . '/stripe.php'; require __DIR__ . '/lieu.php'; fidelo_session();
 $LOCK = db_lock();   // sérialise les écritures concurrentes (lecture-modification-écriture)
 $base = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
 
@@ -428,6 +428,29 @@ if ($a !== '') {
     json_out(['ok'=>true,'ready'=>st_on($db)]);
   }
 
+  if ($a === 'places_set') {
+    /* Clé Google Places (API New) : jamais renvoyée au navigateur.
+       '••••••••' = inchangée ; vide + clear=1 = supprimée. */
+    $k = trim((string)($_POST['key'] ?? ''));
+    $db['settings']['places'] = $db['settings']['places'] ?? [];
+    if (!empty($_POST['clear'])) unset($db['settings']['places']['key']);
+    elseif ($k !== '' && $k !== '••••••••') {
+      if (!preg_match('/^[A-Za-z0-9_-]{20,80}$/', $k)) json_out(['ok'=>false,'error'=>'key'],400);
+      $db['settings']['places']['key'] = $k;
+    }
+    db_save($db);
+    json_out(['ok'=>true,'ready'=>places_on($db)]);
+  }
+
+  if ($a === 'places_test') {
+    if (!places_on($db)) json_out(['ok'=>false,'error'=>'off','hint'=>'Aucune clé enregistrée.']);
+    $l = places_search($db, 'Tour Eiffel', $code);
+    if ($code === 200) json_out(['ok'=>true,'n'=>count($l)]);
+    $hint = $code === 403 ? "Clé refusée : activez « Places API (New) » sur le projet Google Cloud de cette clé, et vérifiez ses restrictions (aucune restriction « référent HTTP » : c'est le serveur qui appelle)."
+          : ($code === 400 ? 'Clé invalide.' : ($code === 0 ? 'Google injoignable depuis le serveur.' : 'Erreur Google HTTP ' . $code));
+    json_out(['ok'=>false,'error'=>'http'.$code,'hint'=>$hint]);
+  }
+
   if ($a === 'stripe_prices') {
     /* Crée (si besoin) les 3 tarifs Fidelo sur Stripe. Idempotent. */
     $r = st_ensure_prices($db);
@@ -529,7 +552,7 @@ select.st{padding:7px 10px;border-radius:9px;border:1.5px solid var(--line);back
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--deep);color:#eef7f2;padding:12px 18px;border-radius:12px;font-size:14px;z-index:200;opacity:0;transition:.3s;pointer-events:none}.toast.on{opacity:1}
 @media(max-width:680px){.tbl thead{display:none}.tbl,.tbl tbody,.tbl tr,.tbl td{display:block}.tbl tr{border:1px solid var(--line);border-radius:14px;margin-bottom:10px;padding:6px}.tbl td{border:0;padding:6px 12px}.tbl td.r{text-align:left}}
 .flogo{width:1.35em;height:1.35em;display:inline-block;vertical-align:-.32em;margin-right:.32em}
-</style><link rel="stylesheet" href="cash-theme.css?v=2">
+</style><link rel="stylesheet" href="cash-theme.css?v=3">
 </head><body>
 <?php if(!$isAdmin): ?>
 <div class="gate">
@@ -570,7 +593,7 @@ select.st{padding:7px 10px;border-radius:9px;border:1.5px solid var(--line);back
   </div>
   <?php endif; ?>
   <?php if (ADMIN_KEY === 'fidelo-admin-CHANGEZ-MOI' || strlen(ADMIN_KEY) < 16): ?>
-  <div style="background:#ff5a4f;color:#fff;padding:12px 16px;border-radius:12px;margin-bottom:16px;font-size:13.5px;font-weight:600">⚠️ Sécurité : la clé admin par défaut est encore active. Modifiez ADMIN_KEY dans lib.php AVANT la mise en ligne.</div>
+  <div style="background:#ff5a4f;color:#fff;padding:12px 16px;border-radius:12px;margin-bottom:16px;font-size:13.5px;font-weight:600">⚠️ Sécurité : la clé admin par défaut est encore active. Renseignez ADMIN_KEY dans le fichier config.ini (à côté de lib.php) AVANT la mise en ligne.</div>
   <?php endif; ?>
   <div class="head">
     <div class="logo"><div class="m">F</div><div><div class="t">Console <svg class="flogo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#00d64f"/><path d="M11 8h11v3.6h-7v3.4h5v3.5h-5V24h-4z" fill="#000"/><circle cx="22" cy="16.8" r="2.1" fill="#fff"/></svg>Fidelo</div><div class="s">PLATEFORME · PROPRIÉTAIRE</div></div></div>
@@ -579,6 +602,7 @@ select.st{padding:7px 10px;border-radius:9px;border:1.5px solid var(--line);back
     <button class="btn btn-g" id="outBtn" style="background:var(--card);border:1.5px solid var(--line);color:var(--text)" title="Fermer la session">Quitter</button>
     <button class="btn btn-g" id="gwBtn" style="background:var(--card);border:1.5px solid var(--line);color:var(--text)"><?= gw_live($db)?'💳 Wallet actif':(gw_on($db)?'💳 Wallet en attente':'💳 Google Wallet') ?></button>
     <button class="btn btn-g" id="stBtn" style="background:var(--card);border:1.5px solid var(--line);color:var(--text)"><?= st_on($db)?(empty(st_conf($db)['prices'])?'💰 Stripe (tarifs à créer)':'💰 Stripe actif'):'💰 Stripe' ?></button>
+    <button class="btn btn-g" id="plBtn" style="background:var(--card);border:1.5px solid var(--line);color:var(--text)"><?= places_on($db)?'📍 Google Places actif':'📍 Google Places' ?></button>
     <button class="btn btn-p" id="addBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg> Ajouter un commerce</button>
     <button class="btn btn-g" id="annBtn" style="background:var(--card);border:1.5px solid var(--line);color:var(--text)">📣 Annonce à tous les commerçants</button>
   </div>
@@ -699,6 +723,29 @@ $('#stBtn').onclick=()=>{
     const r=await api('stripe_prices');
     $('#stMsg').innerHTML=r.ok?'✅ 3 tarifs prêts sur Stripe.':'❌ '+(r.error||'échec');
     if(r.ok)setTimeout(()=>location.reload(),900);};
+};
+
+/* ---- Google Places (« Trouver ma boutique sur Google ») ---- */
+const PL_READY=<?= places_on($db)?'true':'false' ?>;
+$('#plBtn').onclick=()=>{
+  $('#dlg').innerHTML=`<h3>📍 Google Places</h3>
+    <div class="sub">À l'inscription (et dans Réglages), le commerçant cherche sa boutique sur Google : l'adresse, la position et le lien « Laisser un avis Google » se remplissent tout seuls.</div>
+    <label>Clé API <span style="font-weight:400;color:var(--muted)">(Google Cloud → API et services → Identifiants → « Créer une clé API »)</span></label>
+    <input class="inp" id="plK" type="password" placeholder="AIza…" value="${PL_READY?'••••••••':''}">
+    <div class="sub" style="margin-top:8px">Sur le même projet, activez <b>Places API (New)</b>. Restriction conseillée de la clé : « Restrictions d'API » → Places API (New) uniquement. <b>Pas</b> de restriction « référent HTTP » (c'est le serveur qui appelle Google, pas le navigateur).</div>
+    <div id="plMsg" class="sub" style="margin-top:6px"></div>
+    <div class="drow"><button class="btn btn-g" id="plX">Fermer</button>${PL_READY?'<button class="btn btn-g" id="plD">Retirer</button>':''}<button class="btn btn-g" id="plT">Tester</button><button class="btn btn-p" id="plO">Enregistrer</button></div>`;
+  $('#mask').classList.add('on');
+  $('#plX').onclick=()=>$('#mask').classList.remove('on');
+  $('#plO').onclick=async()=>{
+    const r=await api('places_set',{key:$('#plK').value.trim()});
+    if(r.ok){toast(r.ready?'✓ Clé enregistrée':'Enregistré');setTimeout(()=>location.reload(),900);}
+    else toast('Clé invalide');};
+  if($('#plD'))$('#plD').onclick=async()=>{const r=await api('places_set',{clear:'1'});if(r.ok){toast('Clé retirée');setTimeout(()=>location.reload(),900);}};
+  $('#plT').onclick=async()=>{
+    $('#plMsg').textContent='Test en cours…';
+    const r=await api('places_test');
+    $('#plMsg').innerHTML=r.ok?'✅ Google Places répond.':'❌ '+escH(r.hint||r.error||'échec');};
 };
 
 /* ---- Sécurité du compte propriétaire ---- */

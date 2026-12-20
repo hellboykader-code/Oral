@@ -1,4 +1,4 @@
-<?php require __DIR__ . '/lib.php'; fidelo_session(); $CSRF = csrf_token(); $BASE = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/'); ?>
+<?php require __DIR__ . '/lib.php'; require __DIR__ . '/lieu.php'; fidelo_session(); $CSRF = csrf_token(); $BASE = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/'); ?>
 <!doctype html><html lang="fr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="<?= e($BASE) ?>/favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="<?= e($BASE) ?>/logo.svg"><link rel="apple-touch-icon" href="<?= e($BASE) ?>/apple-touch-icon.png">
@@ -123,7 +123,7 @@ background:radial-gradient(70% 45% at 78% 8%,rgba(0,214,79,.18),transparent 60%)
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(16px);background:var(--deep);color:#eef7f2;padding:12px 18px;border-radius:12px;font-size:14px;font-weight:500;z-index:100;opacity:0;transition:.3s;pointer-events:none;max-width:90vw;text-align:center}.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .flogo{width:1.35em;height:1.35em;display:inline-block;vertical-align:-.32em;margin-right:.32em}
-</style><link rel="stylesheet" href="cash-theme.css?v=2">
+</style><link rel="stylesheet" href="cash-theme.css?v=3">
 </head><body>
 
 <!-- ===================== LOCK ===================== -->
@@ -242,6 +242,7 @@ background:radial-gradient(70% 45% at 78% 8%,rgba(0,214,79,.18),transparent 60%)
 <script>
 const BASE=<?= json_encode($BASE) ?>;
 let CSRF=<?= json_encode($CSRF) ?>;
+const PLACES_ON=<?= places_on(db_load()) ? 'true' : 'false' ?>;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 let SHOP=null;
 const initials=n=>(n||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
@@ -736,10 +737,45 @@ function drawChart(s){const W=680,H=200,PL=36,PR=12,PT=12,PB=28,data=s.pts,n=dat
     ${data.map((v,i)=>`<text x="${x(i)}" y="${H-10}" text-anchor="middle" font-size="10" fill="var(--faint)" font-family="var(--mono)">${s.xl[i]}</text>`).join('')}
     <circle cx="${x(n-1)}" cy="${y(data[n-1])}" r="4.5" fill="var(--em)" stroke="var(--card)" stroke-width="2.5"/></svg>`;}
 
+/* Boutique sur Google (Réglages) : recherche via lieu.php (le serveur garde
+   les résultats en session), puis place_set avec le seul placeId choisi. */
+const PL_BOX='padding:11px 13px;border-radius:12px;background:var(--card);border:1.5px solid var(--line);font-size:13.5px';
+function placeHtml(){
+  if(SHOP.placeId)return `<div style="${PL_BOX};display:flex;gap:10px;align-items:center;border-color:var(--em)">
+    <span style="flex:1;min-width:0"><b style="display:block">✓ Trouvée sur Google</b><span style="color:var(--muted);font-size:12.5px">${esc(SHOP.address||'')}</span></span>
+    <button class="link" id="plChange" style="color:var(--em);font-weight:600">Modifier</button></div>`;
+  return `<div style="display:flex;gap:8px"><input class="field" id="plQ" placeholder="Nom de la boutique + ville" value="${esc(SHOP.name+(SHOP.city?' '+SHOP.city:''))}" style="flex:1">
+    <button class="btn btn-g" id="plGo" style="flex:none">Chercher</button></div>
+    <div style="font-size:12px;color:var(--faint);margin-top:5px">Remplit l'adresse et le lien d'avis Google automatiquement.</div>
+    <div id="plRes" style="display:flex;flex-direction:column;gap:6px;margin-top:8px"></div>`;
+}
+function placeWire(){
+  const box=$('#sPlace'); if(!box)return;
+  const ch=$('#plChange'); if(ch){ch.onclick=()=>{SHOP={...SHOP,placeId:''};box.innerHTML=placeHtml();placeWire();};return;}
+  const go=async()=>{
+    const q=$('#plQ').value.trim(); if(q.length<3)return;
+    $('#plRes').innerHTML='<div style="font-size:13px;color:var(--muted)">Recherche…</div>';
+    let r; try{r=await (await fetch(BASE+'/lieu.php?a=search',{method:'POST',headers:{'X-CSRF':CSRF,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({q})})).json();}catch(e){r={ok:false};}
+    if(!r.ok){$('#plRes').innerHTML='<div style="font-size:13px;color:var(--muted)">'+(r.error==='ratelimit'?'Trop de recherches, réessayez plus tard.':'Recherche indisponible.')+'</div>';return;}
+    $('#plRes').innerHTML=r.places.length?r.places.map(p=>`<button class="plPick" data-id="${esc(p.id)}" style="${PL_BOX};text-align:left;color:var(--text)"><b style="display:block">${esc(p.name)}</b><span style="color:var(--muted);font-size:12.5px">${esc(p.address)}</span></button>`).join(''):'<div style="font-size:13px;color:var(--muted)">Aucun résultat. Ajoutez la ville ou la rue.</div>';
+  };
+  $('#plGo').onclick=go; $('#plQ').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go();}};
+  $('#plRes').onclick=async e=>{
+    const b=e.target.closest('.plPick'); if(!b)return;
+    const r=await api('place_set',{placeId:b.dataset.id});
+    if(r.ok){SHOP=r.shop;box.innerHTML=placeHtml();placeWire();const g=$('#sGrev');if(g)g.value=SHOP.googleReview||'';toast('✓ Boutique enregistrée');}
+    else toast('Erreur, relancez la recherche');
+  };
+}
+
 /* RÉGLAGES */
 $('#btnSet').onclick=()=>{sheet(`<h3 style="font-size:18px">Réglages</h3>
   <label style="display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:12px 0 6px">Nom du commerce</label>
   <input class="field" id="sName" value="${esc(SHOP.name)}">
+  <label style="display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:12px 0 6px">Votre nom</label>
+  <input class="field" id="sOwner" value="${esc(SHOP.owner||'')}" placeholder="Prénom Nom" maxlength="60">
+  ${PLACES_ON?`<label style="display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:12px 0 6px">📍 Ma boutique sur Google</label>
+  <div id="sPlace">${placeHtml()}</div>`:''}
   <label style="display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:12px 0 6px">Objectif de points / jour</label>
   <input class="field" id="sGoal" type="number" min="1" value="${SHOP.goal}">
   <label style="display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:12px 0 6px">Lien avis Google <span style="font-weight:400;color:var(--faint)">(pour le proposer à vos clients)</span></label>
@@ -747,6 +783,10 @@ $('#btnSet').onclick=()=>{sheet(`<h3 style="font-size:18px">Réglages</h3>
   <label style="display:flex;gap:9px;align-items:flex-start;margin-top:14px;font-size:12.5px;color:var(--muted);cursor:pointer">
     <input type="checkbox" id="sBdayGift" style="margin-top:2px;width:16px;height:16px" ${SHOP.birthdayGift?'checked':''}>
     <span>🎂 Offrir automatiquement 1 point le jour de l'anniversaire d'un client (si sa date de naissance est renseignée).</span></label>
+  <label style="display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:12px 0 6px">🎁 Cadeau de bienvenue <span style="font-weight:400;color:var(--faint)">(points offerts à l'inscription d'un client)</span></label>
+  <select class="field" id="sWelcome">${[0,1,2,3].map(n=>`<option value="${n}" ${(SHOP.welcomeBonus||0)===n?'selected':''}>${n?n+' point'+(n>1?'s':'')+' offert'+(n>1?'s':''):'Aucun'}</option>`).join('')}</select>
+  <label style="display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:12px 0 6px">🤝 Parrainage client <span style="font-weight:400;color:var(--faint)">(points pour le client ET son ami, à la 1ʳᵉ visite de l'ami)</span></label>
+  <select class="field" id="sRef">${[0,1,2,3].map(n=>`<option value="${n}" ${(SHOP.refBonus??1)===n?'selected':''}>${n?'+'+n+' point'+(n>1?'s':'')+' chacun':'Désactivé'}</option>`).join('')}</select>
   <label style="display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:14px 0 6px">Logo du commerce</label>
   <div style="display:flex;align-items:center;gap:12px">
     <img id="sLogoImg" src="${BASE}/brand.php?s=${SHOP.id}&t=logo&v=${Date.now()}" alt=""
@@ -768,9 +808,10 @@ $('#btnSet').onclick=()=>{sheet(`<h3 style="font-size:18px">Réglages</h3>
   <button class="btn btn-g" id="sDedup" style="width:100%;margin-top:8px">🧹 Fusionner les doublons</button>
   <button class="btn btn-g" id="sOut" style="width:100%;margin-top:8px">Se déconnecter</button>
   <div style="text-align:center;margin-top:12px"><button class="link" id="sInstall" style="color:var(--em)">📲 Ajouter à l'écran d'accueil</button></div>`);
-  $('#sOk').onclick=async()=>{const r=await api('settings_set',{name:$('#sName').value,goal:$('#sGoal').value,googleReview:$('#sGrev').value.trim(),birthdayGift:$('#sBdayGift').checked?'1':'0'});
+  $('#sOk').onclick=async()=>{const r=await api('settings_set',{name:$('#sName').value,owner:$('#sOwner').value.trim(),welcomeBonus:$('#sWelcome').value,refBonus:$('#sRef').value,goal:$('#sGoal').value,googleReview:$('#sGrev').value.trim(),birthdayGift:$('#sBdayGift').checked?'1':'0'});
     if(r.ok){SHOP=r.shop;$('#hShop').textContent=SHOP.name;$('#hIc').textContent=initials(SHOP.name);toast('✓ Enregistré');closeSheet();}
     else toast(r.error==='googleReview'?'Lien Google invalide':'Erreur');};
+  if(PLACES_ON)placeWire();
   /* Logo : lecture locale → envoi en base64 (aucune dépendance serveur). */
   $('#sLogoPick').onclick=()=>$('#sLogoFile').click();
   $('#sLogoFile').onchange=async e=>{
