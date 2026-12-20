@@ -2,11 +2,11 @@
    inscription, carte client, rejoindre). Chargé APRÈS le <style> de chaque page :
    il redéfinit les jetons (--em, --card…) dans les deux modes, clair et sombre.
    Les couleurs propres à chaque commerce (carte client) restent pilotées par le JS. */
-@font-face{font-family:'Outfit';src:url(fonts/outfit-400.ttf) format('truetype');font-weight:400;font-display:swap}
-@font-face{font-family:'Outfit';src:url(fonts/outfit-500.ttf) format('truetype');font-weight:500;font-display:swap}
-@font-face{font-family:'Outfit';src:url(fonts/outfit-600.ttf) format('truetype');font-weight:600;font-display:swap}
-@font-face{font-family:'Outfit';src:url(fonts/outfit-700.ttf) format('truetype');font-weight:700;font-display:swap}
-@font-face{font-family:'Outfit';src:url(fonts/outfit-800.ttf) format('truetype');font-weight:800;font-display:swap}
+@font-face{font-family:'Outfit';src:url(fonts/outfit-400.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Outfit';src:url(fonts/outfit-500.woff2) format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:'Outfit';src:url(fonts/outfit-600.woff2) format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:'Outfit';src:url(fonts/outfit-700.woff2) format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:'Outfit';src:url(fonts/outfit-800.woff2) format('woff2');font-weight:800;font-display:swap}
 
 :root,:root:not(#_){color-scheme:dark;
   --em:#00d64f;--em-d:#00b843;--em-l:#3dff7f;--em-btn:#00d64f;--lien:#00d64f;

@@ -165,7 +165,7 @@ if ($exists) setcookie('fidelo_card', $card, ['expires' => now() + 60*60*24*365,
 <meta name="apple-mobile-web-app-title" content="<?= e($shopName) ?>">
 <link rel="apple-touch-icon" href="<?= e($base) ?>/icon-192.png">
 <link rel="manifest" href="<?= e($base) ?>/manifest.php?c=<?= e($card) ?>">
-<link rel="preload" href="fonts/outfit-800.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="fonts/outfit-800.woff2" as="font" type="font/woff2" crossorigin>
 <script src="qrcode.min.js"></script>
 <style>
 :root{--em:#00d64f;--em-d:#00b843;--em-l:#3dff7f;--or:#00d64f;--or-l:#7dffaa;--or-d:#00b843;--iv:#000000;--me:#111111;--me-d:#2a2a2a;--card:#fff;--line:#2a2a2a;--text:#1c2a25;--muted:#5a675f;--faint:#6f7c76;--deep:#000000;--deep2:#111111;
@@ -222,7 +222,7 @@ h1,h2,h3{font-family:var(--disp);font-weight:600;letter-spacing:-.02em;margin:0}
 .empty{text-align:center;padding:60px 20px;color:var(--muted)}.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--deep);color:#eef7f2;padding:12px 18px;border-radius:12px;font-size:14px;z-index:200;opacity:0;transition:.3s;pointer-events:none}.toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){.card::after{display:none}*{transition:none!important}}
 .flogo{width:1.35em;height:1.35em;display:inline-block;vertical-align:-.32em;margin-right:.32em}
-</style><link rel="stylesheet" href="cash-theme.css?v=1">
+</style><link rel="stylesheet" href="cash-theme.css?v=2">
 </head><body>
 <?php if(!$exists): ?>
 <div class="app"><div class="bar"><div class="ic">F</div><div><div class="shop">Fidelo</div><div class="sub">CARTE DE FIDÉLITÉ</div></div></div>

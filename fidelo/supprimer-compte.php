@@ -46,7 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <link rel="icon" href="<?= e($base) ?>/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="<?= e($base) ?>/apple-touch-icon.png">
 <title>Supprimer mon compte — Fidelo</title>
 <style>
-@font-face{font-family:'Outfit';src:url(fonts/outfit-400.ttf) format('truetype');font-weight:400}@font-face{font-family:'Outfit';src:url(fonts/outfit-700.ttf) format('truetype');font-weight:700}@font-face{font-family:'Outfit';src:url(fonts/outfit-800.ttf) format('truetype');font-weight:800}
+@font-face{font-family:'Outfit';src:url(fonts/outfit-400.woff2) format('woff2');font-weight:400}@font-face{font-family:'Outfit';src:url(fonts/outfit-700.woff2) format('woff2');font-weight:700}@font-face{font-family:'Outfit';src:url(fonts/outfit-800.woff2) format('woff2');font-weight:800}
 :root{color-scheme:dark;--bg:#000;--card:#111;--ink:#fff;--muted:#8b8b8b;--line:#2a2a2a;--acc:#00d64f;--bad:#ff5a4f;--ok:#00d64f}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Outfit",system-ui,sans-serif}
 main{width:min(560px,92%);margin:48px auto}

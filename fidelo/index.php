@@ -5,7 +5,7 @@
 <title>Fidelo — Espace commerçant</title>
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="<?= e($BASE) ?>/manifest.php">
-<link rel="preload" href="fonts/outfit-800.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="fonts/outfit-800.woff2" as="font" type="font/woff2" crossorigin>
 <script src="jsqr.min.js"></script>
 <script src="qrcode.min.js"></script>
 <style>
@@ -29,7 +29,7 @@ button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit
 #lock{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:26px;text-align:center;
 background:radial-gradient(70% 45% at 78% 8%,rgba(0,214,79,.18),transparent 60%),radial-gradient(60% 40% at 15% 100%,rgba(0,214,79,.14),transparent 62%),linear-gradient(168deg,#000000,#0b0b0b 55%,#000000);color:#eef7f2}
 #lock .brand{position:absolute;top:22px;left:24px;font-family:var(--disp);font-weight:700;font-size:19px;color:#fff}#lock .brand i{color:var(--or);font-style:normal}
-.lshop{display:flex;align-items:center;gap:10px;margin-bottom:26px}.lshop .ic{width:40px;height:40px;border-radius:12px;background:var(--em);color:#000000;display:grid;place-items:center;font-family:var(--disp);font-weight:700}
+.lshop{display:flex;align-items:center;gap:10px;margin-bottom:26px}.lshop .ic{width:40px;height:40px;border-radius:12px;background:var(--em);color:#000000;display:grid;place-items:center;font-family:var(--disp);font-weight:700}.lshop .ic:has(svg){background:none}
 .lshop .nm{font-family:var(--disp);font-weight:600;font-size:16px;color:#fff}.lshop .sb{font-size:11px;color:rgba(238,247,242,.5);font-family:var(--mono);text-align:left}
 .lview{display:none;flex-direction:column;align-items:center;width:100%;max-width:340px}.lview.on{display:flex}
 .scanner{position:relative;width:150px;height:150px;display:grid;place-items:center;margin-bottom:22px}
@@ -123,13 +123,13 @@ background:radial-gradient(70% 45% at 78% 8%,rgba(0,214,79,.18),transparent 60%)
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(16px);background:var(--deep);color:#eef7f2;padding:12px 18px;border-radius:12px;font-size:14px;font-weight:500;z-index:100;opacity:0;transition:.3s;pointer-events:none;max-width:90vw;text-align:center}.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .flogo{width:1.35em;height:1.35em;display:inline-block;vertical-align:-.32em;margin-right:.32em}
-</style><link rel="stylesheet" href="cash-theme.css?v=1">
+</style><link rel="stylesheet" href="cash-theme.css?v=2">
 </head><body>
 
 <!-- ===================== LOCK ===================== -->
 <div id="lock">
   <div class="brand"><svg class="flogo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#00d64f"/><path d="M11 8h11v3.6h-7v3.4h5v3.5h-5V24h-4z" fill="#000"/><circle cx="22" cy="16.8" r="2.1" fill="#fff"/></svg>Fidelo</div>
-  <div class="lshop"><div class="ic" id="lIc">·</div><div><div class="nm" id="lShop">Fidelo</div><div class="sb">ESPACE COMMERÇANT</div></div></div>
+  <div class="lshop"><div class="ic" id="lIc"><svg viewBox="0 0 32 32" width="40" height="40" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#00d64f"/><path d="M11 8h11v3.6h-7v3.4h5v3.5h-5V24h-4z" fill="#000"/><circle cx="22" cy="16.8" r="2.1" fill="#fff"/></svg></div><div><div class="nm" id="lShop">Fidelo</div><div class="sb">ESPACE COMMERÇANT</div></div></div>
 
   <div class="lview" id="lFace">
     <div class="scanner" id="scanner">

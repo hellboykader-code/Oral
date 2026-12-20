@@ -52,7 +52,7 @@ if ($shop && $_SERVER['REQUEST_METHOD'] === 'POST') {
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="<?= e($base) ?>/favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="<?= e($base) ?>/logo.svg"><link rel="apple-touch-icon" href="<?= e($base) ?>/apple-touch-icon.png">
 <title><?= $shop ? 'Rejoindre '.e($shop['name']) : 'Fidelo' ?></title><meta name="theme-color" content="#000000">
-<link rel="preload" href="fonts/outfit-800.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="fonts/outfit-800.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 :root{--em:#00d64f;--em-d:#00b843;--or:#00d64f;--or-l:#7dffaa;--iv:#000000;--card:#fff;--line:#2a2a2a;--text:#1c2a25;--muted:#5a675f;--faint:#6f7c76;--deep:#000000;--bad:#ff5a4f;
 --disp:"Outfit",system-ui,sans-serif;--body:"Outfit",system-ui,sans-serif;}
@@ -76,7 +76,7 @@ form{margin-top:26px}label{display:block;font-size:13px;font-weight:600;color:rg
 .foot{margin-top:auto;padding-top:26px;text-align:center;font-size:12px;color:rgba(238,247,242,.45)}
 .empty{text-align:center;margin-top:20vh}
 .flogo{width:1.35em;height:1.35em;display:inline-block;vertical-align:-.32em;margin-right:.32em}
-</style><link rel="stylesheet" href="cash-theme.css?v=1">
+</style><link rel="stylesheet" href="cash-theme.css?v=2">
 </head><body>
 <div class="wrap">
   <div class="brand"><svg class="flogo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#00d64f"/><path d="M11 8h11v3.6h-7v3.4h5v3.5h-5V24h-4z" fill="#000"/><circle cx="22" cy="16.8" r="2.1" fill="#fff"/></svg>Fidelo</div>

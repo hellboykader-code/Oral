@@ -25,7 +25,7 @@ if (!$shop || !$cards) { http_response_code(404); exit('Aucune carte vierge à a
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="logo.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Cartes vierges — <?= e($shop['name']) ?></title>
-<style>@font-face{font-family:'Outfit';src:url(fonts/outfit-400.ttf) format('truetype');font-weight:400}@font-face{font-family:'Outfit';src:url(fonts/outfit-500.ttf) format('truetype');font-weight:500}@font-face{font-family:'Outfit';src:url(fonts/outfit-600.ttf) format('truetype');font-weight:600}@font-face{font-family:'Outfit';src:url(fonts/outfit-700.ttf) format('truetype');font-weight:700}@font-face{font-family:'Outfit';src:url(fonts/outfit-800.ttf) format('truetype');font-weight:800}</style>
+<style>@font-face{font-family:'Outfit';src:url(fonts/outfit-400.woff2) format('woff2');font-weight:400}@font-face{font-family:'Outfit';src:url(fonts/outfit-500.woff2) format('woff2');font-weight:500}@font-face{font-family:'Outfit';src:url(fonts/outfit-600.woff2) format('woff2');font-weight:600}@font-face{font-family:'Outfit';src:url(fonts/outfit-700.woff2) format('woff2');font-weight:700}@font-face{font-family:'Outfit';src:url(fonts/outfit-800.woff2) format('woff2');font-weight:800}</style>
 <script src="qrcode.min.js"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:"Outfit",system-ui,sans-serif;background:#e8e6e0;color:#0b0b0b}

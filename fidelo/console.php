@@ -486,7 +486,7 @@ usort($inactifs, fn($x, $y) => ($y['days'] ?? PHP_INT_MAX) <=> ($x['days'] ?? PH
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="<?= e($base) ?>/favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="<?= e($base) ?>/logo.svg"><link rel="apple-touch-icon" href="<?= e($base) ?>/apple-touch-icon.png">
 <title>Console Fidelo</title><meta name="theme-color" content="#000000">
-<link rel="preload" href="fonts/outfit-800.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="fonts/outfit-800.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 :root{--em:#00d64f;--em-d:#00b843;--or:#00d64f;--or-l:#7dffaa;--iv:#000000;--me:#111111;--me-d:#2a2a2a;--card:#fff;--line:#2a2a2a;--text:#1c2a25;--muted:#5a675f;--faint:#8a958e;--deep:#000000;--deep2:#111111;
 --good:#00d64f;--good-b:#e2f1ea;--warn:#ffb020;--warn-b:#f7ecd6;--bad:#ff5a4f;--bad-b:#f7e2dc;--off:#8a958e;--off-b:#E2F2F4;
@@ -529,7 +529,7 @@ select.st{padding:7px 10px;border-radius:9px;border:1.5px solid var(--line);back
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--deep);color:#eef7f2;padding:12px 18px;border-radius:12px;font-size:14px;z-index:200;opacity:0;transition:.3s;pointer-events:none}.toast.on{opacity:1}
 @media(max-width:680px){.tbl thead{display:none}.tbl,.tbl tbody,.tbl tr,.tbl td{display:block}.tbl tr{border:1px solid var(--line);border-radius:14px;margin-bottom:10px;padding:6px}.tbl td{border:0;padding:6px 12px}.tbl td.r{text-align:left}}
 .flogo{width:1.35em;height:1.35em;display:inline-block;vertical-align:-.32em;margin-right:.32em}
-</style><link rel="stylesheet" href="cash-theme.css?v=1">
+</style><link rel="stylesheet" href="cash-theme.css?v=2">
 </head><body>
 <?php if(!$isAdmin): ?>
 <div class="gate">
