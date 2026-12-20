@@ -540,3 +540,37 @@ commerçant écrit lui-même.
 7. Test isolation → zip → le propriétaire teste sur son téléphone (carte
    ajoutée à Google Wallet, s'approcher de la boutique) → ensuite l'app.
 Phase 2 (plus tard) : Apple Wallet avec le même `proxMsg`.
+
+## 🗺️ Feuille de route validée par le propriétaire (20 déc. 2026) — app + site
+
+Toutes ces idées sont VALIDÉES et à ajouter à l'app mobile ET au site
+(fidelo.site). La pub vidéo (dossier `fidelo-video/`) les montre déjà, mais
+le propriétaire **ne la publiera qu'une fois ces fonctions livrées** (règle :
+jamais promettre en pub une fonction qui n'existe pas encore).
+
+1. **Kit 2 badges NFC envoyé à chaque commerçant** :
+   - **Badge « Inscription »** (posé sur le comptoir) : le nouveau client
+     approche son téléphone → sa carte Fidelo est créée (formulaire
+     prénom/tél), sans application.
+   - **Badge « Point »** (gardé par le commerçant, rangé en lieu sûr sous le
+     comptoir) : à chaque achat, le commerçant l'approche du téléphone du
+     client → +1 point sur sa carte (client identifié par le cookie
+     `fidelo_card`).
+   - ⚠️ Sécurité : un badge NFC « simple » expose une URL fixe que le client
+     peut copier et rejouer depuis chez lui. → Utiliser des puces
+     **NTAG 424 DNA (SUN/SDM)** : chaque lecture produit une URL signée
+     (compteur + CMAC AES) vérifiée côté serveur, non rejouable. Garde-fou en
+     plus : 1 point max par client et par jour via le badge (réglable).
+   - iPhone (XS+) et Android lisent une URL NFC nativement, sans app.
+2. **Notification de proximité** : voir section « EN ATTENTE » ci-dessus
+   (Google Wallet `merchantLocations` puis Apple Wallet).
+3. **Message « il me reste de la marchandise »** : EXISTE déjà (broadcast push
+   ciblé par segment). À mettre en avant (modèles prêts : « Il me reste X …,
+   -50 % jusqu'à 19 h »). Ne touche que les clients ayant accepté les
+   notifications de leur carte.
+4. **Avis Google** : PAS de point/récompense contre un avis (interdit par la
+   politique Google — avis incentivés/« review gating » → suppression des
+   avis, voire suspension de la fiche — et pratique trompeuse en France,
+   DGCCRF). Version légale validée : après chaque point, la carte affiche
+   « Vous avez aimé ? Laissez un avis » (lien `googleReview` déjà en place),
+   SANS contrepartie. Argument : plus de clients fidèles = plus d'avis.
