@@ -499,3 +499,44 @@ projet passe par `git commit` + `git push`, jamais seulement par
   `r.message` brut pour ces codes.
 - **Support** : `src/config/support.ts` (tél/WhatsApp/e-mail publics du
   propriétaire) + feuille SupportSheet (Login, Dashboard, Réglages).
+
+## ⏸️ EN ATTENTE du « bda » (ابدا) du propriétaire — Notification de proximité
+
+Demandé le 20 déc. 2026, **validé dans le principe mais NE PAS commencer avant
+que le propriétaire écrive « bda / ابدا »**.
+
+**Besoin** : quand un client (qui n'a PAS d'application, seulement sa carte)
+passe près de la boutique (~30 m), il reçoit « Marhba bik… », message que le
+commerçant écrit lui-même.
+
+**Faisabilité (vérifiée, expliquée au propriétaire)** :
+- Carte web (navigateur) : **impossible** — aucun navigateur ne donne la
+  position en arrière-plan.
+- **Google Wallet** : possible via `merchantLocations` (≤ 10 lieux, sur la
+  classe/l'objet ; l'ancien `locations` est déprécié et ne déclenche rien).
+  Rayon, fréquence et (probablement) texte décidés par Google, pas 30 m
+  exacts → à TESTER sur un vrai téléphone avant de promettre aux commerçants.
+- **Apple Wallet** : `locations` + `relevantText` (texte du commerçant sur
+  l'écran verrouillé), rayon décidé par iOS (~100 m+). Nécessite un compte
+  Apple Developer (99 $/an) + génération .pkpass à construire de zéro →
+  phase 2.
+- 30 m exacts sans application côté client : impossible (contrainte
+  Google/Apple), déjà dit au propriétaire.
+
+**Plan convenu (phase 1 = Google Wallet)** :
+1. Nouveau fichier séparé `proximite.php` (comme `compte.php`, pour ne
+   JAMAIS devoir ré-uploader `lib.php` qui porte la vraie ADMIN_KEY) :
+   champs commerce `lat`, `lng`, `proxMsg` (+ adresse), géocodage de
+   l'adresse côté serveur (OSM Nominatim, gratuit, respecter sa politique
+   d'usage / User-Agent générique).
+2. `api.php` `settings_set` : enregistre ces champs.
+3. `gwallet.php` : ajoute `merchantLocations` (+ message) à la classe/aux
+   objets ; mise à jour en une fois des cartes existantes.
+4. `index.php` (Réglages web) : champ « Message de proximité » + adresse +
+   bouton « 📍 Localiser ma boutique » (géolocalisation navigateur).
+5. App mobile (`ShopInfoScreen`) : mêmes champs, **sans** permission GPS
+   (adresse → géocodage serveur) pour ne pas alourdir la revue Google Play.
+6. `carte.php` : rien à changer.
+7. Test isolation → zip → le propriétaire teste sur son téléphone (carte
+   ajoutée à Google Wallet, s'approcher de la boutique) → ensuite l'app.
+Phase 2 (plus tard) : Apple Wallet avec le même `proxMsg`.
