@@ -26,8 +26,8 @@ type Entree = null | "fondu" | { seed: number; hue: number };
 /** Ordre, durée (images) et raccord d'entrée de chaque scène.
     Un light leak (objet) se pose SUR la coupe sans raccourcir la timeline. */
 export const SCENES: { id: string; C: React.FC; d: number; t: Entree }[] = [
-  { id: "Crochet", C: Crochet, d: 100, t: null },
-  { id: "Probleme", C: Probleme, d: 296, t: "fondu" },
+  { id: "Crochet", C: Crochet, d: 104, t: null },
+  { id: "Probleme", C: Probleme, d: 330, t: "fondu" },
   { id: "Intro", C: Intro, d: 130, t: { seed: 3, hue: 0 } },
   { id: "NfcInscription", C: NfcInscription, d: 205, t: "fondu" },
   { id: "NfcPoint", C: NfcPoint, d: 215, t: { seed: 5, hue: 0 } },

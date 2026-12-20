@@ -3,7 +3,7 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { arrivee, Badge, Contact, Etiquette, Mots, Plan, Sfx, Tel3D } from "../cine";
 import { BOUNCE, C, EASE_IN_OUT, FONT, ip } from "../theme";
 
-export const TOUCHE = 96;
+export const TOUCHE = 86;
 
 export const NfcInscription: React.FC = () => {
   const f = useCurrentFrame();
@@ -58,7 +58,7 @@ export const NfcInscription: React.FC = () => {
           fontSize: 44,
           fontWeight: 600,
           color: "#e8e8e8",
-          opacity: ip(f, [TOUCHE + 62, TOUCHE + 74], [0, 1]),
+          opacity: ip(f, [TOUCHE + 52, TOUCHE + 64], [0, 1]),
         }}
       >
         Sans application · sans carte papier

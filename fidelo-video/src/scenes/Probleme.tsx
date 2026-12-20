@@ -19,19 +19,19 @@ export const Probleme: React.FC = () => (
       </Sequence>
     ))}
     <Sequence from={METIERS.length * PAS}>
-      <Plan clip="4350" zoom={[1.0, 1.14]} sombre={0.3} duree={200} />
-      <Mots texte="Partout, la même histoire." top={260} taille={64} poids={600} sortie={106} />
+      <Plan clip="4350" zoom={[1.0, 1.14]} sombre={0.3} duree={240} />
+      <Mots texte="Partout, la même histoire." top={260} taille={64} poids={600} sortie={140} />
       <Mots
         texte={"Sa carte papier ?\n*Perdue.*"}
         top={360}
-        from={44}
+        from={70}
         taille={110}
-        sortie={106}
+        sortie={140}
       />
       <Mots
         texte={"En face, on lui donne\nune *raison*\nde *revenir.*"}
         top={1240}
-        from={116}
+        from={150}
         taille={100}
       />
     </Sequence>

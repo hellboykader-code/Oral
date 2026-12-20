@@ -13,8 +13,10 @@ npm install
 mkdir -p public/sfx && for s in whoosh ding mouse-click page-turn switch; do \
   curl -sfL -o public/sfx/$s.wav https://remotion.media/$s.wav; done
 ./tools/clips.sh                 # plans réels Mixkit (licence « videoFree », pub autorisée)
-python3 tools/musique.py public/musique.wav 58.567 12.867 51.233  # durée, entrée Fidelo, offre (s)
-./tools/voix-piper.sh            # voix off locale gratuite (Piper « siwis », CC-BY 4.0)
+python3 tools/musique.py public/musique.wav 59.833 14.133 52.5  # durée, entrée Fidelo, offre (s)
+# voix off : skill free-voice (Gemini TTS, voix « Sulafat ») sur out/voixg/texte.txt,
+#   puis découpe en public/voix/<scène>.mp3 + src/voix.gen.ts (durées)
+./tools/voix-piper.sh            # repli : voix locale Piper « siwis » (CC-BY 4.0)
 # ou ./tools/voix.sh             # voix Azure « Vivienne » (clé Azure requise)
 npm run dev                      # Remotion Studio
 npx remotion render FideloPub out/fidelo-pub-9x16.mp4 --crf=20
