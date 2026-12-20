@@ -8,3 +8,5 @@ out
 
 # Effets sonores téléchargés (voir README)
 public/sfx/
+public/musique.wav
+public/voix/

@@ -7,6 +7,8 @@ crochet → problème → solution (4 écrans de l'app) → offre « Gratuit jus
 npm install
 mkdir -p public/sfx && for s in whoosh ding mouse-click page-turn switch; do \
   curl -sfL -o public/sfx/$s.wav https://remotion.media/$s.wav; done
+python3 tools/musique.py public/musique.wav   # musique originale (numpy + scipy)
+./tools/voix.sh                               # voix off Vivienne (clé Azure requise)
 npm run dev                                   # Remotion Studio
 npx remotion render FideloPub out/fidelo-pub-9x16.mp4 --crf=20
 ```
