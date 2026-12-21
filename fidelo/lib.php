@@ -524,6 +524,7 @@ function shop_public(array $s): array {
     'address'      => $s['address'] ?? '',
     'placeId'      => $s['placeId'] ?? '',
     'hasMenu'      => shop_has_menu($s),
+    'proxMsg'      => $s['proxMsg'] ?? '',
     'welcomeBonus' => shop_welcome_bonus($s),
     'refBonus'     => shop_ref_bonus($s),
   ];

@@ -1,12 +1,42 @@
 import React, { useState } from 'react';
+import { View } from 'react-native';
 import * as api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
-import { Button, Field, Label, Message, NavBar, Row, Screen, Title, Toggle } from '../../components/ui';
+import { PlaceSearch } from '../../components/PlaceSearch';
+import { Button, Chip, Field, Label, Message, NavBar, Row, Screen, Sub, Title, Toggle } from '../../components/ui';
 import { spacing } from '../../theme/theme';
+
+function Choice({ value, onChange, labels }: { value: number; onChange: (n: number) => void; labels: string[] }) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing(2), paddingHorizontal: spacing(6), marginTop: spacing(2) }}>
+      {labels.map((l, i) => (
+        <Chip key={l} label={l} selected={value === i} onPress={() => onChange(i)} />
+      ))}
+    </View>
+  );
+}
 
 export default function ShopInfoScreen() {
   const { shop, refresh } = useAuth();
   const [name, setName] = useState(shop?.name ?? '');
+  const [owner, setOwner] = useState((shop?.owner as string) ?? '');
+  const [welcomeBonus, setWelcomeBonus] = useState((shop?.welcomeBonus as number) ?? 0);
+  const [refBonus, setRefBonus] = useState((shop?.refBonus as number) ?? 1);
+  const [proxMsg, setProxMsg] = useState((shop?.proxMsg as string) ?? '');
+  const [changingPlace, setChangingPlace] = useState(false);
+  const placeAddr = (shop?.address as string) || '';
+  const hasPlace = !!shop?.placeId && !changingPlace;
+
+  const pickPlace = async (p: api.Place) => {
+    setMsg(null);
+    const r = await api.placeSet(p.id);
+    if (r.ok) {
+      setGoogleReview((r.shop.googleReview as string) ?? '');
+      setChangingPlace(false);
+      await refresh();
+      setMsg({ ok: true, text: 'Boutique enregistrée : adresse et lien d’avis Google remplis.' });
+    } else setMsg({ ok: false, text: 'Erreur, relancez la recherche.' });
+  };
   const [city, setCity] = useState((shop?.city as string) ?? '');
   const [goal, setGoal] = useState(String((shop?.goal as number) ?? 25));
   const [googleReview, setGoogleReview] = useState((shop?.googleReview as string) ?? '');
@@ -21,7 +51,7 @@ export default function ShopInfoScreen() {
     }
     setSaving(true);
     setMsg(null);
-    const r = await api.setSettings({ name: name.trim(), city: city.trim(), goal: Math.max(1, parseInt(goal, 10) || 25), googleReview: googleReview.trim(), birthdayGift });
+    const r = await api.setSettings({ name: name.trim(), owner: owner.trim(), welcomeBonus, refBonus, proxMsg: proxMsg.trim(), city: city.trim(), goal: Math.max(1, parseInt(goal, 10) || 25), googleReview: googleReview.trim(), birthdayGift });
     setSaving(false);
     if (r.ok) {
       setMsg({ ok: true, text: 'Modifications enregistrées.' });
@@ -36,6 +66,13 @@ export default function ShopInfoScreen() {
       <NavBar />
       <Title size="title">Infos du commerce</Title>
       <Field label="Nom du commerce" value={name} onChangeText={setName} maxLength={60} />
+      <Field label="Votre nom" value={owner} onChangeText={setOwner} placeholder="Prénom Nom" maxLength={60} />
+      <PlaceSearch
+        initialQuery={`${name}${city ? ' ' + city : ''}`}
+        picked={hasPlace ? { address: placeAddr } : null}
+        onPick={pickPlace}
+        onChange={() => setChangingPlace(true)}
+      />
       <Field label="Ville" value={city} onChangeText={setCity} placeholder="Votre ville" maxLength={60} />
       <Field
         label="Objectif de points"
@@ -54,6 +91,20 @@ export default function ShopInfoScreen() {
         keyboardType="url"
         placeholder="https://g.page/r/…"
       />
+      <Field
+        label="Message de proximité (Google Wallet)"
+        hint="Affiché sur la carte Google Wallet de vos clients ; Google peut la montrer quand ils passent près de votre boutique (adresse Google requise)."
+        value={proxMsg}
+        onChangeText={setProxMsg}
+        placeholder="ex : Marhba ! Votre café vous attend ☕"
+        maxLength={120}
+      />
+      <Label style={{ marginTop: spacing(7) }}>Cadeau de bienvenue</Label>
+      <Sub>Points offerts à l’inscription d’un nouveau client.</Sub>
+      <Choice value={welcomeBonus} onChange={setWelcomeBonus} labels={['Aucun', '+1', '+2', '+3']} />
+      <Label style={{ marginTop: spacing(7) }}>Parrainage client</Label>
+      <Sub>Points pour le client ET son ami, à la 1re visite de l’ami.</Sub>
+      <Choice value={refBonus} onChange={setRefBonus} labels={['Désactivé', '+1', '+2', '+3']} />
       <Label style={{ marginTop: spacing(7) }}>Automatique</Label>
       <Row icon="gift-outline" title="Cadeau d’anniversaire" sub="+1 point et un message le jour J" right={<Toggle value={birthdayGift} onValueChange={setBirthdayGift} />} last />
       <Message text={msg?.text} ok={msg?.ok} />

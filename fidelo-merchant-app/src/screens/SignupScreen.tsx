@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
 import { Linking, Text, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
-import { BASE_URL } from '../api/client';
+import { BASE_URL, type Place } from '../api/client';
+import { PlaceSearch } from '../components/PlaceSearch';
 import { Button, Chip, Field, Label, Message, NavBar, Screen, Sub, Title } from '../components/ui';
 import { colors, fonts, spacing } from '../theme/theme';
 
 const TYPES = ['Café', 'Restaurant', 'Boulangerie', 'Salon', 'Commerce'];
 
 const ERROR_LABELS: Record<string, string> = {
+  owner: 'Indiquez votre nom.',
   name: 'Indiquez le nom du commerce.',
   email: 'E-mail invalide.',
   pass: 'Mot de passe : 6 caractères minimum.',
@@ -19,7 +21,9 @@ const ERROR_LABELS: Record<string, string> = {
 
 export default function SignupScreen() {
   const { doSignup, switchToPassword } = useAuth();
+  const [owner, setOwner] = useState('');
   const [name, setName] = useState('');
+  const [place, setPlace] = useState<Place | null>(null);
   const [type, setType] = useState('Café');
   const [email, setEmail] = useState('');
   const [pass, setPass] = useState('');
@@ -29,13 +33,13 @@ export default function SignupScreen() {
   const [err, setErr] = useState<string | null>(null);
 
   const submit = async () => {
-    if (!name.trim() || !email.trim() || !pass || pin.length !== 4) {
+    if (!owner.trim() || !name.trim() || !email.trim() || !pass || pin.length !== 4) {
       setErr('Remplissez tous les champs (code = 4 chiffres).');
       return;
     }
     setLoading(true);
     setErr(null);
-    const r = await doSignup({ name: name.trim(), email: email.trim(), pass, pin, type, promo: promo.trim() || undefined, p: promo.trim() || undefined });
+    const r = await doSignup({ owner: owner.trim(), placeId: place?.id, name: name.trim(), email: email.trim(), pass, pin, type, promo: promo.trim() || undefined, p: promo.trim() || undefined });
     setLoading(false);
     if (!r.ok) setErr(ERROR_LABELS[r.error ?? ''] ?? 'Erreur — vérifiez vos informations.');
   };
@@ -60,7 +64,9 @@ export default function SignupScreen() {
       <Title>Créez votre{'\n'}commerce</Title>
       <Sub>Gratuit pour démarrer. Sans carte bancaire.</Sub>
 
+      <Field label="Votre nom" value={owner} onChangeText={setOwner} placeholder="Prénom Nom" autoComplete="name" maxLength={60} />
       <Field label="Nom du commerce" value={name} onChangeText={setName} placeholder="ex : Café des Arts" />
+      <PlaceSearch initialQuery={name} picked={place} onPick={setPlace} onChange={() => setPlace(null)} />
 
       <Label>Type de commerce</Label>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing(2), paddingHorizontal: spacing(6) }}>

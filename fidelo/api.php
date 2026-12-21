@@ -579,7 +579,9 @@ case 'settings_set': {
   if (isset($_POST['owner'])) $ref['owner'] = mb_substr(trim($_POST['owner']), 0, 60);
   if (isset($_POST['welcomeBonus'])) $ref['welcomeBonus'] = max(0, min(3, (int)$_POST['welcomeBonus']));
   if (isset($_POST['refBonus'])) $ref['refBonus'] = max(0, min(3, (int)$_POST['refBonus']));
+  if (isset($_POST['proxMsg'])) $ref['proxMsg'] = mb_substr(trim(preg_replace('/\s+/u', ' ', (string)$_POST['proxMsg'])), 0, 120);
   db_save($db);
+  gw_class_refresh_later($sid);   // nom / message de proximité → carte Google Wallet
   json_out(['ok'=>true,'shop'=>shop_public($ref)]);
 }
 
@@ -635,11 +637,13 @@ case 'place_set': {
   if (!$p) json_out(['ok'=>false,'error'=>'place'],400);
   foreach (place_fields($p) as $k => $v) $ref[$k] = $v;
   db_save($db);
+  gw_class_refresh_later($sid);   // position → notifications de proximité Wallet
   json_out(['ok'=>true,'shop'=>shop_public($ref)]);
 }
 case 'place_clear': {
   unset($ref['placeId'], $ref['address'], $ref['lat'], $ref['lng']);
   db_save($db);
+  gw_class_refresh_later($sid);
   json_out(['ok'=>true,'shop'=>shop_public($ref)]);
 }
 

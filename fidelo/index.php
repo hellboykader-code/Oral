@@ -858,6 +858,9 @@ $('#btnSet').onclick=()=>{sheet(`<h3 style="font-size:18px">Réglages</h3>
   <input class="field" id="sOwner" value="${esc(SHOP.owner||'')}" placeholder="Prénom Nom" maxlength="60">
   ${PLACES_ON?`<label style="display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:12px 0 6px">📍 Ma boutique sur Google</label>
   <div id="sPlace">${placeHtml()}</div>`:''}
+  <label style="display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:12px 0 6px">📲 Message de proximité <span style="font-weight:400;color:var(--faint)">(carte Google Wallet de vos clients)</span></label>
+  <input class="field" id="sProx" maxlength="120" placeholder="Ex. Marhba ! Votre café vous attend ☕" value="${esc(SHOP.proxMsg||'')}">
+  <div style="font-size:11.5px;color:var(--faint);margin-top:5px">Google peut afficher la carte quand le client passe près de votre boutique (adresse Google requise ci-dessus). Le moment exact est décidé par Google.</div>
   <label style="display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:12px 0 6px">Objectif de points / jour</label>
   <input class="field" id="sGoal" type="number" min="1" value="${SHOP.goal}">
   <label style="display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:12px 0 6px">Lien avis Google <span style="font-weight:400;color:var(--faint)">(pour le proposer à vos clients)</span></label>
@@ -891,7 +894,7 @@ $('#btnSet').onclick=()=>{sheet(`<h3 style="font-size:18px">Réglages</h3>
   <button class="btn btn-g" id="sDedup" style="width:100%;margin-top:8px">🧹 Fusionner les doublons</button>
   <button class="btn btn-g" id="sOut" style="width:100%;margin-top:8px">Se déconnecter</button>
   <div style="text-align:center;margin-top:12px"><button class="link" id="sInstall" style="color:var(--em)">📲 Ajouter à l'écran d'accueil</button></div>`);
-  $('#sOk').onclick=async()=>{const r=await api('settings_set',{name:$('#sName').value,owner:$('#sOwner').value.trim(),welcomeBonus:$('#sWelcome').value,refBonus:$('#sRef').value,goal:$('#sGoal').value,googleReview:$('#sGrev').value.trim(),birthdayGift:$('#sBdayGift').checked?'1':'0'});
+  $('#sOk').onclick=async()=>{const r=await api('settings_set',{name:$('#sName').value,owner:$('#sOwner').value.trim(),proxMsg:$('#sProx').value.trim(),welcomeBonus:$('#sWelcome').value,refBonus:$('#sRef').value,goal:$('#sGoal').value,googleReview:$('#sGrev').value.trim(),birthdayGift:$('#sBdayGift').checked?'1':'0'});
     if(r.ok){SHOP=r.shop;$('#hShop').textContent=SHOP.name;$('#hIc').textContent=initials(SHOP.name);toast('✓ Enregistré');closeSheet();}
     else toast(r.error==='googleReview'?'Lien Google invalide':'Erreur');};
   if(PLACES_ON)placeWire();

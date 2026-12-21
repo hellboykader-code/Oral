@@ -134,6 +134,8 @@ export function signup(fields: {
   city?: string;
   promo?: string;
   p?: string; // code parrain (un code saisi est envoyé aux deux : le serveur valide chacun)
+  owner?: string;
+  placeId?: string; // lieu choisi dans placesSearch() pendant CETTE session
 }) {
   return apiCall<LoginResult>('signup', fields);
 }
@@ -253,10 +255,50 @@ export function setSettings(fields: {
   city?: string;
   googleReview?: string;
   birthdayGift?: boolean;
+  owner?: string;
+  welcomeBonus?: number;
+  refBonus?: number;
+  proxMsg?: string;
 }) {
   const params: Record<string, string | number | undefined> = { ...fields } as never;
   if (fields.birthdayGift !== undefined) params.birthdayGift = fields.birthdayGift ? '1' : '0';
   return apiCall<ShopResult>('settings_set', params);
+}
+
+/* ---------------- Boutique sur Google (lieu.php) ----------------
+   Le serveur interroge Google Places et garde les résultats EN SESSION ;
+   on ne renvoie ensuite que le placeId choisi (place_set / signup). */
+export interface Place {
+  id: string;
+  name: string;
+  address: string;
+}
+export async function placesStatus(): Promise<boolean> {
+  try {
+    const r = await fetch(`${BASE_URL}/lieu.php?a=status`);
+    const j = (await r.json()) as { on?: boolean };
+    return !!j.on;
+  } catch {
+    return false;
+  }
+}
+export async function placesSearch(q: string): Promise<ApiResult & { places?: Place[] }> {
+  try {
+    const res = await fetch(`${BASE_URL}/lieu.php?a=search`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF': csrfToken },
+      body: new URLSearchParams({ q }).toString(),
+    });
+    return (await res.json()) as ApiResult & { places?: Place[] };
+  } catch {
+    return { ok: false, error: 'network' };
+  }
+}
+export function placeSet(placeId: string) {
+  return apiCall<ShopResult>('place_set', { placeId });
+}
+export function placeClear() {
+  return apiCall<ShopResult>('place_clear');
 }
 
 export function setRewards(rewards: Reward[]) {

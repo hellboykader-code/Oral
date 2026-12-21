@@ -113,8 +113,25 @@ function gw_color(array $shop): string {
 }
 
 /* Modèle de carte du commerce (créé une fois, mis à jour si le nom change). */
+/* Proximité : position Google (Réglages → Ma boutique sur Google) et message
+   du commerçant. Google Wallet peut alors afficher la carte (notification
+   « à proximité ») quand le client passe près de la boutique — le rayon et la
+   fréquence sont décidés par Google, pas par nous. */
+function gw_prox_msg(array $shop): string { return mb_substr(trim((string)($shop['proxMsg'] ?? '')), 0, 120); }
+function gw_has_loc(array $shop): bool {
+  return isset($shop['lat'], $shop['lng']) && (abs((float)$shop['lat']) > 0.0001 || abs((float)$shop['lng']) > 0.0001);
+}
+function gw_class_extra(array $shop): array {
+  $x = [];
+  if (gw_has_loc($shop))
+    $x['merchantLocations'] = [['latitude' => (float)$shop['lat'], 'longitude' => (float)$shop['lng']]];
+  $m = gw_prox_msg($shop);
+  $x['messages'] = $m !== '' ? [['id' => 'prox', 'header' => mb_substr($shop['name'], 0, 40), 'body' => $m, 'messageType' => 'TEXT']] : [];
+  return $x;
+}
+
 function gw_class_payload(array $db, array $shop): array {
-  return [
+  return gw_class_extra($shop) + [
     'id' => gw_class_id($db, $shop['id']),
     'issuerName' => mb_substr($shop['name'], 0, 40),
     'programName' => mb_substr($shop['name'], 0, 40),
@@ -140,7 +157,13 @@ function gw_ensure_class(array &$db, array $shop): bool {
     $vu = (string)($r['body']['localizedProgramName']['defaultValue']['value']
                    ?? $r['body']['programName'] ?? '');
     $logoVu = (string)($r['body']['programLogo']['sourceUri']['uri'] ?? '');
-    if ($vu !== mb_substr($shop['name'], 0, 40) || $logoVu !== gw_brand($shop, 'logo'))
+    $locVu = $r['body']['merchantLocations'][0] ?? null;
+    $locOk = gw_has_loc($shop)
+      ? ($locVu && abs((float)($locVu['latitude'] ?? 0) - (float)$shop['lat']) < 1e-6 && abs((float)($locVu['longitude'] ?? 0) - (float)$shop['lng']) < 1e-6)
+      : !$locVu;
+    $msgVu = '';
+    foreach (($r['body']['messages'] ?? []) as $mm) if (($mm['id'] ?? '') === 'prox') $msgVu = (string)($mm['body'] ?? '');
+    if ($vu !== mb_substr($shop['name'], 0, 40) || $logoVu !== gw_brand($shop, 'logo') || !$locOk || $msgVu !== gw_prox_msg($shop))
       gw_api($db, 'PATCH', '/loyaltyClass/' . rawurlencode($id), gw_class_payload($db, $shop));
     return true;
   }
@@ -212,6 +235,20 @@ function gw_sync(array &$db, array $shop, array $client): bool {
   unset($p['id'], $p['classId']);
   $r = gw_api($db, 'PATCH', '/loyaltyObject/' . rawurlencode($id), $p);
   return $r['code'] >= 200 && $r['code'] < 300;
+}
+
+/* Après un changement de nom/lieu/message dans les Réglages : met à jour le
+   modèle de carte chez Google APRÈS la réponse (jamais bloquant). */
+function gw_class_refresh_later(string $shopId): void {
+  register_shutdown_function(function () use ($shopId) {
+    if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
+    elseif (function_exists('litespeed_finish_request')) litespeed_finish_request();
+    try {
+      $db = db_load();
+      if (!gw_on($db)) return;
+      foreach ($db['shops'] as $s) if ($s['id'] === $shopId) { gw_ensure_class($db, $s); return; }
+    } catch (Throwable $e) { /* jamais bloquant */ }
+  });
 }
 
 /* ------------------------------------------------------------------
