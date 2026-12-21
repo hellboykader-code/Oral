@@ -237,6 +237,18 @@ h1,h2,h3{font-family:var(--disp);font-weight:600;letter-spacing:-.02em;margin:0}
 .wl-msg{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .wl-msg textarea{border-radius:14px;border:1.5px solid #2a2a2a;padding:11px 13px;font:inherit;font-size:14px;resize:vertical;background:#000;color:#fff}
 .wl-note{font-size:12px;color:#8b8b8b;text-align:center}
+/* Modèle « En 2 étapes » (choisi par le propriétaire) */
+.wl-step{margin-top:12px;background:#1b1b1b;border:1.5px solid transparent;border-radius:22px;padding:15px 15px 14px;transition:border-color .3s}
+.wl-step.act{border-color:#00d64f}
+.wl-sh{display:flex;gap:12px;align-items:center}
+.wl-num{width:36px;height:36px;flex:none;border-radius:50%;background:#2a2a2a;color:#fff;display:grid;place-items:center;font-weight:800;font-size:16px;transition:background .3s,color .3s}
+.wl-step.act .wl-num,.wl-step.done .wl-num{background:#00d64f;color:#000}
+.wl-st{font-weight:700;font-size:16px;letter-spacing:-.01em}.wl-sd{color:#8b8b8b;font-size:13.5px;margin-top:2px}
+.wl-stars{color:#fbbc04;letter-spacing:3px;font-size:16px;margin-top:3px}
+.wl-step .wl-btn{margin-top:13px}
+.wl-w{background:#000;color:#fff;border:1.5px solid #333}
+.wl-gwi{width:26px;height:18px;border-radius:4px;flex:none;background:linear-gradient(#4285f4 0 25%,#34a853 25% 50%,#fbbc04 50% 75%,#ea4335 75%)}
+.wl-step.done .wl-btn{opacity:.55}
 .qr-full{position:fixed;inset:0;z-index:100;background:rgba(6,14,11,.72);display:none;place-items:center;padding:24px}.qr-full.on{display:grid}
 .qr-full .s{background:#fff;border-radius:24px;padding:26px;text-align:center;max-width:340px;width:100%}.qr-full .w{font-family:var(--disp);font-weight:600;font-size:18px;color:#000000}.qr-full .su{font-size:12.5px;color:#5a675f;margin-top:4px}
 .qr-full img{width:230px;height:230px;image-rendering:pixelated;margin-top:14px}.qr-full .cd{font-family:var(--mono);font-size:12px;color:#8a958e;margin-top:8px}.qr-full .cl{margin-top:16px;width:100%;padding:13px;border-radius:13px;background:#000000;color:#fff;font-weight:600}
@@ -282,11 +294,17 @@ h1,h2,h3{font-family:var(--disp);font-weight:600;letter-spacing:-.02em;margin:0}
 
 <div class="wl" id="welcomeFull" role="dialog" aria-modal="true" aria-labelledby="wTitle"><div class="wl-s">
   <div class="wl-grip"></div>
-  <div class="wl-head"><div class="wl-ic" id="wIc">·</div><div><div class="wl-t" id="wTitle">Bienvenue !</div><div class="wl-su" id="wSub"></div></div></div>
+  <div class="wl-t" id="wTitle">Bienvenue !</div><div class="wl-su" id="wSub"></div>
   <div class="wl-gift" id="wGift" hidden><div class="n" id="wGiftN">+1</div><div><b>Cadeau de bienvenue</b><div class="d" id="wGiftD">déjà sur votre carte</div></div></div>
   <div class="wl-goal" id="wGoal" hidden><div class="r"><span id="wGoalT"></span><b id="wGoalC"></b></div><div class="track"><i id="wGoalF"></i></div></div>
-  <button class="wl-btn wl-p" id="wWallet" hidden></button>
-  <button class="wl-btn wl-o" id="wReview" hidden><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z"/></svg>Laisser un avis Google</button>
+  <div class="wl-step" id="wStep1" hidden>
+    <div class="wl-sh"><div class="wl-num" id="wN1">1</div><div><div class="wl-st">Gardez votre carte</div><div class="wl-sd" id="wS1d">Toujours dans votre poche</div></div></div>
+    <button class="wl-btn wl-w" id="wWallet"></button>
+  </div>
+  <div class="wl-step" id="wStep2" hidden>
+    <div class="wl-sh"><div class="wl-num" id="wN2">2</div><div><div class="wl-st">Dites-nous ce que vous en pensez</div><div class="wl-stars" aria-hidden="true">★★★★★</div></div></div>
+    <button class="wl-btn wl-o" id="wReview">Laisser un avis Google</button>
+  </div>
   <div class="wl-inv" id="wInvite" hidden><div><b>👥 Invitez un ami</b><div class="d" id="wInvD"></div></div><button class="wl-share" id="wShare">Inviter</button></div>
   <button class="wl-link" id="wMsgToggle">✉️ Envoyer un message au commerçant</button>
   <div id="wMsgForm" hidden class="wl-msg">
@@ -294,7 +312,7 @@ h1,h2,h3{font-family:var(--disp);font-weight:600;letter-spacing:-.02em;margin:0}
     <button class="wl-btn wl-p" id="wMsgSend">Envoyer</button>
     <div id="wMsgNote" class="wl-note"></div>
   </div>
-  <button class="wl-btn wl-g" id="wClose">Voir ma carte</button>
+  <button class="wl-btn wl-g" id="wClose">Passer</button>
 </div></div>
 <div class="toast" id="toast"></div>
 <script>
@@ -343,6 +361,7 @@ $('#qrFull').onclick=e=>{if(e.target.id==='qrFull')$('#qrFull').classList.remove
    Nouveau client : cadeau de bienvenue, objectif, Wallet, avis Google, invitation.
    Point NFC : objectif + avis Google + invitation. Avis TOUJOURS sans contrepartie
    (règles Google : jamais de point contre un avis). */
+const WKEY='fidelo_wl_'+CARD;
 function inviteUrl(){return location.origin+BASE+'/rejoindre.php?s='+encodeURIComponent(M.shop.join)+'&par='+encodeURIComponent(M.client.rc);}
 function maybeShowWelcome(){
   const p=new URLSearchParams(location.search), isNew=p.get('bienvenue')==='1', gotPoint=p.get('pt')==='1';
@@ -355,27 +374,28 @@ function maybeShowWelcome(){
   if(!isNew&&!gotPoint)return;
   history.replaceState(null,'',location.pathname+'?c='+encodeURIComponent(CARD));
   const s=M.shop,c=M.client,prenom=(c.name||'').split(' ')[0];
-  $('#wIc').textContent=initials(s.name);
-  $('#wTitle').textContent=isNew?'Bienvenue chez '+(s.name||'nous')+' ! 🎉':'+1 point'+(prenom?', '+prenom:'')+' ! 🎉';
-  $('#wSub').textContent=isNew?'Votre carte de fidélité est prête.':'Merci de votre visite, à très vite.';
+  $('#wTitle').textContent=isNew?'Bienvenue chez '+(s.name||'nous')+' 👋':'+1 point'+(prenom?', '+prenom:'')+' ! 🎉';
   // cadeau de bienvenue
   const g=isNew?(c.welcomeGift||0):0; $('#wGift').hidden=!g;
   if(g){$('#wGiftN').textContent='+'+g;$('#wGiftD').textContent=(g>1?g+' points offerts, déjà':'1 point offert, déjà')+' sur votre carte';}
-  // objectif : prochaine récompense
+  // objectif : prochaine récompense (seulement après un passage, la bienvenue reste légère)
   const rw=(M.rewards||[]).slice().sort((a,b)=>a.pts-b.pts), nx=rw.find(r=>r.pts>c.points);
-  $('#wGoal').hidden=!nx;
-  if(nx){const n=nx.pts-c.points;$('#wGoalT').textContent='Plus que '+n+' passage'+(n>1?'s':'')+' pour « '+nx.t+' »';
+  $('#wGoal').hidden=!(nx&&gotPoint);
+  if(nx&&gotPoint){const n=nx.pts-c.points;$('#wGoalT').textContent='Plus que '+n+' passage'+(n>1?'s':'')+' pour « '+nx.t+' »';
     $('#wGoalC').textContent=c.points+'/'+nx.pts;$('#wGoalF').style.width='0';setTimeout(()=>$('#wGoalF').style.width=Math.min(100,c.points/nx.pts*100)+'%',120);}
-  // Wallet : Google Wallet sur Android (si actif), sinon écran d'accueil
-  const wb=$('#wWallet'), android=/Android/i.test(navigator.userAgent);
-  if(isNew&&!standalone){wb.hidden=false;
-    wb.innerHTML=(M.gw&&android)
-      ?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/></svg>Ajouter à Google Wallet'
-      :'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Ajouter à mon téléphone';
-    wb.onclick=()=>{ if(M.gw&&android) $('#gwBtn').click(); else $('#installBtn').click(); };
-  } else wb.hidden=true;
-  // avis Google (sans contrepartie)
-  $('#wReview').hidden=!s.googleReview;
+  // Étape 1 — Wallet : Google Wallet sur Android (si actif), sinon écran d'accueil.
+  // Masquée si la carte est déjà installée (PWA) ou déjà ajoutée depuis ce téléphone.
+  const android=/Android/i.test(navigator.userAgent), gw=!!(M.gw&&android);
+  let saved=false; try{saved=localStorage.getItem(WKEY)==='1';}catch(e){}
+  const show1=!standalone&&!(saved&&!isNew), show2=!!s.googleReview;
+  $('#wStep1').hidden=!show1; $('#wStep2').hidden=!show2;
+  $('#wWallet').innerHTML=gw?'<span class="wl-gwi"></span>Ajouter à Google Wallet'
+    :'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Ajouter à l\'écran d\'accueil';
+  $('#wS1d').textContent=gw?'Toujours dans votre poche':'Retrouvez-la en un geste';
+  $('#wN1').textContent='1'; $('#wN2').textContent=show1?'2':'1';
+  $('#wStep1').className='wl-step'+(show1?' act':''); $('#wStep2').className='wl-step'+(!show1&&show2?' act':'');
+  const nSteps=(show1?1:0)+(show2?1:0);
+  $('#wSub').textContent=nSteps===2?'2 petites choses et c\'est fini :':nSteps===1?'Une petite chose et c\'est fini :':(isNew?'Votre carte de fidélité est prête.':'Merci de votre visite, à très vite.');
   // parrainage client
   const rb=s.refBonus||0, canInv=rb>0&&s.join&&c.rc; $('#wInvite').hidden=!canInv;
   if(canInv)$('#wInvD').textContent='+'+rb+' point'+(rb>1?'s':'')+' pour vous deux à sa 1re visite';
@@ -388,7 +408,15 @@ $('#wShare').onclick=async()=>{
   try{await navigator.clipboard.writeText(txt+' '+url);toast('🔗 Lien copié — envoyez-le à un ami.');}
   catch(e){location.href='https://wa.me/?text='+encodeURIComponent(txt+' '+url);}
 };
-$('#wReview').onclick=()=>{ if(M.shop.googleReview) window.open(M.shop.googleReview,'_blank','noopener'); };
+function wlDone(n){const st=$('#wStep'+n);st.classList.remove('act');st.classList.add('done');$('#wN'+n).textContent='✓';
+  const o=$('#wStep'+(n===1?2:1)); if(n===1&&!o.hidden&&!o.classList.contains('done'))o.classList.add('act');}
+$('#wWallet').onclick=()=>{
+  const gw=!!(M.gw&&/Android/i.test(navigator.userAgent));
+  try{localStorage.setItem(WKEY,'1');}catch(e){}
+  wlDone(1);
+  if(gw) $('#gwBtn').click(); else $('#installBtn').click();
+};
+$('#wReview').onclick=()=>{ if(M.shop.googleReview){ wlDone(2); window.open(M.shop.googleReview,'_blank','noopener'); } };
 $('#wMsgToggle').onclick=()=>{$('#wMsgForm').hidden=false;$('#wMsgToggle').hidden=true;$('#wMsgText').focus();};
 $('#wMsgSend').onclick=async()=>{
   const t=$('#wMsgText').value.trim(); if(!t)return;
