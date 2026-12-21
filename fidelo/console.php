@@ -836,7 +836,7 @@ $('#stBtn').onclick=()=>{
     <input class="inp" id="stS" type="password" placeholder="sk_live_… ou sk_test_…" value="${ST_READY?'••••••••':''}">
     <label>Secret de webhook <span style="font-weight:400;color:var(--muted)">(donné par Stripe à la création du webhook ci-dessous, "whsec_…")</span></label>
     <input class="inp" id="stW" type="password" placeholder="whsec_…">
-    <div class="sub" style="margin-top:8px">URL à coller dans Stripe → Developers → Webhooks → « Add endpoint », évènements <b>checkout.session.completed</b>, <b>customer.subscription.updated</b>, <b>customer.subscription.deleted</b> :<br><b style="user-select:all">${ST_WEBHOOK}</b></div>
+    <div class="sub" style="margin-top:8px">URL à coller dans Stripe → Developers → Webhooks → « Add endpoint », évènements <b>checkout.session.completed</b>, <b>checkout.session.async_payment_succeeded</b>, <b>customer.subscription.updated</b>, <b>customer.subscription.deleted</b> :<br><b style="user-select:all">${ST_WEBHOOK}</b></div>
     <div class="sub" style="margin-top:8px">Tarifs créés sur Stripe : <b>${ST_NPRICES} / 3</b>${ST_NPRICES<3?' — à faire après avoir enregistré la clé ci-dessus.':''}</div>
     <div id="stMsg" class="sub" style="margin-top:6px"></div>
     <div class="drow"><button class="btn btn-g" id="stX">Fermer</button><button class="btn btn-g" id="stP">Créer les tarifs</button><button class="btn btn-p" id="stO">Enregistrer</button></div>`;
