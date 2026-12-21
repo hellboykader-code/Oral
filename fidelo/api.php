@@ -593,6 +593,7 @@ case 'settings_set': {
   if (isset($_POST['welcomeBonus'])) $ref['welcomeBonus'] = max(0, min(3, (int)$_POST['welcomeBonus']));
   if (isset($_POST['refBonus'])) $ref['refBonus'] = max(0, min(3, (int)$_POST['refBonus']));
   if (isset($_POST['proxMsg'])) $ref['proxMsg'] = mb_substr(trim(preg_replace('/\s+/u', ' ', (string)$_POST['proxMsg'])), 0, 120);
+  if (isset($_POST['nfcDayMax'])) { $n = (int)$_POST['nfcDayMax']; if ($n >= 0 && $n <= 5) $ref['nfcDayMax'] = $n; }
   db_save($db);
   gw_class_refresh_later($sid);   // nom / message de proximité → carte Google Wallet
   json_out(['ok'=>true,'shop'=>shop_public($ref)]);

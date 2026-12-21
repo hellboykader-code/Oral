@@ -4,7 +4,7 @@
    Lecture seule côté client : le client ne peut PAS s'ajouter de
    points (anti-fraude). Petite API interne : abonnement Push.
    ================================================================== */
-require __DIR__ . '/lib.php'; require __DIR__ . '/gwallet.php';
+require __DIR__ . '/lib.php'; require __DIR__ . '/gwallet.php'; require __DIR__ . '/badge.php';
 $base = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
 $card = preg_replace('/[^A-Za-z0-9_-]/', '', $_GET['c'] ?? ($_POST['c'] ?? ''));
 
@@ -25,33 +25,18 @@ if ($nfcShop !== '') {
   $join = $shop0['joinToken'] ?? '';
   $fallback = $join !== '' ? ($base . '/rejoindre.php?s=' . rawurlencode($join)) : ($base . '/accueil.php');
   if ($cookieCard === '') { header('Location: ' . $fallback); exit; }
-  $LOCK = db_lock($nfcShop);
-  $db = db_load();
-  $found0 = client_by_card($db, $cookieCard);
-  if (!$found0 || $found0['shop']['id'] !== $nfcShop) { header('Location: ' . $fallback); exit; }
-  if (!rate_hit($db, 'nfc:' . $nfcShop, 120, 60)) { header('Location: ' . $base . '/carte.php?c=' . rawurlencode($cookieCard)); exit; }
-  foreach ($db['shops'] as $si => $s) {
-    if ($s['id'] !== $nfcShop) continue;
-    foreach ($s['clients'] as $ci => $cc) {
-      if (($cc['card'] ?? '') !== $cookieCard && !in_array($cookieCard, $cc['alias'] ?? [], true)) continue;
-      $c = &$db['shops'][$si]['clients'][$ci];
-      $depuis = now() - (int)($c['last'] ?? 0);
-      $pt = 0;
-      if (!($depuis < 90 && (int)($c['visits'] ?? 0) > 0)) {
-        $c['points']++; $c['visits']++; $c['last'] = now();
-        $db['shops'][$si]['events'][] = ['at' => now(), 'type' => 'point', 'cid' => $c['id']];
-        $parrainCard = client_first_visit_rewards($db['shops'][$si], $ci);
-        if ($parrainCard) gw_sync_later($nfcShop, $parrainCard);
-        if (count($db['shops'][$si]['events']) > 400) $db['shops'][$si]['events'] = array_slice($db['shops'][$si]['events'], -400);
-        $pt = 1;
-      }
-      db_save($db);
-      if ($pt) gw_sync_later($nfcShop, $cookieCard);
-      header('Location: ' . $base . '/carte.php?c=' . rawurlencode($cookieCard) . ($pt ? '&pt=1' : ''));
-      exit;
-    }
-  }
-  header('Location: ' . $fallback); exit;
+  /* anti-rafale global sur la puce statique (verrou court, relâché avant le crédit) */
+  $RL = db_lock();
+  $dbr = db_load();
+  $okRate = rate_hit($dbr, 'nfc:' . $nfcShop, 120, 60);
+  db_save($dbr); flock($RL, LOCK_UN);
+  if (!$okRate) { header('Location: ' . $base . '/carte.php?c=' . rawurlencode($cookieCard)); exit; }
+  /* même règle que les badges sécurisés (badge.php) : 90 s entre deux
+     points + N points max par jour et par client via NFC */
+  $r = nfc_credit($nfcShop, $cookieCard, 'nfc');
+  if ($r === 'nocard') { header('Location: ' . $fallback); exit; }
+  header('Location: ' . $base . '/carte.php?c=' . rawurlencode($cookieCard) . ['ok' => '&pt=1', 'recent' => '', 'max' => '&nfcmax=1'][$r]);
+  exit;
 }
 
 /* ---- micro-API (POST a=...) ---- */
@@ -81,7 +66,7 @@ if ($a !== '') {
       'shop' => ['id' => $s['id'], 'name' => $s['name'], 'type' => $s['type'] ?? 'Commerce',
                  'brandAt' => (int)($s['brandAt'] ?? 1), 'googleReview' => $s['googleReview'] ?? '',
                  'welcomeBonus' => shop_welcome_bonus($s), 'refBonus' => shop_ref_bonus($s),
-                 'hasMenu' => shop_has_menu($s),
+                 'hasMenu' => shop_has_menu($s), 'nfcDayMax' => shop_nfc_day_max($s),
                  'join' => $rc !== '' ? ($s['joinToken'] ?? '') : '',
                  'c1' => brand_colors($s)[0], 'c2' => brand_colors($s)[1]],
       'rewards' => array_values($s['rewards'] ?? []),
@@ -361,6 +346,12 @@ $('#qrFull').onclick=e=>{if(e.target.id==='qrFull')$('#qrFull').classList.remove
 function inviteUrl(){return location.origin+BASE+'/rejoindre.php?s='+encodeURIComponent(M.shop.join)+'&par='+encodeURIComponent(M.client.rc);}
 function maybeShowWelcome(){
   const p=new URLSearchParams(location.search), isNew=p.get('bienvenue')==='1', gotPoint=p.get('pt')==='1';
+  if(p.get('nfcmax')==='1'){
+    history.replaceState(null,'',location.pathname+'?c='+encodeURIComponent(CARD));
+    const n=M.shop.nfcDayMax||1;
+    toast(n>1?'Maximum '+n+' points par jour via le badge — à demain !':'Votre point du jour est déjà validé — à demain !');
+    return;
+  }
   if(!isNew&&!gotPoint)return;
   history.replaceState(null,'',location.pathname+'?c='+encodeURIComponent(CARD));
   const s=M.shop,c=M.client,prenom=(c.name||'').split(' ')[0];

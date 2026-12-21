@@ -911,6 +911,8 @@ $('#btnSet').onclick=()=>{sheet(`<h3 style="font-size:18px">Réglages</h3>
   <select class="field" id="sWelcome">${[0,1,2,3].map(n=>`<option value="${n}" ${(SHOP.welcomeBonus||0)===n?'selected':''}>${n?n+' point'+(n>1?'s':'')+' offert'+(n>1?'s':''):'Aucun'}</option>`).join('')}</select>
   <label style="display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:12px 0 6px">🤝 Parrainage client <span style="font-weight:400;color:var(--faint)">(points pour le client ET son ami, à la 1ʳᵉ visite de l'ami)</span></label>
   <select class="field" id="sRef">${[0,1,2,3].map(n=>`<option value="${n}" ${(SHOP.refBonus??1)===n?'selected':''}>${n?'+'+n+' point'+(n>1?'s':'')+' chacun':'Désactivé'}</option>`).join('')}</select>
+  <label style="display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:12px 0 6px">🏷️ Badge NFC <span style="font-weight:400;color:var(--faint)">(points maximum par client et par jour via le badge)</span></label>
+  <select class="field" id="sNfcMax">${[1,2,3,5,0].map(n=>`<option value="${n}" ${(SHOP.nfcDayMax??1)===n?'selected':''}>${n?n+' point'+(n>1?'s':'')+' par jour':'Sans limite (90 s entre deux points)'}</option>`).join('')}</select>
   <label style="display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:14px 0 6px">Logo du commerce</label>
   <div style="display:flex;align-items:center;gap:12px">
     <img id="sLogoImg" src="${BASE}/brand.php?s=${SHOP.id}&t=logo&v=${Date.now()}" alt=""
@@ -933,7 +935,7 @@ $('#btnSet').onclick=()=>{sheet(`<h3 style="font-size:18px">Réglages</h3>
   <button class="btn btn-g" id="sDedup" style="width:100%;margin-top:8px">🧹 Fusionner les doublons</button>
   <button class="btn btn-g" id="sOut" style="width:100%;margin-top:8px">Se déconnecter</button>
   <div style="text-align:center;margin-top:12px"><button class="link" id="sInstall" style="color:var(--em)">📲 Ajouter à l'écran d'accueil</button></div>`);
-  $('#sOk').onclick=async()=>{const r=await api('settings_set',{name:$('#sName').value,owner:$('#sOwner').value.trim(),proxMsg:$('#sProx').value.trim(),welcomeBonus:$('#sWelcome').value,refBonus:$('#sRef').value,goal:$('#sGoal').value,googleReview:$('#sGrev').value.trim(),birthdayGift:$('#sBdayGift').checked?'1':'0'});
+  $('#sOk').onclick=async()=>{const r=await api('settings_set',{name:$('#sName').value,owner:$('#sOwner').value.trim(),proxMsg:$('#sProx').value.trim(),welcomeBonus:$('#sWelcome').value,refBonus:$('#sRef').value,nfcDayMax:$('#sNfcMax').value,goal:$('#sGoal').value,googleReview:$('#sGrev').value.trim(),birthdayGift:$('#sBdayGift').checked?'1':'0'});
     if(r.ok){SHOP=r.shop;$('#hShop').textContent=SHOP.name;$('#hIc').textContent=initials(SHOP.name);toast('✓ Enregistré');closeSheet();}
     else toast(r.error==='googleReview'?'Lien Google invalide':'Erreur');};
   if(PLACES_ON)placeWire();

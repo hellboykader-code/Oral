@@ -1,0 +1,195 @@
+<?php
+/* ==================================================================
+   Fidelo — badges NFC sécurisés (NTAG 424 DNA, mode SUN / SDM).
+
+   Deux sortes de badges, enregistrés par le propriétaire de la
+   plateforme dans console.php (registre data/badges.json) :
+   - « inscription » : posé sur le comptoir, simple lien vers la page
+     rejoindre du commerce (copier ce lien ne donne rien de plus) ;
+   - « point » : gardé par le commerçant. À chaque lecture la puce
+     produit une URL NEUVE, signée :
+       badge.php?b=<id>&p=<PICC chiffré, 32 hex>&m=<SDM MAC, 16 hex>
+     Le serveur déchiffre p (UID + compteur de lecture), recalcule la
+     signature AES-CMAC (NXP AN12196) avec la clé du badge, et refuse
+     tout compteur déjà vu : une URL copiée puis rejouée ne vaut rien.
+     Garde-fou supplémentaire : N points max par client et par jour
+     via NFC (réglable par le commerçant, 1 par défaut).
+   Le client est reconnu par son cookie fidelo_card (comme le badge NFC
+   statique historique carte.php?nfc=<shopId>, toujours accepté).
+   ================================================================== */
+if (!function_exists('db_load')) require __DIR__ . '/lib.php';
+if (!function_exists('gw_sync_later')) require_once __DIR__ . '/gwallet.php';
+
+const BADGES_FILE = DATA_DIR . '/badges.json';
+
+/* ---------------- AES-128 / CMAC (RFC 4493) ---------------- */
+function nfc_aes_ecb(string $key, string $block): string {
+  return (string)openssl_encrypt($block, 'aes-128-ecb', $key, OPENSSL_RAW_DATA | OPENSSL_ZERO_PADDING);
+}
+function nfc_shl1(string $b): string {
+  $out = ''; $carry = 0;
+  for ($i = 15; $i >= 0; $i--) { $v = ord($b[$i]); $out = chr((($v << 1) | $carry) & 0xff) . $out; $carry = $v >> 7; }
+  return $out;
+}
+function nfc_cmac(string $key, string $msg): string {
+  $L = nfc_aes_ecb($key, str_repeat("\0", 16));
+  $K1 = nfc_shl1($L);  if (ord($L[0]) & 0x80)  $K1[15] = chr(ord($K1[15]) ^ 0x87);
+  $K2 = nfc_shl1($K1); if (ord($K1[0]) & 0x80) $K2[15] = chr(ord($K2[15]) ^ 0x87);
+  $n = (int)ceil(strlen($msg) / 16);
+  if ($n === 0) { $n = 1; $complet = false; } else $complet = strlen($msg) % 16 === 0;
+  $last = substr($msg, ($n - 1) * 16);
+  $last = $complet ? ($last ^ $K1) : (str_pad($last . "\x80", 16, "\0") ^ $K2);
+  $X = str_repeat("\0", 16);
+  for ($i = 0; $i < $n - 1; $i++) $X = nfc_aes_ecb($key, $X ^ substr($msg, $i * 16, 16));
+  return nfc_aes_ecb($key, $X ^ $last);
+}
+
+/* Déchiffre les données PICC (AN12196 §4.4) → ['uid'=>hex, 'ctr'=>int] ou null. */
+function nfc_picc(string $key, string $piccHex): ?array {
+  if (!preg_match('/^[0-9A-Fa-f]{32}$/', $piccHex)) return null;
+  $p = openssl_decrypt(hex2bin($piccHex), 'aes-128-cbc', $key, OPENSSL_RAW_DATA | OPENSSL_ZERO_PADDING, str_repeat("\0", 16));
+  if ($p === false || strlen($p) !== 16) return null;
+  $tag = ord($p[0]);
+  /* bit7 = UID présent, bit6 = compteur présent, bits 0-3 = longueur UID (7) */
+  if (($tag & 0xC0) !== 0xC0 || ($tag & 0x0F) !== 7) return null;
+  $uid = substr($p, 1, 7); $ctr = substr($p, 8, 3);
+  return ['uid' => strtoupper(bin2hex($uid)), 'uidb' => $uid, 'ctrb' => $ctr,
+          'ctr' => ord($ctr[0]) | (ord($ctr[1]) << 8) | (ord($ctr[2]) << 16)];
+}
+
+/* Signature SUN attendue (8 octets hex) pour une entrée MAC donnée. */
+function nfc_sdm_mac(string $key, array $picc, string $input = ''): string {
+  $sv2 = "\x3C\xC3\x00\x01\x00\x80" . $picc['uidb'] . $picc['ctrb'];
+  $ks = nfc_cmac($key, $sv2);
+  $full = nfc_cmac($ks, $input);
+  $t = ''; for ($i = 1; $i < 16; $i += 2) $t .= $full[$i];
+  return strtoupper(bin2hex($t));
+}
+
+/* Vérifie une lecture. La signature peut porter sur une entrée vide (MAC
+   input offset = MAC offset) ou sur le texte « <picc>&m= » (MAC input
+   offset placé au début des données PICC) : les deux réglages courants. */
+function nfc_verify(string $keyHex, string $piccHex, string $macHex): ?array {
+  if (!preg_match('/^[0-9a-fA-F]{32}$/', $keyHex) || !preg_match('/^[0-9A-Fa-f]{16}$/', $macHex)) return null;
+  $key = hex2bin($keyHex);
+  $picc = nfc_picc($key, $piccHex);
+  if (!$picc) return null;
+  $mac = strtoupper($macHex);
+  foreach (['', $piccHex . '&m='] as $in)
+    if (hash_equals(nfc_sdm_mac($key, $picc, $in), $mac)) return ['uid' => $picc['uid'], 'ctr' => $picc['ctr']];
+  return null;
+}
+
+/* ---------------- registre des badges ---------------- */
+function badges_load(): array { $d = jread(BADGES_FILE); return is_array($d) ? $d : []; }
+function badges_save(array $b): bool { return jwrite(BADGES_FILE, $b); }
+function badge_id_ok(string $id): bool { return (bool)preg_match('/^[A-Za-z0-9]{6,16}$/', $id); }
+function badges_of(string $shopId): array {
+  $out = [];
+  foreach (badges_load() as $id => $b) if (($b['shop'] ?? '') === $shopId) $out[$id] = $b;
+  return $out;
+}
+function badge_url(string $base, string $id, array $b): string {
+  return $b['kind'] === 'point'
+    ? $base . '/badge.php?b=' . $id . '&p=00000000000000000000000000000000&m=0000000000000000'
+    : $base . '/badge.php?b=' . $id;
+}
+
+/* ---------------- limite de points NFC par jour ---------------- */
+function nfc_today(): string { return (new DateTime('now', new DateTimeZone('Europe/Paris')))->format('Y-m-d'); }
+function shop_nfc_day_max(array $shop): int {
+  $n = (int)($shop['nfcDayMax'] ?? 1);
+  return $n >= 0 && $n <= 5 ? $n : 1;   // 0 = pas de limite journalière
+}
+function nfc_day_ok(array $shop, array $c): bool {
+  $max = shop_nfc_day_max($shop);
+  if ($max === 0) return true;
+  return ($c['nfcD'] ?? '') !== nfc_today() || (int)($c['nfcN'] ?? 0) < $max;
+}
+function nfc_day_bump(array &$c): void {
+  $d = nfc_today();
+  if (($c['nfcD'] ?? '') !== $d) { $c['nfcD'] = $d; $c['nfcN'] = 0; }
+  $c['nfcN'] = (int)($c['nfcN'] ?? 0) + 1;
+}
+
+/* Crédite +1 point au client porteur du cookie, dans le commerce $shopId.
+   Retourne 'ok' | 'recent' | 'max' | 'nocard'. */
+function nfc_credit(string $shopId, string $cookieCard, string $via): string {
+  if ($cookieCard === '') return 'nocard';
+  $LOCK = db_lock($shopId);
+  $db = db_load($shopId);
+  $found = client_by_card($db, $cookieCard);
+  if (!$found || $found['shop']['id'] !== $shopId) return 'nocard';
+  foreach ($db['shops'] as $si => $s) {
+    if ($s['id'] !== $shopId) continue;
+    foreach ($s['clients'] as $ci => $cc) {
+      if (($cc['card'] ?? '') !== $cookieCard && !in_array($cookieCard, $cc['alias'] ?? [], true)) continue;
+      $c = &$db['shops'][$si]['clients'][$ci];
+      if (now() - (int)($c['last'] ?? 0) < 90 && (int)($c['visits'] ?? 0) > 0) return 'recent';
+      if (!nfc_day_ok($s, $c)) return 'max';
+      $c['points']++; $c['visits']++; $c['last'] = now();
+      nfc_day_bump($c);
+      $db['shops'][$si]['events'][] = ['at' => now(), 'type' => 'point', 'cid' => $c['id'], 'via' => $via];
+      $parrainCard = client_first_visit_rewards($db['shops'][$si], $ci);
+      if (count($db['shops'][$si]['events']) > 400) $db['shops'][$si]['events'] = array_slice($db['shops'][$si]['events'], -400);
+      db_save($db);
+      if ($parrainCard) gw_sync_later($shopId, $parrainCard);
+      gw_sync_later($shopId, $cookieCard);
+      return 'ok';
+    }
+  }
+  return 'nocard';
+}
+
+/* ---------------- point d'entrée public ---------------- */
+if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
+  header('Cache-Control: no-store, private');
+  $base = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
+  $id = (string)($_GET['b'] ?? '');
+  $bad = function (string $why) use ($base) {
+    http_response_code(403);
+    header('Content-Type: text/html; charset=utf-8');
+    echo '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Badge Fidelo</title>'
+       . '<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#000;color:#fff;font:16px system-ui;text-align:center;padding:24px">'
+       . '<div><div style="font-size:42px">⚠️</div><h1 style="font-size:20px">' . e($why) . '</h1>'
+       . '<p style="color:#8b8b8b">Approchez à nouveau votre téléphone du badge du commerçant.</p></div>';
+    exit;
+  };
+  if (!badge_id_ok($id)) $bad('Badge inconnu');
+  $cookieCard = preg_replace('/[^A-Za-z0-9_-]/', '', $_COOKIE['fidelo_card'] ?? '');
+
+  /* 1) vérification + consommation du compteur, sous verrou du registre */
+  $BL = db_lock('badges');
+  $all = badges_load();
+  $b = $all[$id] ?? null;
+  if (!$b || empty($b['on'])) $bad('Badge inconnu ou désactivé');
+  $shopId = (string)$b['shop'];
+  $db0 = db_load();
+  $shop0 = null; foreach ($db0['shops'] as $s) if ($s['id'] === $shopId) { $shop0 = $s; break; }
+  if (!$shop0) $bad('Commerce introuvable');
+  $join = $base . '/rejoindre.php?s=' . rawurlencode((string)($shop0['joinToken'] ?? ''));
+
+  if ($b['kind'] !== 'point') {           // badge « inscription »
+    $all[$id]['n'] = (int)($b['n'] ?? 0) + 1; $all[$id]['last'] = now(); badges_save($all);
+    flock($BL, LOCK_UN);
+    $found = $cookieCard !== '' ? client_by_card($db0, $cookieCard) : null;
+    header('Location: ' . ($found && $found['shop']['id'] === $shopId ? $base . '/carte.php?c=' . rawurlencode($cookieCard) : $join));
+    exit;
+  }
+
+  $v = nfc_verify((string)$b['key'], (string)($_GET['p'] ?? ''), (string)($_GET['m'] ?? ''));
+  if (!$v) $bad('Lecture du badge non valide');
+  if (!empty($b['uid']) && $b['uid'] !== $v['uid']) $bad('Badge non reconnu');
+  if ($v['ctr'] <= (int)($b['ctr'] ?? -1)) $bad('Ce lien a déjà été utilisé');
+  $all[$id]['uid'] = $v['uid']; $all[$id]['ctr'] = $v['ctr'];
+  $all[$id]['n'] = (int)($b['n'] ?? 0) + 1; $all[$id]['last'] = now();
+  badges_save($all);
+  flock($BL, LOCK_UN);
+
+  /* 2) crédit du point au client du cookie */
+  $r = nfc_credit($shopId, $cookieCard, 'badge');
+  if ($r === 'nocard') { header('Location: ' . $join); exit; }
+  $q = ['ok' => '&pt=1', 'recent' => '', 'max' => '&nfcmax=1'][$r];
+  header('Location: ' . $base . '/carte.php?c=' . rawurlencode($cookieCard) . $q);
+  exit;
+}

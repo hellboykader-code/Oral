@@ -516,6 +516,7 @@ function shop_public(array $s): array {
     'essai'   => essai_actif($s),
     'billing' => in_array($s['billing'] ?? '', ['stripe','gplay'], true) ? $s['billing'] : '',
     'portal'  => !empty($s['stripeCustomer']),
+    'nfcDayMax' => (int)($s['nfcDayMax'] ?? 1),
     'trialEnds' => (int)($s['trialEnds'] ?? 0),
     'freeMax' => PLAN_FREE_MAX,
     'parrainCode' => parrain_code($s),

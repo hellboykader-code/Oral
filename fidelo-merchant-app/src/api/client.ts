@@ -258,6 +258,7 @@ export function setSettings(fields: {
   owner?: string;
   welcomeBonus?: number;
   refBonus?: number;
+  nfcDayMax?: number;
   proxMsg?: string;
 }) {
   const params: Record<string, string | number | undefined> = { ...fields } as never;

@@ -6,12 +6,13 @@ import { PlaceSearch } from '../../components/PlaceSearch';
 import { Button, Chip, Field, Label, Message, NavBar, Row, Screen, Sub, Title, Toggle } from '../../components/ui';
 import { spacing } from '../../theme/theme';
 
-function Choice({ value, onChange, labels }: { value: number; onChange: (n: number) => void; labels: string[] }) {
+function Choice({ value, onChange, labels, values }: { value: number; onChange: (n: number) => void; labels: string[]; values?: number[] }) {
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing(2), paddingHorizontal: spacing(6), marginTop: spacing(2) }}>
-      {labels.map((l, i) => (
-        <Chip key={l} label={l} selected={value === i} onPress={() => onChange(i)} />
-      ))}
+      {labels.map((l, i) => {
+        const v = values ? values[i] : i;
+        return <Chip key={l} label={l} selected={value === v} onPress={() => onChange(v)} />;
+      })}
     </View>
   );
 }
@@ -23,6 +24,7 @@ export default function ShopInfoScreen() {
   const [welcomeBonus, setWelcomeBonus] = useState((shop?.welcomeBonus as number) ?? 0);
   const [refBonus, setRefBonus] = useState((shop?.refBonus as number) ?? 1);
   const [proxMsg, setProxMsg] = useState((shop?.proxMsg as string) ?? '');
+  const [nfcDayMax, setNfcDayMax] = useState((shop?.nfcDayMax as number) ?? 1);
   const [changingPlace, setChangingPlace] = useState(false);
   const placeAddr = (shop?.address as string) || '';
   const hasPlace = !!shop?.placeId && !changingPlace;
@@ -51,7 +53,7 @@ export default function ShopInfoScreen() {
     }
     setSaving(true);
     setMsg(null);
-    const r = await api.setSettings({ name: name.trim(), owner: owner.trim(), welcomeBonus, refBonus, proxMsg: proxMsg.trim(), city: city.trim(), goal: Math.max(1, parseInt(goal, 10) || 25), googleReview: googleReview.trim(), birthdayGift });
+    const r = await api.setSettings({ name: name.trim(), owner: owner.trim(), welcomeBonus, refBonus, nfcDayMax, proxMsg: proxMsg.trim(), city: city.trim(), goal: Math.max(1, parseInt(goal, 10) || 25), googleReview: googleReview.trim(), birthdayGift });
     setSaving(false);
     if (r.ok) {
       setMsg({ ok: true, text: 'Modifications enregistrées.' });
@@ -105,6 +107,9 @@ export default function ShopInfoScreen() {
       <Label style={{ marginTop: spacing(7) }}>Parrainage client</Label>
       <Sub>Points pour le client ET son ami, à la 1re visite de l’ami.</Sub>
       <Choice value={refBonus} onChange={setRefBonus} labels={['Désactivé', '+1', '+2', '+3']} />
+      <Label style={{ marginTop: spacing(7) }}>Badge NFC</Label>
+      <Sub>Points maximum par client et par jour via le badge.</Sub>
+      <Choice value={nfcDayMax} onChange={setNfcDayMax} labels={['1 / jour', '2 / jour', '3 / jour', '5 / jour', 'Sans limite']} values={[1, 2, 3, 5, 0]} />
       <Label style={{ marginTop: spacing(7) }}>Automatique</Label>
       <Row icon="gift-outline" title="Cadeau d’anniversaire" sub="+1 point et un message le jour J" right={<Toggle value={birthdayGift} onValueChange={setBirthdayGift} />} last />
       <Message text={msg?.text} ok={msg?.ok} />
