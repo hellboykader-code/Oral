@@ -271,6 +271,51 @@ export function setLogo(dataUri: string | 'none') {
   return apiCall<ApiResult & { logo: boolean }>('logo_set', { img: dataUri });
 }
 
+/* ---------------- Menu (facultatif) ----------------
+   Photos du menu papier (6 max, ré-encodées côté serveur) et/ou carte écrite.
+   Visible chez les clients seulement si `on` ET non vide. */
+export interface MenuItem {
+  n: string;
+  p: string;
+  d: string;
+}
+export interface MenuCat {
+  t: string;
+  items: MenuItem[];
+}
+export interface Menu {
+  on: boolean;
+  photos: string[];
+  cats: MenuCat[];
+  at: number;
+}
+type MenuResult = ApiResult & { menu: Menu; shop?: Shop };
+
+export function getMenu() {
+  return apiCall<MenuResult>('menu_get');
+}
+export function setMenu(fields: { on?: boolean; cats?: MenuCat[] }) {
+  return apiCall<MenuResult>('menu_set', {
+    on: fields.on === undefined ? undefined : fields.on ? '1' : '0',
+    cats: fields.cats === undefined ? undefined : JSON.stringify(fields.cats),
+  });
+}
+export function addMenuPhoto(dataUri: string) {
+  return apiCall<MenuResult>('menu_photo_add', { img: dataUri });
+}
+export function deleteMenuPhoto(pid: string) {
+  return apiCall<MenuResult>('menu_photo_del', { pid });
+}
+export function moveMenuPhoto(pid: string, dir: -1 | 1) {
+  return apiCall<MenuResult>('menu_photo_move', { pid, dir });
+}
+export function menuPhotoUrl(shopId: string, pid: string) {
+  return `${BASE_URL}/menu.php?s=${encodeURIComponent(shopId)}&f=${encodeURIComponent(pid)}`;
+}
+export function menuPageUrl(shopId: string) {
+  return `${BASE_URL}/menu.php?s=${encodeURIComponent(shopId)}`;
+}
+
 export function changePassword(oldPass: string, newPass: string, revokeOthers = false) {
   return apiCall<ApiResult & { revoked: number }>('pass_set', {
     old: oldPass,

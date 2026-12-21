@@ -491,6 +491,13 @@ function device_known(array $db): bool {
 }
 
 /* Vue publique d'un commerce (jamais les hash/tokens). */
+/* Menu facultatif (menu.php) : visible chez les clients seulement si le
+   commerçant l'a activé ET rempli (photos ou carte écrite). */
+function shop_has_menu(array $s): bool {
+  $m = $s['menu'] ?? [];
+  return !empty($m['on']) && (!empty($m['photos']) || !empty($m['cats']));
+}
+
 function shop_public(array $s): array {
   return [
     'id'      => $s['id'],
@@ -516,6 +523,7 @@ function shop_public(array $s): array {
     'owner'        => $s['owner'] ?? '',
     'address'      => $s['address'] ?? '',
     'placeId'      => $s['placeId'] ?? '',
+    'hasMenu'      => shop_has_menu($s),
     'welcomeBonus' => shop_welcome_bonus($s),
     'refBonus'     => shop_ref_bonus($s),
   ];

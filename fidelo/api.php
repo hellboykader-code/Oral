@@ -4,7 +4,7 @@
    Toute action portant sur des clients est cloisonnée au commerce
    en SESSION : jamais un id de commerce venu de la requête.
    ================================================================== */
-require __DIR__ . '/lib.php'; require __DIR__ . '/gwallet.php'; require __DIR__ . '/stripe.php'; require __DIR__ . '/compte.php'; require __DIR__ . '/lieu.php';
+require __DIR__ . '/lib.php'; require __DIR__ . '/gwallet.php'; require __DIR__ . '/stripe.php'; require __DIR__ . '/compte.php'; require __DIR__ . '/lieu.php'; require __DIR__ . '/menu.php';
 fidelo_session();
 /* Verrou et chargement limités AU commerce connecté : deux commerces
    différents ne s'attendent plus, et on ne lit pas les clients des autres. */
@@ -581,6 +581,50 @@ case 'settings_set': {
   if (isset($_POST['refBonus'])) $ref['refBonus'] = max(0, min(3, (int)$_POST['refBonus']));
   db_save($db);
   json_out(['ok'=>true,'shop'=>shop_public($ref)]);
+}
+
+/* Menu (facultatif) : photos du menu papier et/ou carte écrite. */
+case 'menu_get': {
+  json_out(['ok'=>true,'menu'=>menu_view($ref)]);
+}
+case 'menu_set': {
+  $m = $ref['menu'] ?? [];
+  if (isset($_POST['on'])) $m['on'] = $_POST['on'] === '1';
+  if (isset($_POST['cats'])) $m['cats'] = menu_clean_cats((string)$_POST['cats']);
+  $m['photos'] = array_values($m['photos'] ?? []);
+  $m['at'] = now(); $ref['menu'] = $m;
+  db_save($db);
+  json_out(['ok'=>true,'menu'=>menu_view($ref),'shop'=>shop_public($ref)]);
+}
+case 'menu_photo_add': {
+  $m = $ref['menu'] ?? [];
+  if (count($m['photos'] ?? []) >= MENU_MAX_PHOTOS) json_out(['ok'=>false,'error'=>'max'],400);
+  $pid = menu_photo_store($sid, (string)($_POST['img'] ?? ''), $err);
+  if (!$pid) json_out(['ok'=>false,'error'=>$err ?: 'image'],400);
+  $m['photos'] = array_values(array_merge($m['photos'] ?? [], [$pid]));
+  if (!isset($m['on'])) $m['on'] = true;          // 1re photo : le menu s'affiche
+  $m['at'] = now(); $ref['menu'] = $m;
+  db_save($db);
+  json_out(['ok'=>true,'menu'=>menu_view($ref),'shop'=>shop_public($ref)]);
+}
+case 'menu_photo_del': {
+  $pid = menu_clean_id((string)($_POST['pid'] ?? ''));
+  $m = $ref['menu'] ?? [];
+  if ($pid === '' || !in_array($pid, $m['photos'] ?? [], true)) json_out(['ok'=>false,'error'=>'notfound'],404);
+  @unlink(menu_photo_path($sid, $pid));
+  $m['photos'] = array_values(array_filter($m['photos'], fn($x) => $x !== $pid));
+  $m['at'] = now(); $ref['menu'] = $m;
+  db_save($db);
+  json_out(['ok'=>true,'menu'=>menu_view($ref),'shop'=>shop_public($ref)]);
+}
+case 'menu_photo_move': {
+  $pid = menu_clean_id((string)($_POST['pid'] ?? '')); $dir = (int)($_POST['dir'] ?? 0);
+  $m = $ref['menu'] ?? []; $ph = array_values($m['photos'] ?? []);
+  $i = array_search($pid, $ph, true); $j = $i === false ? -1 : $i + ($dir < 0 ? -1 : 1);
+  if ($i !== false && $j >= 0 && $j < count($ph)) { [$ph[$i], $ph[$j]] = [$ph[$j], $ph[$i]]; }
+  $m['photos'] = $ph; $m['at'] = now(); $ref['menu'] = $m;
+  db_save($db);
+  json_out(['ok'=>true,'menu'=>menu_view($ref)]);
 }
 
 /* Boutique sur Google : lieu choisi parmi une recherche lieu.php?a=search

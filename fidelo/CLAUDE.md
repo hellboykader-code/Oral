@@ -655,3 +655,32 @@ des concurrents) :
   Réglages, A rejoint → panneau, B rejoint via le lien de A → bonus + chip
   « Invité par », 1er point de B → A +1 et B +1, 2ᵉ point sans re-bonus,
   console : clé bonne/mauvaise, clé jamais renvoyée au HTML).
+
+## 📖 Menu du restaurant — FACULTATIF (21 déc. 2026)
+
+Demande du propriétaire : « nzidou el menu ta3 l'restaurant ida 7ab ydirou »,
+choix : **les deux** (photos OU carte écrite, au choix du commerçant), sur le
+**site**, l'**app** et la **carte client** — l'ajout du menu reste optionnel.
+- `menu.php` (fichier séparé) : fonctions `menu_view`, `menu_clean_cats`
+  (≤ 20 catégories × 60 plats, champs tronqués), `menu_photo_store` (data:URI
+  → JPEG ≤ 1600 px via GD, EXIF supprimé, ≤ 6 Mo, 6 photos max) + points
+  d'entrée publics GET : `menu.php?s=<shopId>` (page lecture seule, `r=`
+  retour vers la carte, validé par regex) et `&f=<photoId>` (photo).
+  Photos stockées `data/brand/<shopId>-menu-<id>.jpg` → effacées par
+  `shop_delete_account` (glob `<id>-*`). Menu masqué ⇒ page/photos en 404
+  pour le public, photos visibles seulement par le commerçant connecté.
+- `$shop['menu'] = {on, photos[], cats[{t, items[{n,p,d}]}], at}` ;
+  `shop_has_menu()` (lib.php) = `on` ET non vide → `hasMenu` dans
+  `shop_public` et dans `carte.php?a=get`.
+- api.php : `menu_get`, `menu_set` (on, cats JSON), `menu_photo_add`,
+  `menu_photo_del`, `menu_photo_move` (la 1ʳᵉ photo active le menu).
+- Web : Réglages → « 📖 Mon menu (facultatif) » (photos réduites dans le
+  navigateur avant envoi, éditeur catégories/plats/prix/description).
+  Carte client : bouton « Voir le menu » ; rejoindre.php : lien « Voir le menu ».
+  Prix « 9.50 » affiché « 9,50 € » ; texte libre (« Prix du jour ») gardé tel quel.
+- App : `MenuScreen` (Plus → Mon menu), `expo-image-manipulator` réduit la
+  photo à 1600 px avant l'envoi (aucune permission ajoutée).
+- Testé : isolation Playwright (2 photos, réordonner, 2 catégories, XSS
+  échappé, bouton carte + lien rejoindre, menu masqué → 404 public / 200
+  commerçant, traversée `../` → 404) ; app : tsc, eslint, expo-doctor 20/20,
+  export Metro Android (1118 modules). Jamais lancé sur un vrai téléphone ici.

@@ -768,6 +768,88 @@ function placeWire(){
   };
 }
 
+/* MENU (facultatif) : photos du menu papier et/ou carte écrite.
+   Rien n'apparaît chez les clients tant que « Afficher » est décoché ou vide. */
+let MENU=null;
+const MNI='width:100%;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-size:14px';
+async function openMenu(){
+  const r=await api('menu_get'); if(!r.ok){toast('Erreur');return;}
+  MENU=r.menu; if(!MENU.cats.length)MENU.cats=[];
+  sheet(`<h3 style="font-size:18px">📖 Mon menu</h3>
+    <div style="font-size:12.5px;color:var(--muted);margin:4px 0 12px">Facultatif. Vos clients le voient depuis leur carte (bouton « Voir le menu »). Prenez votre menu en photo, écrivez-le, ou les deux.</div>
+    <label style="display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:12px;background:var(--card);border:1.5px solid var(--line);font-size:14px;font-weight:600;cursor:pointer">
+      <input type="checkbox" id="mOn" style="width:18px;height:18px" ${MENU.on?'checked':''}> Afficher le menu à mes clients</label>
+    <div style="font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--em);margin:18px 0 8px">📷 Photos du menu <span style="color:var(--faint);font-weight:500">(6 max)</span></div>
+    <div id="mPh"></div>
+    <input type="file" id="mFile" accept="image/png,image/jpeg,image/webp" hidden>
+    <div style="font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--em);margin:20px 0 8px">✍️ Carte écrite</div>
+    <div id="mCats"></div>
+    <button class="btn btn-g" id="mAddCat" style="width:100%;margin-top:8px">+ Ajouter une catégorie</button>
+    <button class="btn btn-p" id="mSave" style="width:100%;margin-top:14px">Enregistrer le menu</button>
+    <a class="link" id="mView" href="${BASE}/menu.php?s=${SHOP.id}" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:12px;color:var(--em);font-size:13px">Voir comme un client ↗</a>`);
+  menuPhotos(); menuCats();
+  $('#mFile').onchange=menuUpload;
+  $('#mAddCat').onclick=()=>{menuRead();MENU.cats.push({t:'',items:[{n:'',p:'',d:''}]});menuCats();};
+  $('#mSave').onclick=async()=>{
+    menuRead();
+    const r=await api('menu_set',{on:$('#mOn').checked?'1':'0',cats:JSON.stringify(MENU.cats)});
+    if(r.ok){MENU=r.menu;SHOP=r.shop||SHOP;toast(MENU.on&&!(MENU.photos.length||MENU.cats.length)?'Enregistré — ajoutez une photo ou un plat pour qu\'il s\'affiche':'✓ Menu enregistré');closeSheet();}
+    else toast('Erreur');};
+}
+function menuPhotos(){
+  const n=MENU.photos.length;
+  $('#mPh').innerHTML=`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+    ${MENU.photos.map((p,i)=>`<div style="position:relative;aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:var(--card) url('${BASE}/menu.php?s=${SHOP.id}&f=${p}') center/cover;border:1.5px solid var(--line)">
+      <button data-del="${p}" title="Supprimer" style="position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;background:#000c;color:#fff;font-size:15px">✕</button>
+      <div style="position:absolute;left:6px;bottom:6px;display:flex;gap:4px">${i?`<button data-mv="${p}" data-d="-1" style="width:28px;height:28px;border-radius:50%;background:#000c;color:#fff">‹</button>`:''}${i<n-1?`<button data-mv="${p}" data-d="1" style="width:28px;height:28px;border-radius:50%;background:#000c;color:#fff">›</button>`:''}</div></div>`).join('')}
+    ${n<6?`<button id="mAddPh" style="aspect-ratio:3/4;border-radius:12px;border:1.5px dashed var(--line);background:none;color:var(--muted);font-size:13px;font-weight:600">＋<br>Photo</button>`:''}</div>
+    <div id="mPhMsg" style="font-size:12px;color:var(--muted);margin-top:6px"></div>`;
+  if($('#mAddPh'))$('#mAddPh').onclick=()=>$('#mFile').click();
+  $('#mPh').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
+    if(!confirm('Supprimer cette photo du menu ?'))return;
+    const r=await api('menu_photo_del',{pid:b.dataset.del}); if(r.ok){MENU.photos=r.menu.photos;SHOP=r.shop||SHOP;menuPhotos();}});
+  $('#mPh').querySelectorAll('[data-mv]').forEach(b=>b.onclick=async()=>{
+    const r=await api('menu_photo_move',{pid:b.dataset.mv,dir:b.dataset.d}); if(r.ok){MENU.photos=r.menu.photos;menuPhotos();}});
+}
+/* Réduit la photo dans le navigateur (≤ 1600 px, JPEG) avant l'envoi. */
+async function menuUpload(e){
+  const f=e.target.files[0]; e.target.value=''; if(!f)return;
+  if(f.size>20*1024*1024){toast('Image trop lourde');return;}
+  $('#mPhMsg').textContent='Envoi de la photo…';
+  try{
+    const url=URL.createObjectURL(f);
+    const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url;});
+    const k=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));
+    const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+    const r=await api('menu_photo_add',{img:c.toDataURL('image/jpeg',.85)});
+    if(r.ok){MENU.photos=r.menu.photos;if(r.menu.on)$('#mOn').checked=true;SHOP=r.shop||SHOP;menuPhotos();toast('✓ Photo ajoutée');}
+    else $('#mPhMsg').textContent=r.error==='max'?'6 photos maximum.':'Image refusée, essayez une autre photo.';
+  }catch(_){$('#mPhMsg').textContent='Image illisible.';}
+}
+function menuCats(){
+  $('#mCats').innerHTML=MENU.cats.map((c,ci)=>`<div data-ci="${ci}" style="padding:12px;border-radius:14px;background:var(--card);border:1.5px solid var(--line);margin-bottom:10px">
+    <div style="display:flex;gap:8px;align-items:center"><input class="mcT" placeholder="Catégorie (ex. Entrées)" value="${esc(c.t)}" style="${MNI};font-weight:700">
+      <button class="mcDel" title="Supprimer la catégorie" style="background:none;color:var(--muted);font-size:18px;padding:4px 6px">🗑</button></div>
+    ${c.items.map((it,ii)=>`<div data-ii="${ii}" style="display:grid;grid-template-columns:1fr 84px 30px;gap:6px;margin-top:8px">
+      <input class="miN" placeholder="Plat" value="${esc(it.n)}" style="${MNI}">
+      <input class="miP" placeholder="Prix" value="${esc(it.p)}" inputmode="decimal" style="${MNI};text-align:right">
+      <button class="miDel" title="Retirer" style="background:none;color:var(--muted);font-size:16px">✕</button>
+      <input class="miD" placeholder="Description (facultatif)" value="${esc(it.d)}" style="${MNI};grid-column:1/3;font-size:13px;padding:8px 12px"></div>`).join('')}
+    <button class="link mcAdd" style="color:var(--em);font-size:13px;font-weight:600;margin-top:8px">+ Ajouter un plat</button></div>`).join('')
+    ||'<div style="font-size:13px;color:var(--faint)">Aucune catégorie. Ajoutez-en une, ou contentez-vous des photos.</div>';
+  $('#mCats').querySelectorAll('[data-ci]').forEach(box=>{
+    const ci=+box.dataset.ci;
+    box.querySelector('.mcDel').onclick=()=>{menuRead();MENU.cats.splice(ci,1);menuCats();};
+    box.querySelector('.mcAdd').onclick=()=>{menuRead();MENU.cats[ci].items.push({n:'',p:'',d:''});menuCats();const rows=$('#mCats').querySelectorAll(`[data-ci="${ci}"] [data-ii]`);rows[rows.length-1]?.querySelector('.miN').focus();};
+    box.querySelectorAll('.miDel').forEach(b=>b.onclick=()=>{menuRead();MENU.cats[ci].items.splice(+b.parentNode.dataset.ii,1);menuCats();});
+  });
+}
+function menuRead(){
+  MENU.cats=[...document.querySelectorAll('#mCats [data-ci]')].map(box=>({t:box.querySelector('.mcT').value.trim(),
+    items:[...box.querySelectorAll('[data-ii]')].map(r=>({n:r.querySelector('.miN').value.trim(),p:r.querySelector('.miP').value.trim(),d:r.querySelector('.miD').value.trim()}))}));
+}
+
 /* RÉGLAGES */
 $('#btnSet').onclick=()=>{sheet(`<h3 style="font-size:18px">Réglages</h3>
   <label style="display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:12px 0 6px">Nom du commerce</label>
@@ -799,6 +881,7 @@ $('#btnSet').onclick=()=>{sheet(`<h3 style="font-size:18px">Réglages</h3>
   <input type="file" id="sLogoFile" accept="image/png,image/jpeg,image/webp" hidden>
   <div id="sLogoMsg" style="font-size:12px;color:var(--muted);margin-top:6px">Il apparaît sur la carte du client, l'affichette et Google Wallet.</div>
   <button class="btn btn-p" id="sOk" style="width:100%;margin-top:14px">Enregistrer</button>
+  <button class="btn btn-g" id="sMenu" style="width:100%;margin-top:8px">📖 Mon menu <span style="font-weight:400;color:var(--muted)">(facultatif)</span></button>
   <button class="btn btn-p" id="sParrain" style="width:100%;margin-top:8px">🤝 Parrainer un commerçant — 2 mois offerts</button>
   <button class="btn btn-g" id="sExport" style="width:100%;margin-top:8px">⬇️ Exporter mes clients (Excel)</button>
   <button class="btn btn-g" id="sDev" style="width:100%;margin-top:8px">📱 Appareils connectés</button>
@@ -827,6 +910,7 @@ $('#btnSet').onclick=()=>{sheet(`<h3 style="font-size:18px">Réglages</h3>
     if(r.ok){$('#sLogoImg').src=BASE+'/brand.php?s='+SHOP.id+'&t=logo&v='+Date.now();
       $('#sLogoMsg').textContent='Logo automatique rétabli.';}};
   /* Export CSV : téléchargement via fetch (l'API exige un jeton CSRF). */
+  $('#sMenu').onclick=openMenu;
   $('#sParrain').onclick=async()=>{
     const r=await api('parrain');
     if(!r.ok){toast('Erreur');return;}

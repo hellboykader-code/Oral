@@ -85,6 +85,7 @@ form{margin-top:26px}label{display:block;font-size:13px;font-weight:600;color:rg
 .inp:focus{outline:none;border-color:var(--em)}.inp::placeholder{color:rgba(238,247,242,.4)}
 .btn{width:100%;margin-top:22px;padding:16px;border-radius:14px;background:var(--em);color:#000000;font-weight:700;font-size:16px;border:0;cursor:pointer}
 .btn:hover{background:#3dff7f}
+.gmenu{display:flex;gap:6px;align-items:center;text-decoration:none}.gmenu span{margin-left:auto;color:#8b8b8b}
 .gift{margin-top:14px;background:#111;border:1px solid #2a2a2a;border-radius:14px;padding:12px 14px;font-size:14px;color:#fff}.gift b{color:#00d64f}
 .err{background:rgba(224,122,99,.16);border:1px solid var(--bad);color:#ffb9a6;padding:12px 14px;border-radius:12px;font-size:14px;margin-top:16px}
 .foot{margin-top:auto;padding-top:26px;text-align:center;font-size:12px;color:rgba(238,247,242,.45)}
@@ -106,6 +107,7 @@ form{margin-top:26px}label{display:block;font-size:13px;font-weight:600;color:rg
       <?php if($rw): ?><div class="rew"><?php foreach(array_slice($rw,0,3) as $r): ?><span><?= (int)$r['pts'] ?> pts · <?= e($r['t']) ?></span><?php endforeach; ?></div><?php endif; ?>
       <?php if($bonus > 0): ?><div class="gift">🎁 <b><?= $bonus ?> point<?= $bonus > 1 ? 's' : '' ?> offert<?= $bonus > 1 ? 's' : '' ?></b> dès la création de votre carte</div><?php endif; ?>
       <?php if($parrain): $rb = shop_ref_bonus($shop); ?><div class="gift">👥 Invité par <b><?= e(explode(' ', trim($parrain['name']))[0]) ?></b> : <?= $rb ?> point<?= $rb > 1 ? 's' : '' ?> offert<?= $rb > 1 ? 's' : '' ?> à chacun de vous à votre 1<sup>er</sup> passage</div><?php endif; ?>
+      <?php if(shop_has_menu($shop)): ?><a class="gift gmenu" href="<?= e($base) ?>/menu.php?s=<?= e($shop['id']) ?>" target="_blank" rel="noopener">📖 <b>Voir le menu</b> de <?= e($shop['name']) ?> <span>↗</span></a><?php endif; ?>
     </div>
     <?php if($err): ?><div class="err"><?= e($err) ?></div><?php endif; ?>
     <form method="post">

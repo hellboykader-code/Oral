@@ -81,6 +81,7 @@ if ($a !== '') {
       'shop' => ['id' => $s['id'], 'name' => $s['name'], 'type' => $s['type'] ?? 'Commerce',
                  'brandAt' => (int)($s['brandAt'] ?? 1), 'googleReview' => $s['googleReview'] ?? '',
                  'welcomeBonus' => shop_welcome_bonus($s), 'refBonus' => shop_ref_bonus($s),
+                 'hasMenu' => shop_has_menu($s),
                  'join' => $rc !== '' ? ($s['joinToken'] ?? '') : '',
                  'c1' => brand_colors($s)[0], 'c2' => brand_colors($s)[1]],
       'rewards' => array_values($s['rewards'] ?? []),
@@ -216,6 +217,7 @@ h1,h2,h3{font-family:var(--disp);font-weight:600;letter-spacing:-.02em;margin:0}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}.btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:13px;border-radius:13px;font-weight:600;font-size:14px}.btn svg{width:17px;height:17px}
 .btn-gw{width:100%;margin-top:9px;background:#000;color:#fff;border:1px solid #3c4043}
 .btn-gw:disabled{opacity:.6}
+.btn-menu{width:100%;margin-top:9px;text-decoration:none}.btn-menu[hidden]{display:none}
 .btn-install{width:100%;margin-top:9px;background:linear-gradient(118deg,#00d64f,#3dff7f 42%,#d1fc71);color:#fff;box-shadow:0 10px 22px -8px rgba(0,214,79,.5)}
 .btn-p{background:var(--em);color:#fff}.btn-o{background:var(--card);border:1.5px solid var(--line);color:var(--text)}
 .sect{font-family:var(--disp);font-weight:600;font-size:16px;margin:24px 2px 12px}
@@ -283,6 +285,7 @@ h1,h2,h3{font-family:var(--disp);font-weight:600;letter-spacing:-.02em;margin:0}
   <div class="prog"><div class="r"><span class="g">Prochaine récompense : <b id="nextL">—</b></span><span class="c" id="nextC">0/0</span></div><div class="track"><i id="fill"></i></div><div class="h" id="hint"></div></div>
   <div class="acts"><button class="btn btn-p" id="showBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>Mon code</button>
     <button class="btn btn-o" id="notifBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>Notifications</button></div>
+  <a class="btn btn-o btn-menu" id="menuBtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7M8 11h7"/></svg>Voir le menu</a>
   <button class="btn btn-install" id="installBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Ajouter la carte à l'écran d'accueil</button>
   <button class="btn btn-gw" id="gwBtn" hidden>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/><circle cx="17.5" cy="14.5" r="1.6" fill="currentColor" stroke="none"/></svg>
@@ -325,6 +328,8 @@ function showMsg(){const m=M&&M.msg;const box=$('#msgBox');if(!box)return;
   if(m&&m.body){$('#msgT').textContent=m.title||'Fidelo';$('#msgB').textContent=m.body;box.classList.add('on');}
   else box.classList.remove('on');}
 function render(){const s=M.shop,c=M.client,rw=M.rewards.slice().sort((a,b)=>a.pts-b.pts);showMsg();gwShow();
+  { const mb=$('#menuBtn'); mb.hidden=!s.hasMenu;
+    if(s.hasMenu) mb.href=BASE+'/menu.php?s='+encodeURIComponent(s.id)+'&r='+encodeURIComponent('/carte.php?c='+c.card); }
   if(s.c1){const el=document.querySelector('.card');
     el.style.background='linear-gradient(150deg,'+s.c1+' 0%,'+s.c1+' 22%,'+s.c2+' 96%)';
     document.documentElement.style.setProperty('--or',s.c2);
