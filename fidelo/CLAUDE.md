@@ -832,3 +832,39 @@ Créteil** (adresse = `EDITEUR`).
 - Vidéo commerçant : scène `CKit` (« Téléchargez l'application… recevez votre
   badge et votre carte de comptoir · 19 € ») ; l'offre finale ne dit plus « sans
   carte bancaire » (contradiction avec le kit).
+
+## 🛡️ Audit sécurité complet du 21 déc. 2026 (live + code)
+
+Déclencheur : le propriétaire ne pouvait plus entrer dans la console avec le
+mot de passe qu'il venait de définir.
+- **⭐ Cause probable trouvée — course sur l'index** : chaque requête ne
+  verrouille que SON commerce (`db_lock($sid)`), mais `db_save()` réécrit tout
+  `db.json` → une requête commerçant chargée AVANT un changement de la console
+  (mot de passe, clé Stripe…) ou du webhook (kit payé, abonnement) l'écrasait
+  en sauvant APRÈS. **Corrigé** : `db_load()` mémorise ce qu'il a lu
+  (`$db['_bid']` → `$GLOBALS['FIDELO_DB_BASES']`, jamais écrit sur disque) ;
+  `db_save()` relit le disque sous `data/.indexlock` et fusionne à 3 voies
+  (`db_merge_index` : réglage par réglage, commerce par commerce, champ par
+  champ — seul ce que la requête a modifié est écrit). 14 tests unitaires +
+  test HTTP 40 requêtes parallèles. `cards_sync` sous `data/.cardslock`.
+- **Rate-limit effaçable** : `_rl` était coupé aveuglément à 500 entrées et
+  `carte.php?nfc=<aléatoire>` créait une clé par requête → on pouvait effacer
+  le compteur de connexion console (essais illimités). Corrigé : purge des
+  compteurs périmés (> 24 h) puis des plus anciens, plafond 3000 ; `?nfc=`
+  d'un commerce inconnu n'écrit plus rien.
+- `push.php` : `send`/`keygen` sans CSRF + `url` libre (redirection vers un
+  site tiers via notification) → CSRF obligatoire, lien forcé vers la carte ;
+  `sw.js` n'ouvre que des pages du même domaine.
+- Logo/menu : `img_dims_ok()` (≤ 8000 px/côté, ≤ 40 MP) avant décodage GD.
+- `X-Powered-By` (LiteSpeed ignorait `Header unset`) → `header_remove` dans lib.php.
+- `.htaccess` : kit/compte/relance/pushlib bloqués en accès direct, robots.txt
+  autorisé, redirection www → fidelo.site. Livré en « à coller » (ne jamais
+  écraser le .htaccess live : cPanel peut y avoir ajouté ses lignes PHP).
+- Ajout `robots.txt` + `sitemap.xml` (404 avant).
+- **Live, côté propriétaire** : le certificat SSL ne couvre PAS
+  `www.fidelo.site` (certificat par défaut `*.web-hosting.com`) → erreur de
+  sécurité pour qui tape « www ». À régler : cPanel → SSL/TLS Status →
+  inclure www → Run AutoSSL (ou réémission Namecheap, comme pour DentWebPro).
+- Vérifié OK en live : data/, config.ini, lib.php, .git, sauvegardes, error_log
+  → 403 ; HTTPS forcé ; HSTS, CSP, nosniff, X-Frame-Options présents ; cookies
+  de session Secure + HttpOnly + SameSite=Lax.
