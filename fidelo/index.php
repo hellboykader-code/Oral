@@ -175,6 +175,7 @@ background:radial-gradient(70% 45% at 78% 8%,rgba(0,214,79,.18),transparent 60%)
   <div class="ahead"><div class="row">
     <div class="av" id="hIc">·</div>
     <div style="flex:1"><div class="nm" id="hShop">Fidelo</div><div class="sb">Espace commerçant <span id="qBadge" style="color:var(--or-l);font-weight:600"></span></div></div>
+    <button class="set" id="btnOffers" aria-label="Nos offres" title="Nos offres" style="margin-right:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#eaf5f0" stroke-width="2" stroke-linejoin="round"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg></button>
     <button class="set" id="btnInbox" aria-label="Annonces et messages" title="Annonces et messages" style="margin-right:8px;position:relative"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#eaf5f0" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M21 8V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h9"/><path d="M3 7l9 6 9-6"/><circle cx="19" cy="17" r="4" fill="#ff5a4f" stroke="none" style="display:none" id="inboxDot"/></svg></button>
     <button class="set" id="btnInstall" aria-label="Installer l'app" title="Ajouter à l'écran d'accueil" style="margin-right:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#eaf5f0" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></button>
     <button class="set" id="btnSet" aria-label="Réglages"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#eaf5f0" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 6.6 19.4l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0-1.1-2.7H2a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 4.6 7.4l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9.4A1.6 1.6 0 0 0 10.5 3.6V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9.4a1.6 1.6 0 0 0 1.5 1.1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1.5z"/></svg></button>
@@ -243,6 +244,7 @@ background:radial-gradient(70% 45% at 78% 8%,rgba(0,214,79,.18),transparent 60%)
 const BASE=<?= json_encode($BASE) ?>;
 let CSRF=<?= json_encode($CSRF) ?>;
 const PLACES_ON=<?= places_on(db_load()) ? 'true' : 'false' ?>;
+const PLAN_MAX=<?= (int)PLAN_FREE_MAX ?>;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 let SHOP=null;
 const initials=n=>(n||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
@@ -477,24 +479,61 @@ function sheet(h){$('#sheetC').innerHTML=h;$('#sheet').classList.add('on');$('#s
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')$('#sheet').classList.remove('on');};
 function closeSheet(){$('#sheet').classList.remove('on');}
 
-/* Quota Découverte atteint : propose de passer à une formule payante,
-   paiement par Stripe Checkout (redirection, retour automatique ici). */
-function showUpgrade(msg){
-  const plans=[['mensuel','Mensuel','29 € / mois'],['annuel','Annuel','250 € / an'],['avie','À vie','525 € une fois']];
-  sheet(`<h3 style="font-size:18px">Formule Découverte complète</h3>
-    <p style="font-size:13px;color:var(--muted);margin-top:4px">${msg||'Passez en illimité pour continuer — vos clients actuels restent intacts.'}</p>
-    <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
-      ${plans.map(p=>`<button class="btn btn-g upP" data-plan="${p[0]}" style="width:100%;display:flex;justify-content:space-between;align-items:center"><span>${p[1]}</span><b>${p[2]}</b></button>`).join('')}
-    </div>
-    <div id="upMsg" style="font-size:12.5px;color:var(--faint);margin-top:10px"></div>
-    <button class="btn btn-g" style="width:100%;margin-top:8px" onclick="closeSheet()">Plus tard</button>`);
+/* « Nos offres » : accès permanent aux formules (bouton étoile de l'en-tête).
+   Aussi ouvert automatiquement quand le quota Découverte est atteint. */
+const OFFRES=[
+  {k:'mensuel',t:'Mensuel',p:'29 €',u:'/ mois',d:'Sans engagement, résiliable à tout moment.'},
+  {k:'annuel',t:'Annuel',p:'250 €',u:'/ an',d:'Près de 2 mois offerts par rapport au mensuel.',best:1},
+  {k:'avie',t:'À vie',p:'525 €',u:'une seule fois',d:'Payé une fois, illimité pour toujours.'}];
+const PLAN_NOM={decouverte:'Découverte (gratuite)',mensuel:'Mensuel',annuel:'Annuel',avie:'À vie'};
+function openOffers(msg){
+  const pl=SHOP.plan||'decouverte', abo=pl==='mensuel'||pl==='annuel', gp=SHOP.billing==='gplay'&&pl!=='decouverte';
+  const jours=SHOP.essai&&SHOP.trialEnds?Math.max(1,Math.ceil((SHOP.trialEnds*1000-Date.now())/864e5)):0;
+  const etat=pl==='decouverte'
+    ? (SHOP.essai?`Essai complet en cours — encore <b>${jours} jour${jours>1?'s':''}</b>, puis ${PLAN_MAX} clients max.`:`Jusqu'à <b>${PLAN_MAX} clients</b>. Passez en illimité quand vous voulez.`)
+    : (pl==='avie'?'Clients illimités, pour toujours. Merci ! 💚':'Clients illimités.');
+  const avant=['Clients illimités','Cartes Google Wallet','Messages & notifications','Menu, parrainage, NFC','Support prioritaire'];
+  const carte=o=>{const cur=o.k===pl;
+    const peut=!gp&&!cur&&pl!=='avie'&&(!abo||o.k==='avie');
+    return `<div class="ofr${o.best?' best':''}${cur?' cur':''}">
+      ${o.best&&!cur?'<span class="ofb">Le plus choisi</span>':''}${cur?'<span class="ofb">Votre formule</span>':''}
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px">
+        <b style="font-size:16px">${o.t}</b><span><b class="ofp">${o.p}</b> <small style="color:var(--muted)">${o.u}</small></span></div>
+      <div style="font-size:12.5px;color:var(--muted);margin-top:4px">${o.d}</div>
+      ${peut?`<button class="btn ${o.best?'btn-p':'btn-g'} upP" data-plan="${o.k}" style="width:100%;margin-top:10px">${o.k==='avie'&&abo?'Passer à vie':'Choisir '+o.t}</button>`:''}
+    </div>`;};
+  sheet(`<style>.ofr{position:relative;border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px;background:var(--card)}
+    .ofr.best{border-color:var(--em)}.ofr.cur{border-color:var(--em);background:rgba(0,214,79,.07)}
+    .ofb{position:absolute;top:-9px;right:12px;background:var(--em);color:#000;font-size:10.5px;font-weight:700;padding:2px 9px;border-radius:99px}
+    .ofp{font-size:20px;font-family:var(--disp)}.ofl{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+    .ofl span{font-size:11.5px;padding:5px 10px;border-radius:99px;background:rgba(0,214,79,.1);color:var(--text)}</style>
+    <h3 style="font-size:20px">Nos offres</h3>
+    ${msg?`<p style="font-size:13px;color:#ffb020;margin-top:6px">${esc(msg)}</p>`:''}
+    <div style="margin-top:10px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid var(--line)">
+      <div style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)">Formule actuelle</div>
+      <div style="font-weight:700;font-size:16px;margin-top:2px">${PLAN_NOM[pl]||esc(pl)}</div>
+      <div style="font-size:12.5px;color:var(--muted);margin-top:3px">${etat}</div></div>
+    ${gp?`<div style="margin-top:10px;font-size:13px;padding:12px 14px;border-radius:14px;border:1px solid var(--line)">Votre abonnement est géré sur <b>Google Play</b> : modification ou résiliation depuis le Play Store → Paiements et abonnements.</div>`:''}
+    <div class="ofl">${avant.map(a=>`<span>✓ ${a}</span>`).join('')}</div>
+    ${OFFRES.map(carte).join('')}
+    ${!gp&&SHOP.portal?`<button class="btn btn-g" id="ofPortal" style="width:100%;margin-top:12px">Gérer mon abonnement · factures</button>`:''}
+    <div id="upMsg" style="font-size:12.5px;color:var(--faint);margin-top:10px;text-align:center">Paiement sécurisé par Stripe</div>
+    <button class="btn btn-g" style="width:100%;margin-top:8px" onclick="closeSheet()">Fermer</button>`);
   $$('.upP').forEach(b=>b.onclick=async()=>{
     $('#upMsg').textContent='Redirection vers le paiement…';
     const r=await api('stripe_checkout',{plan:b.dataset.plan});
     if(r.ok&&r.url)location.href=r.url;
-    else $('#upMsg').textContent=r.error==='stripe_off'?'Paiement pas encore configuré — contactez-nous.':'Erreur, réessayez.';
+    else $('#upMsg').textContent={stripe_off:'Paiement pas encore configuré — contactez-nous.',gplay:'Abonnement géré sur Google Play.',
+      deja:'Vous avez déjà la formule à vie.',portal_needed:'Changez de rythme depuis « Gérer mon abonnement ».'}[r.error]||'Erreur, réessayez.';
   });
+  const po=$('#ofPortal'); if(po)po.onclick=async()=>{
+    $('#upMsg').textContent='Ouverture…';
+    const r=await api('stripe_portal',{});
+    if(r.ok&&r.url)location.href=r.url; else $('#upMsg').textContent='Portail indisponible pour le moment — contactez-nous.';
+  };
 }
+function showUpgrade(msg){openOffers(msg||'Formule Découverte complète — passez en illimité pour continuer, vos clients actuels restent intacts.');}
+$('#btnOffers').onclick=()=>openOffers();
 async function openClient(cid){const r=await api('client_get',{cid});if(!r.ok)return;const c=r.client;
   const nx=c.next,prog=nx?Math.round(c.points/nx.pts*100):100;
   const rws=[...(SHOP.rewards||[])].sort((a,b)=>a.pts-b.pts);

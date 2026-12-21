@@ -231,8 +231,21 @@ case 'stripe_checkout': {
   $plan = $_POST['plan'] ?? '';
   if (!in_array($plan, ['mensuel','annuel','avie'], true)) json_out(['ok'=>false,'error'=>'plan'],400);
   if (!st_on($db)) json_out(['ok'=>false,'error'=>'stripe_off']);
+  /* Exclusivité : un abonnement pris sur Google Play se gère sur Google Play. */
+  if (($ref['billing'] ?? '') === 'gplay' && plan_illimite($ref)) json_out(['ok'=>false,'error'=>'gplay']);
+  if (plan_of($ref) === 'avie') json_out(['ok'=>false,'error'=>'deja']);
+  /* Déjà abonné (mensuel/annuel) : changer de rythme passe par le portail,
+     seul le passage à vie ouvre un nouveau paiement (l'abonnement est alors
+     résilié automatiquement par le webhook). */
+  if (in_array(plan_of($ref), ['mensuel','annuel'], true) && $plan !== 'avie') json_out(['ok'=>false,'error'=>'portal_needed']);
   $r = st_checkout_url($db, $ref, $plan);
   json_out($r, $r['ok']?200:500);
+}
+
+case 'stripe_portal': {
+  if (!st_on($db)) json_out(['ok'=>false,'error'=>'stripe_off']);
+  $r = st_portal_url($db, $ref);
+  json_out($r);
 }
 
 /* Cartes vierges pré-imprimées : un lot de N cartes QR sans client, à coller

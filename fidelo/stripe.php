@@ -132,3 +132,16 @@ function st_cancel_shop(array $db, array $shop): bool {
   }
   return true;
 }
+
+/* Portail client Stripe (factures, carte bancaire, résiliation) pour un
+   commerce qui a déjà payé par Stripe. Le portail doit être activé une fois
+   dans le tableau de bord Stripe (Paramètres → Portail client). */
+function st_portal_url(array $db, array $shop): array {
+  $cus = (string)($shop['stripeCustomer'] ?? '');
+  if ($cus === '') return ['ok' => false, 'error' => 'no_customer'];
+  $origin = (is_https() ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
+  $base = $origin . rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
+  $r = st_api($db, 'POST', '/billing_portal/sessions', ['customer' => $cus, 'return_url' => $base . '/index.php']);
+  if ($r['code'] < 200 || $r['code'] >= 300) return ['ok' => false, 'error' => 'portal', 'message' => $r['body']['error']['message'] ?? ''];
+  return ['ok' => true, 'url' => $r['body']['url']];
+}

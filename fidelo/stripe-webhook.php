@@ -51,7 +51,15 @@ if ($type === 'checkout.session.completed') {
   $plan   = $obj['metadata']['plan'] ?? '';
   if ($shopId !== '' && in_array($plan, ['mensuel', 'annuel', 'avie'], true)) {
     $s = &shop_ref($db, $shopId);
-    if ($s) { $s['plan'] = $plan; $s['status'] = 'active'; unset($s['impayeDepuis']); }
+    if ($s) {
+      $avant = $s;
+      $s['plan'] = $plan; $s['status'] = 'active'; $s['billing'] = 'stripe'; unset($s['impayeDepuis']);
+      if (!empty($obj['customer']) && is_string($obj['customer'])) $s['stripeCustomer'] = $obj['customer'];
+      /* Passage à vie depuis un abonnement : on résilie l'ancien abonnement
+         pour ne jamais prélever deux fois (best-effort, journalisé si échec). */
+      if ($plan === 'avie' && in_array($avant['plan'] ?? '', ['mensuel', 'annuel'], true)
+          && !st_cancel_shop($db, $avant)) error_log('fidelo stripe: résiliation impossible ' . $shopId);
+    }
   }
 } elseif ($type === 'customer.subscription.updated') {
   $shopId = $obj['metadata']['shop_id'] ?? '';
@@ -73,7 +81,10 @@ if ($type === 'checkout.session.completed') {
     $s = &shop_ref($db, $shopId);
     /* L'abonnement s'arrête : retour à la formule gratuite. Les clients
        déjà inscrits restent intacts (voir quota_restant() dans lib.php). */
-    if ($s) { $s['plan'] = 'decouverte'; $s['status'] = 'annule'; unset($s['impayeDepuis']); }
+    /* …sauf si le commerce est passé à vie entre-temps, ou paie via Google Play. */
+    if ($s && ($s['plan'] ?? '') !== 'avie' && ($s['billing'] ?? 'stripe') === 'stripe') {
+      $s['plan'] = 'decouverte'; $s['status'] = 'annule'; unset($s['impayeDepuis']);
+    }
   }
 }
 
