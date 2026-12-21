@@ -5,7 +5,7 @@ import path from "node:path";
 import fs from "node:fs";
 const serveUrl = await bundle({ entryPoint: path.resolve("src/index.ts") });
 const chromiumOptions = { gl: "swangle" };
-const composition = await selectComposition({ serveUrl, id: "FideloPub", chromiumOptions });
+const composition = await selectComposition({ serveUrl, id: process.env.COMP || "FideloPub", chromiumOptions });
 fs.mkdirSync("out/st", { recursive: true });
 for (const f of process.argv.slice(2).map(Number)) {
   await renderStill({ serveUrl, composition, frame: f, scale: 0.25, chromiumOptions,
