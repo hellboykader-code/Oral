@@ -24,6 +24,7 @@ dire CRelance "Un habitué ne vient plus depuis un mois ? Fidelo lui envoie un m
 dire CAvis "Après chaque passage, sa carte l'invite à laisser un avis Google. Plus de fidèles, plus d'avis." 0.88
 dire CBilan "Et chaque mois, votre bilan arrive par e-mail : passages, nouveaux clients, clients revenus." 0.88
 dire CSimple "Vos clients n'ont aucune application à installer. Pas de commission sur vos ventes. Un QR code sur le comptoir suffit." 0.88
-dire COffre "Fidelo : gratuit jusqu'à vingt clients, sans carte bancaire. Rendez-vous sur fidelo point site." 0.88
+dire CKit "Téléchargez l'application Fidelo, et recevez votre badge et votre carte de comptoir. Dix-neuf euros, livraison offerte." 0.88
+dire COffre "Fidelo : gratuit jusqu'à vingt clients. Rendez-vous sur fidelo point site." 0.88
 echo "$GEN };" > src/commercant/voix.gen.ts
 echo "OK → src/commercant/voix.gen.ts"

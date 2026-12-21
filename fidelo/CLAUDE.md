@@ -804,3 +804,31 @@ et avant `<footer>`, fond noir, `z-index:5` : tableau 2 étapes, NFC, relance
 auto, bilan mensuel, proximité Wallet, messages groupés, bienvenue/parrainage/
 anniversaire, menu, CTA « Tout ça dès 0 € ». `tarifs.php` : bandeau « Dans
 chaque formule » + ligne « Toutes les fonctions » = Incluses. Jamais en git.
+
+## 📦 Kit comptoir 19 € — badges NFC + carte de comptoir (21 déc. 2026)
+
+Demande du propriétaire : le kit n'est PAS gratuit (il achète lui-même les badges
+et cartes) → **19 € TTC, paiement unique, OBLIGATOIRE pour tous les commerçants**
+pour démarrer. Deux options : **livraison offerte (La Poste)** ou **retrait à
+Créteil** (adresse = `EDITEUR`).
+- `kit.php` : `KIT_PRIX=1900`, `kit_checkout_url()` (Stripe Checkout
+  `mode=payment`, `metadata.kind=kit`, adresse FR collectée si livraison, téléphone,
+  facture Stripe), `kit_from_session()` (idempotent par session, `paid` exigé,
+  10 derniers gardés dans `$shop['kits']` — l'index, pas le shard),
+  `kit_last()`, `kit_mail()`. Statuts : paye → expedie | pret → remis (| annule).
+- `api.php` `kit_checkout {dl: livraison|retrait}` → `{url}` | `deja` | `stripe_off`.
+  `shop_public()` expose `kit {id,st,dl,at,track}`.
+- `stripe-webhook.php` : branche `kind=kit` AVANT les abonnements
+  (`checkout.session.completed` + `async_payment_succeeded`) + e-mail à
+  `EDITEUR['inbox']`. ⚠️ Ajouter l'évènement `checkout.session.async_payment_succeeded`
+  côté Stripe.
+- `console.php` : bouton « 📦 Kits · N à traiter » → statut + n° de suivi ;
+  expédié/prêt = e-mail au commerçant (lien suivi La Poste).
+- `index.php` : bandeau « Commandez votre kit » sur l'accueil tant qu'aucun kit,
+  feuille livraison/retrait → Stripe ; suivi de statut ; Réglages « 📦 Mon kit ».
+- App : `KitScreen.tsx` (Plus → « Kit comptoir ») ouvre Stripe dans le navigateur
+  (bien physique → autorisé hors Google Play Billing / Apple IAP).
+- Pas de blocage dur à ce jour (incitation forte seulement) — à confirmer.
+- Vidéo commerçant : scène `CKit` (« Téléchargez l'application… recevez votre
+  badge et votre carte de comptoir · 19 € ») ; l'offre finale ne dit plus « sans
+  carte bancaire » (contradiction avec le kit).

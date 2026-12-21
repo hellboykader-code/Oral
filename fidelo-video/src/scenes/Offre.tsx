@@ -4,7 +4,9 @@ import { Logo } from "../Logo";
 import { arrivee, Mots, Plan, Sfx, Tel3D } from "../cine";
 import { C, FONT, ip } from "../theme";
 
-export const Offre: React.FC = () => {
+export const Offre: React.FC<{ sous?: string }> = ({
+  sous = "Sans carte bancaire · 10 jours illimités offerts",
+}) => {
   const f = useCurrentFrame();
   const a = arrivee(f, 0, 34);
   const pouls = 1 + Math.sin(Math.max(0, f - 120) / 6) * 0.03 * ip(f, [120, 130], [0, 1]);
@@ -48,7 +50,7 @@ export const Offre: React.FC = () => {
       <Mots texte="*Gratuit*" top={1240} from={26} taille={200} pas={1} />
       <Mots texte="jusqu'à 20 clients." top={1450} from={40} taille={76} poids={700} />
       <Mots
-        texte="Sans carte bancaire · 10 jours illimités offerts"
+        texte={sous}
         top={1560}
         from={56}
         taille={36}

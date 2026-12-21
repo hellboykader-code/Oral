@@ -446,3 +446,172 @@ export const CSimple: React.FC = () => {
     </AbsoluteFill>
   );
 };
+
+/* 8 · Kit : téléchargez l'app, recevez badge NFC + carte de comptoir (19 €) */
+const QR_N = 21;
+const qrPlein = (x: number, y: number) => {
+  const coin = (cx: number, cy: number) =>
+    x >= cx && x < cx + 7 && y >= cy && y < cy + 7
+      ? !(x > cx && x < cx + 6 && y > cy && y < cy + 6) || (x > cx + 1 && x < cx + 5 && y > cy + 1 && y < cy + 5)
+      : null;
+  const c = coin(0, 0) ?? coin(QR_N - 7, 0) ?? coin(0, QR_N - 7);
+  if (c !== null) return c;
+  if ((x < 8 && y < 8) || (x > QR_N - 9 && y < 8) || (x < 8 && y > QR_N - 9)) return false;
+  return ((x * 7 + y * 13 + x * y * 3) % 5) < 2; // motif décoratif
+};
+
+const QR: React.FC<{ taille: number }> = ({ taille }) => {
+  const m = taille / QR_N;
+  const cases = [];
+  for (let y = 0; y < QR_N; y++)
+    for (let x = 0; x < QR_N; x++)
+      if (qrPlein(x, y)) cases.push(<rect key={`${x}-${y}`} x={x * m} y={y * m} width={m + 0.3} height={m + 0.3} fill="#000" />);
+  return (
+    <svg width={taille} height={taille}>
+      {cases}
+    </svg>
+  );
+};
+
+const Badge: React.FC<{ f: number }> = ({ f }) => (
+  <div
+    style={{
+      width: 250,
+      height: 250,
+      borderRadius: 125,
+      background: "radial-gradient(circle at 35% 30%, #2a2a2a, #0b0b0b 70%)",
+      border: `8px solid ${C.accent}`,
+      boxShadow: "0 30px 60px rgba(0,0,0,.6), 0 0 60px rgba(0,214,79,.35)",
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 8,
+      position: "relative",
+    }}
+  >
+    {[0, 1, 2].map((i) => {
+      const p = ((f / 40 + i / 3) % 1 + 1) % 1;
+      return (
+        <div
+          key={i}
+          style={{
+            position: "absolute",
+            inset: -8,
+            borderRadius: 999,
+            border: `4px solid ${C.accent}`,
+            scale: 1 + p * 0.5,
+            opacity: (1 - p) * 0.6,
+          }}
+        />
+      );
+    })}
+    <Logo size={96} />
+    <div style={{ fontFamily: FONT, fontSize: 30, fontWeight: 800, color: "#fff", letterSpacing: 2 }}>NFC</div>
+  </div>
+);
+
+const CarteComptoir: React.FC = () => (
+  <div
+    style={{
+      width: 330,
+      background: "#fff",
+      borderRadius: 26,
+      padding: "26px 24px 22px",
+      boxShadow: "0 40px 70px rgba(0,0,0,.6)",
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "center",
+      gap: 14,
+    }}
+  >
+    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+      <Logo size={40} />
+      <div style={{ fontFamily: FONT, fontSize: 32, fontWeight: 800, color: "#000" }}>Fidelo</div>
+    </div>
+    <QR taille={210} />
+    <div style={{ fontFamily: FONT, fontSize: 23, fontWeight: 700, color: "#000", textAlign: "center", lineHeight: 1.15 }}>
+      Scannez pour votre
+      <br />
+      carte de fidélité
+    </div>
+  </div>
+);
+
+export const CKit: React.FC = () => {
+  const f = useCurrentFrame();
+  const tel = arrivee(f, 0, 30);
+  const kit = arrivee(f, 70, 30);
+  const flotte = Math.sin(f / 22) * 10;
+  return (
+    <AbsoluteFill>
+      <Plan clip="813" sombre={0.65} flou={12} zoom={[1.12, 1.2]} />
+      <Mots texte={"Téléchargez *l'application*\nFidelo"} top={150} from={4} taille={84} />
+      <Tel3D
+        ecrans={[{ src: "s03", a: 0 }]}
+        x={300}
+        y={830 + (1 - tel) * 1100}
+        w={300}
+        rotY={18 - ip(f, [0, 260], [0, 14])}
+        rotX={8}
+      />
+      <div
+        style={{
+          position: "absolute",
+          left: 700 - 125,
+          top: 470 + flotte,
+          opacity: ip(f, [70, 82], [0, 1]),
+          translate: `${(1 - kit) * 500}px 0px`,
+          rotate: `${ip(f, [70, 110], [30, -6])}deg`,
+        }}
+      >
+        <Badge f={f} />
+      </div>
+      <div
+        style={{
+          position: "absolute",
+          left: 720 - 165,
+          top: 790 - flotte * 0.6,
+          opacity: ip(f, [88, 100], [0, 1]),
+          translate: `${(1 - arrivee(f, 88, 30)) * 500}px 0px`,
+          rotate: `${ip(f, [88, 130], [-20, 5])}deg`,
+        }}
+      >
+        <CarteComptoir />
+      </div>
+      <Mots texte={"et recevez votre *badge*\net votre *carte* *de* *comptoir*"} top={1330} from={64} taille={64} poids={700} />
+      <div
+        style={{
+          position: "absolute",
+          top: 1580,
+          left: 0,
+          right: 0,
+          display: "flex",
+          justifyContent: "center",
+          opacity: ip(f, [130, 142], [0, 1]),
+          translate: `0px ${ip(f, [130, 148], [40, 0])}px`,
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 18,
+            background: "rgba(17,17,17,.88)",
+            border: `2px solid ${C.accent}`,
+            borderRadius: 999,
+            padding: "18px 40px",
+            fontFamily: FONT,
+            color: "#fff",
+          }}
+        >
+          <span style={{ fontSize: 50, fontWeight: 800, color: C.accent }}>19 €</span>
+          <span style={{ fontSize: 32, fontWeight: 600 }}>Livraison offerte ou retrait</span>
+        </div>
+      </div>
+      <Sfx a={8} son="whoosh" vol={0.35} />
+      <Sfx a={72} son="whoosh" vol={0.35} />
+      <Sfx a={132} son="ding" vol={0.4} />
+    </AbsoluteFill>
+  );
+};

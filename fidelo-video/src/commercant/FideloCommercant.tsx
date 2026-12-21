@@ -5,10 +5,11 @@ import { fade } from "@remotion/transitions/fade";
 import { AbsoluteFill, interpolate, Sequence, staticFile, useVideoConfig } from "remotion";
 import { LightLeak } from "../cine";
 import { Offre } from "../scenes/Offre";
-import { CAccroche, CAvis, CBilan, CHabitue, CPoints, CRelance, CSimple } from "./Scenes";
+import { CAccroche, CAvis, CBilan, CHabitue, CKit, CPoints, CRelance, CSimple } from "./Scenes";
 import { VOIX2 } from "./voix.gen";
 
 const FONDU = 10;
+const COffre: React.FC = () => <Offre sous="10 jours illimités offerts · kit comptoir 19 €" />;
 const FUITE = 20;
 type Entree = null | "fondu" | { seed: number; hue: number };
 
@@ -20,7 +21,8 @@ export const SCENES2: { id: string; C: React.FC; d: number; t: Entree }[] = [
   { id: "CAvis", C: CAvis, d: 200, t: { seed: 5, hue: 0 } },
   { id: "CBilan", C: CBilan, d: 200, t: "fondu" },
   { id: "CSimple", C: CSimple, d: 225, t: { seed: 8, hue: 10 } },
-  { id: "COffre", C: Offre, d: 230, t: { seed: 6, hue: 0 } },
+  { id: "CKit", C: CKit, d: 265, t: "fondu" },
+  { id: "COffre", C: COffre, d: 230, t: { seed: 6, hue: 0 } },
 ];
 
 const estFondu = (t: Entree) => t === "fondu";
