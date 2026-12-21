@@ -4,7 +4,7 @@
    La clé n'est JAMAIS renvoyée au navigateur ni stockée en clair côté
    client : elle ouvre une session admin, puis on travaille en session.
    ================================================================== */
-require __DIR__ . '/lib.php'; require __DIR__ . '/gwallet.php'; require __DIR__ . '/stripe.php'; require __DIR__ . '/lieu.php'; require __DIR__ . '/badge.php'; fidelo_session();
+require __DIR__ . '/lib.php'; require __DIR__ . '/gwallet.php'; require __DIR__ . '/stripe.php'; require __DIR__ . '/lieu.php'; require __DIR__ . '/badge.php'; require __DIR__ . '/playbilling.php'; fidelo_session();
 $LOCK = db_lock();   // sérialise les écritures concurrentes (lecture-modification-écriture)
 $base = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
 
@@ -488,6 +488,42 @@ if ($a !== '') {
     json_out($res);
   }
 
+  if ($a === 'gp_set') {
+    /* Google Play Billing : JSON du compte de service (jamais renvoyé au
+       navigateur) + nom du paquet. Le secret du webhook RTDN est créé une fois. */
+    $sa = trim((string)($_POST['sa'] ?? ''));
+    $pkg = trim((string)($_POST['pkg'] ?? ''));
+    $db['settings']['gplay'] = $db['settings']['gplay'] ?? [];
+    if ($pkg !== '') {
+      if (!preg_match('/^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/', $pkg)) json_out(['ok'=>false,'error'=>'pkg'],400);
+      $db['settings']['gplay']['pkg'] = $pkg;
+    }
+    if (!empty($_POST['clear'])) unset($db['settings']['gplay']['sa']);
+    elseif ($sa !== '' && $sa !== '••••••••') {
+      $j = json_decode($sa, true);
+      if (!$j || empty($j['client_email']) || empty($j['private_key'])) json_out(['ok'=>false,'error'=>'json'],400);
+      $db['settings']['gplay']['sa'] = ['client_email'=>$j['client_email'], 'private_key'=>$j['private_key']];
+      @unlink(DATA_DIR . '/gplay-token.json');
+    }
+    if (empty($db['settings']['gplay']['hook'])) $db['settings']['gplay']['hook'] = bin2hex(random_bytes(16));
+    db_save($db);
+    json_out(['ok'=>true,'ready'=>gp_on($db)]);
+  }
+
+  if ($a === 'gp_test') {
+    if (!gp_on($db)) json_out(['ok'=>false,'hint'=>'Aucun compte de service enregistré.']);
+    if (!gp_token($db)) json_out(['ok'=>false,'hint'=>'Clé du compte de service refusée par Google.']);
+    $r = gp_api($db, 'GET', 'subscriptions');
+    if ($r['code'] === 200) {
+      $ids = array_map(fn($x) => $x['productId'] ?? '', $r['body']['subscriptions'] ?? []);
+      json_out(['ok'=>true,'subs'=>$ids]);
+    }
+    $msg = (string)($r['body']['error']['message'] ?? '');
+    $hint = $r['code'] === 403 ? "Accès refusé : invitez l'e-mail du compte de service dans la Play Console (Utilisateurs et autorisations) avec « Afficher les données financières » et « Gérer les commandes et abonnements », et activez « Google Play Android Developer API » sur son projet Google Cloud."
+          : ($r['code'] === 404 ? "Application introuvable : vérifiez le nom du paquet (et qu'une version a bien été envoyée sur la Play Console)." : 'Erreur Google HTTP ' . $r['code']);
+    json_out(['ok'=>false,'hint'=>$hint,'detail'=>mb_substr($msg, 0, 300)]);
+  }
+
   if ($a === 'stripe_prices') {
     /* Crée (si besoin) les 3 tarifs Fidelo sur Stripe. Idempotent. */
     $r = st_ensure_prices($db);
@@ -639,6 +675,7 @@ select.st{padding:7px 10px;border-radius:9px;border:1.5px solid var(--line);back
     <button class="btn btn-g" id="outBtn" style="background:var(--card);border:1.5px solid var(--line);color:var(--text)" title="Fermer la session">Quitter</button>
     <button class="btn btn-g" id="gwBtn" style="background:var(--card);border:1.5px solid var(--line);color:var(--text)"><?= gw_live($db)?'💳 Wallet actif':(gw_on($db)?'💳 Wallet en attente':'💳 Google Wallet') ?></button>
     <button class="btn btn-g" id="stBtn" style="background:var(--card);border:1.5px solid var(--line);color:var(--text)"><?= st_on($db)?(empty(st_conf($db)['prices'])?'💰 Stripe (tarifs à créer)':'💰 Stripe actif'):'💰 Stripe' ?></button>
+    <button class="btn btn-g" id="gpBtn" style="background:var(--card);border:1.5px solid var(--line);color:var(--text)"><?= gp_on($db)?'▶️ Google Play actif':'▶️ Google Play' ?></button>
     <button class="btn btn-g" id="plBtn" style="background:var(--card);border:1.5px solid var(--line);color:var(--text)"><?= places_on($db)?'📍 Google Places actif':'📍 Google Places' ?></button>
     <button class="btn btn-p" id="addBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg> Ajouter un commerce</button>
     <button class="btn btn-g" id="annBtn" style="background:var(--card);border:1.5px solid var(--line);color:var(--text)">📣 Annonce à tous les commerçants</button>
@@ -760,6 +797,32 @@ $('#stBtn').onclick=()=>{
     const r=await api('stripe_prices');
     $('#stMsg').innerHTML=r.ok?'✅ 3 tarifs prêts sur Stripe.':'❌ '+(r.error||'échec');
     if(r.ok)setTimeout(()=>location.reload(),900);};
+};
+
+/* ---- Google Play Billing (achats dans l'app Android) ---- */
+const GP_READY=<?= gp_on($db)?'true':'false' ?>, GP_PKG=<?= json_encode(gp_conf($db)['pkg']) ?>,
+  GP_HOOK=<?= json_encode(gp_conf($db)['hook'] !== '' ? (is_https()?'https':'http').'://'.($_SERVER['HTTP_HOST']??'').rtrim(dirname($_SERVER['SCRIPT_NAME']),'/').'/playbilling.php?t='.gp_conf($db)['hook'] : '') ?>;
+$('#gpBtn').onclick=()=>{
+  $('#dlg').innerHTML=`<h3>▶️ Google Play Billing</h3>
+    <div class="sub">Abonnements achetés dans l'application Android. Produits à créer dans la Play Console : <span class="mono">fidelo_mensuel</span>, <span class="mono">fidelo_annuel</span> (abonnements) et <span class="mono">fidelo_avie</span> (produit intégré, achat unique).</div>
+    <label>Nom du paquet</label><input class="inp" id="gpP" value="${escH(GP_PKG)}">
+    <label>JSON du compte de service <span style="font-weight:400;color:var(--muted)">(Google Cloud → IAM → Comptes de service → Clés)</span></label>
+    <textarea class="inp" id="gpS" rows="4" placeholder='{"type":"service_account",…}'>${GP_READY?'••••••••':''}</textarea>
+    ${GP_HOOK?`<label>URL de notification (RTDN) <span style="font-weight:400;color:var(--muted)">→ abonnement « push » Pub/Sub du sujet déclaré dans Play Console → Monétisation → Notifications</span></label>
+      <div class="mono" style="font-size:12px;word-break:break-all;padding:8px 10px;border:1px solid var(--line);border-radius:10px">${escH(GP_HOOK)}</div>`:''}
+    <div id="gpMsg" class="sub" style="margin-top:8px"></div>
+    <div class="drow"><button class="btn btn-g" id="gpX">Fermer</button>${GP_READY?'<button class="btn btn-g" id="gpD">Retirer</button>':''}<button class="btn btn-g" id="gpT">Tester</button><button class="btn btn-p" id="gpO">Enregistrer</button></div>`;
+  $('#mask').classList.add('on');
+  $('#gpX').onclick=()=>$('#mask').classList.remove('on');
+  $('#gpO').onclick=async()=>{
+    const r=await api('gp_set',{sa:$('#gpS').value.trim(),pkg:$('#gpP').value.trim()});
+    if(r.ok){toast(r.ready?'✓ Google Play enregistré':'Enregistré');setTimeout(()=>location.reload(),900);}
+    else toast(r.error==='pkg'?'Nom de paquet invalide':'JSON invalide');};
+  if($('#gpD'))$('#gpD').onclick=async()=>{const r=await api('gp_set',{clear:'1'});if(r.ok){toast('Compte retiré');setTimeout(()=>location.reload(),900);}};
+  $('#gpT').onclick=async()=>{
+    $('#gpMsg').textContent='Test en cours…';
+    const r=await api('gp_test');
+    $('#gpMsg').innerHTML=r.ok?'✅ Google Play répond. Abonnements trouvés : '+escH((r.subs||[]).join(', ')||'aucun'):'❌ '+escH(r.hint||'échec')+(r.detail?'<br><span class="mono" style="font-size:11px">'+escH(r.detail)+'</span>':'');};
 };
 
 /* ---- Google Places (« Trouver ma boutique sur Google ») ---- */

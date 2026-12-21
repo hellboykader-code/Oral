@@ -4,7 +4,7 @@
    Toute action portant sur des clients est cloisonnée au commerce
    en SESSION : jamais un id de commerce venu de la requête.
    ================================================================== */
-require __DIR__ . '/lib.php'; require __DIR__ . '/gwallet.php'; require __DIR__ . '/stripe.php'; require __DIR__ . '/compte.php'; require __DIR__ . '/lieu.php'; require __DIR__ . '/menu.php';
+require __DIR__ . '/lib.php'; require __DIR__ . '/gwallet.php'; require __DIR__ . '/stripe.php'; require __DIR__ . '/compte.php'; require __DIR__ . '/lieu.php'; require __DIR__ . '/menu.php'; require __DIR__ . '/playbilling.php';
 fidelo_session();
 /* Verrou et chargement limités AU commerce connecté : deux commerces
    différents ne s'attendent plus, et on ne lit pas les clients des autres. */
@@ -230,9 +230,9 @@ case 'client_add': {
 case 'stripe_checkout': {
   $plan = $_POST['plan'] ?? '';
   if (!in_array($plan, ['mensuel','annuel','avie'], true)) json_out(['ok'=>false,'error'=>'plan'],400);
-  if (!st_on($db)) json_out(['ok'=>false,'error'=>'stripe_off']);
   /* Exclusivité : un abonnement pris sur Google Play se gère sur Google Play. */
   if (($ref['billing'] ?? '') === 'gplay' && plan_illimite($ref)) json_out(['ok'=>false,'error'=>'gplay']);
+  if (!st_on($db)) json_out(['ok'=>false,'error'=>'stripe_off']);
   if (plan_of($ref) === 'avie') json_out(['ok'=>false,'error'=>'deja']);
   /* Déjà abonné (mensuel/annuel) : changer de rythme passe par le portail,
      seul le passage à vie ouvre un nouveau paiement (l'abonnement est alors
@@ -240,6 +240,32 @@ case 'stripe_checkout': {
   if (in_array(plan_of($ref), ['mensuel','annuel'], true) && $plan !== 'avie') json_out(['ok'=>false,'error'=>'portal_needed']);
   $r = st_checkout_url($db, $ref, $plan);
   json_out($r, $r['ok']?200:500);
+}
+
+/* Achat Google Play validé côté serveur (jamais sur la seule parole de l'app). */
+case 'gplay_verify': {
+  $pid = (string)($_POST['productId'] ?? ''); $tok = (string)($_POST['token'] ?? '');
+  if (!isset(GP_PRODUCTS[$pid])) json_out(['ok'=>false,'error'=>'product'],400);
+  if (!gp_on($db)) json_out(['ok'=>false,'error'=>'gplay_off']);
+  if (!rate_hit($db, 'gpv:' . $sid, 30, 3600)) { db_save($db); json_out(['ok'=>false,'error'=>'ratelimit'],429); }
+  /* Exclusivité : déjà abonné par carte bancaire (Stripe) sur le site. */
+  if (($ref['billing'] ?? '') === 'stripe' && plan_illimite($ref)) { db_save($db); json_out(['ok'=>false,'error'=>'stripe']); }
+  $chk = gp_check($db, $pid, $tok);
+  if (!$chk['ok']) { db_save($db); json_out(['ok'=>false,'error'=>'check','detail'=>$chk['error']],502); }
+  if ($chk['acct'] !== gp_account_id($sid)) { db_save($db); json_out(['ok'=>false,'error'=>'account'],403); }
+  $k = gp_tok_key($tok);
+  $map = $db['settings']['gplay']['tokens'] ?? [];
+  if (isset($map[$k]) && $map[$k] !== $sid) { db_save($db); json_out(['ok'=>false,'error'=>'used'],409); }
+  if ($chk['pending']) { db_save($db); json_out(['ok'=>false,'error'=>'pending']); }
+  if (!$chk['active']) { db_save($db); json_out(['ok'=>false,'error'=>'inactive']); }
+  $ancien = $ref;
+  $db['settings']['gplay']['tokens'][$k] = $sid;
+  gp_apply($ref, $pid, $tok, $chk);
+  db_save($db);
+  if (!$chk['acked']) gp_ack($db, $pid, $tok);
+  /* Passage d'un abonnement Play à l'achat « à vie » : on arrête l'ancien. */
+  if ($pid === 'fidelo_avie' && ($ancien['gplayToken'] ?? '') !== '' && ($ancien['gplayToken'] ?? '') !== $tok) gp_cancel_shop($db, $ancien);
+  json_out(['ok'=>true, 'shop'=>shop_public($ref)]);
 }
 
 case 'stripe_portal': {
@@ -499,7 +525,7 @@ case 'trash_restore': {
 case 'account_delete': {
   if (!rate_hit($db, 'accdel:' . $sid, 5, 3600)) { db_save($db); json_out(['ok'=>false,'error'=>'ratelimit'],429); }
   if (!password_verify((string)($_POST['pass'] ?? ''), $ref['passHash'] ?? '')) { db_save($db); json_out(['ok'=>false,'error'=>'bad'],403); }
-  if (!st_cancel_shop($db, $ref)) { db_save($db); json_out(['ok'=>false,'error'=>'billing',
+  if (!st_cancel_shop($db, $ref) || !gp_cancel_shop($db, $ref)) { db_save($db); json_out(['ok'=>false,'error'=>'billing',
     'message'=>"Impossible de résilier votre abonnement automatiquement. Contactez le support : rien n'a été supprimé."],502); }
   $n = shop_delete_account($db, $sid);
   auth_logout();

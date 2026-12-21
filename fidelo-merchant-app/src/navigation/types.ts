@@ -13,6 +13,7 @@ export type RootStackParamList = {
   Rewards: undefined;
   Logo: undefined;
   Menu: undefined;
+  Offers: undefined;
   Parrainage: undefined;
   BlankCards: undefined;
   DeleteAccount: undefined;

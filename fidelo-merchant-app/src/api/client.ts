@@ -298,6 +298,11 @@ export async function placesSearch(q: string): Promise<ApiResult & { places?: Pl
 export function placeSet(placeId: string) {
   return apiCall<ShopResult>('place_set', { placeId });
 }
+/* Achat Google Play : le serveur vérifie le jeton auprès de Google avant
+   d'activer la formule (voir fidelo/playbilling.php). */
+export function gplayVerify(productId: string, token: string) {
+  return apiCall<ShopResult>('gplay_verify', { productId, token });
+}
 export function placeClear() {
   return apiCall<ShopResult>('place_clear');
 }

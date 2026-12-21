@@ -26,6 +26,7 @@ import TrashScreen from '../screens/settings/TrashScreen';
 import RewardsScreen from '../screens/settings/RewardsScreen';
 import LogoScreen from '../screens/settings/LogoScreen';
 import MenuScreen from '../screens/settings/MenuScreen';
+import OffersScreen from '../screens/settings/OffersScreen';
 import DeleteAccountScreen from '../screens/settings/DeleteAccountScreen';
 import { colors } from '../theme/theme';
 import type { RootStackParamList, TabParamList } from './types';
@@ -112,6 +113,7 @@ function AuthedStack() {
       <Stack.Screen name="Rewards" component={RewardsScreen} />
       <Stack.Screen name="Logo" component={LogoScreen} />
       <Stack.Screen name="Menu" component={MenuScreen} />
+      <Stack.Screen name="Offers" component={OffersScreen} />
       <Stack.Screen name="Parrainage" component={ParrainageScreen} />
       <Stack.Screen name="BlankCards" component={BlankCardsScreen} />
       <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} />
