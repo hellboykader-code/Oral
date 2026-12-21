@@ -631,6 +631,21 @@ des concurrents) :
   « Invité par », 1er point de B → A +1 et B +1, 2ᵉ point sans re-bonus,
   console : clé bonne/mauvaise, clé jamais renvoyée au HTML).
 
+### ⭐ Clé Google Places — saga du 403 (21 déc. 2026, RÉSOLU)
+- Le projet GCP **`fidelo-508713` (Fidelo)** est DANS l'organisation `kaderhb33-org` :
+  Places API (New) y renvoie un **403 générique « The caller does not have
+  permission »** (sans `reason`) même avec API activée, facturation liée, clé
+  restreinte à Places API (New) et aucune restriction d'application — vérifié
+  pendant 40 min. Cause non identifiée (organisation).
+- **Solution** : clé « Fidelo Places » créée dans le projet **`dentist-find-502508`**
+  (« Aucune organisation », déjà utilisé pour la prospection Places) → marche
+  immédiatement. Ne plus perdre de temps sur le projet de l'organisation.
+- Diagnostic : le bouton « Tester » de la console affiche désormais la raison
+  exacte de Google (`places_search(..., $gerr)` + champ `google`).
+- Bug console corrigé le même jour : avec un mot de passe déjà défini, aucun
+  bouton ne permettait de le changer → « 🔑 Changer mon e-mail / mot de passe »
+  dans 🛡️ Sécurité + bandeau « Redéfinir mon accès » après entrée par `?k=`.
+
 ## 📖 Menu du restaurant — FACULTATIF (21 déc. 2026)
 
 Demande du propriétaire : « nzidou el menu ta3 l'restaurant ida 7ab ydirou »,
