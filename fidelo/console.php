@@ -641,7 +641,7 @@ select.st{padding:7px 10px;border-radius:9px;border:1.5px solid var(--line);back
     <button class="btn btn-p" id="alOk" style="width:100%;margin-top:12px">Entrer</button>
     <div id="alMsg" style="color:#ff5a4f;font-size:13px;margin-top:10px;min-height:18px"></div>
     <details style="margin-top:12px"><summary style="font-size:12.5px;color:var(--muted);cursor:pointer">Mot de passe perdu ?</summary>
-      <p style="font-size:12.5px;color:var(--muted);margin-top:8px">Ouvrez <code>console.php?k=VOTRE_CLÉ</code> (la clé se trouve dans <code>lib.php</code> sur votre serveur), puis redéfinissez votre mot de passe.</p>
+      <p style="font-size:12.5px;color:var(--muted);margin-top:8px">Ouvrez <code>console.php?k=VOTRE_CLÉ</code> (la clé se trouve dans <code>config.ini</code>, à côté de <code>lib.php</code> sur votre serveur), puis redéfinissez votre mot de passe.</p>
     </details>
   </div>
   <script>
