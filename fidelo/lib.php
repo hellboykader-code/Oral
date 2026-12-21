@@ -107,10 +107,51 @@ function shard_read(string $id): array {
   return ['clients' => $d['clients'] ?? [], 'events' => $d['events'] ?? []];
 }
 function shard_write(string $id, array $clients, array $events): bool {
+  stats_roll($id, $clients, $events);   // compteurs mensuels AVANT la troncature des events
   if (count($events) > 300) $events = array_slice($events, -300);
   $ok = jwrite(shard_file($id), ['clients' => array_values($clients), 'events' => array_values($events)]);
   if ($ok) cards_sync($id, $clients);
   return $ok;
+}
+
+/* ---------- compteurs mensuels (rapport du commerçant) ----------
+   Les events sont tronqués à 300 : on les cumule donc par mois dans
+   data/shops/<id>.stats.json au moment de l'écriture, sans jamais les
+   compter deux fois (curseur lastAt + nombre déjà vus à cette seconde).
+   Un retour « grâce à la relance » = 1er point d'un client après sa
+   relance automatique (client.wbAt) → client.wbBackAt posé ici. */
+function stats_file(string $id): string { return SHOPS_DIR . '/' . preg_replace('/[^A-Za-z0-9_-]/', '', $id) . '.stats.json'; }
+function stats_read(string $id): array {
+  $d = jread(stats_file($id));
+  return ['months' => $d['months'] ?? [], 'lastAt' => (int)($d['lastAt'] ?? 0), 'lastAtN' => (int)($d['lastAtN'] ?? 0)];
+}
+function stats_roll(string $id, array &$clients, array $events): void {
+  if (!$events) return;
+  $st = stats_read($id);
+  $lastAt = $st['lastAt']; $seenAtLast = 0; $changed = false;
+  $byId = [];
+  foreach ($clients as $i => $c) if (isset($c['id'])) $byId[$c['id']] = $i;
+  foreach ($events as $ev) {
+    $at = (int)($ev['at'] ?? 0);
+    if ($at < $st['lastAt']) continue;
+    if ($at === $st['lastAt']) { $seenAtLast++; if ($seenAtLast <= $st['lastAtN']) continue; }
+    $m = date('Y-m', $at); $t = preg_replace('/[^a-z_]/', '', (string)($ev['type'] ?? '')) ?: 'autre';
+    $st['months'][$m][$t] = (int)($st['months'][$m][$t] ?? 0) + 1;
+    if ($t === 'point' && isset($ev['cid'], $byId[$ev['cid']])) {
+      $c = &$clients[$byId[$ev['cid']]];
+      if (!empty($c['wbAt']) && $at > (int)$c['wbAt'] && empty($c['wbBackAt'])) {
+        $c['wbBackAt'] = $at;
+        $st['months'][$m]['wbBack'] = (int)($st['months'][$m]['wbBack'] ?? 0) + 1;
+      }
+      unset($c);
+    }
+    $changed = true; $lastAt = $at;
+  }
+  if (!$changed) return;
+  $n = 0; foreach ($events as $ev) if ((int)($ev['at'] ?? 0) === $lastAt) $n++;
+  $st['lastAt'] = $lastAt; $st['lastAtN'] = $n;
+  ksort($st['months']); $st['months'] = array_slice($st['months'], -24, null, true);
+  jwrite(stats_file($id), $st);
 }
 
 /* ---------- verrous ---------- */
@@ -533,6 +574,11 @@ function shop_public(array $s): array {
     'proxMsg'      => $s['proxMsg'] ?? '',
     'welcomeBonus' => shop_welcome_bonus($s),
     'refBonus'     => shop_ref_bonus($s),
+    'wbOn'         => ($s['wbOn'] ?? true) !== false,
+    'wbDays'       => (int)($s['wbDays'] ?? 30),
+    'wbGift'       => max(0, min(3, (int)($s['wbGift'] ?? 1))),
+    'wbMsg'        => (string)($s['wbMsg'] ?? ''),
+    'repOn'        => ($s['repOn'] ?? true) !== false,
   ];
 }
 

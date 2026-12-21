@@ -4,7 +4,7 @@
    Toute action portant sur des clients est cloisonnée au commerce
    en SESSION : jamais un id de commerce venu de la requête.
    ================================================================== */
-require __DIR__ . '/lib.php'; require __DIR__ . '/gwallet.php'; require __DIR__ . '/stripe.php'; require __DIR__ . '/compte.php'; require __DIR__ . '/lieu.php'; require __DIR__ . '/menu.php'; require __DIR__ . '/playbilling.php';
+require __DIR__ . '/lib.php'; require __DIR__ . '/gwallet.php'; require __DIR__ . '/stripe.php'; require __DIR__ . '/compte.php'; require __DIR__ . '/lieu.php'; require __DIR__ . '/menu.php'; require __DIR__ . '/playbilling.php'; require __DIR__ . '/relance.php';
 fidelo_session();
 /* Verrou et chargement limités AU commerce connecté : deux commerces
    différents ne s'attendent plus, et on ne lit pas les clients des autres. */
@@ -180,6 +180,7 @@ case 'home': {
   usort($clients, fn($x,$y)=>$y['last']-$x['last']);
   $feed = array_map(fn($c)=>client_view($c,$ref['rewards']), array_slice($clients,0,5));
   if ($dayChanged) db_save($db);   // écrit seulement au changement de jour
+  if ($dayChanged) daily_auto($db, $sid, now());   // relance des clients endormis + rapport mensuel (idempotent, cf. cron.php)
   $inboxUnread = count(array_filter($ref['inbox'] ?? [], fn($m)=>empty($m['read'])));
   $annUnread = count(array_filter($db['settings']['announcements'] ?? [],
     fn($a)=>($a['at'] ?? 0) > ($ref['annReadAt'] ?? 0)));
@@ -620,6 +621,12 @@ case 'settings_set': {
   if (isset($_POST['refBonus'])) $ref['refBonus'] = max(0, min(3, (int)$_POST['refBonus']));
   if (isset($_POST['proxMsg'])) $ref['proxMsg'] = mb_substr(trim(preg_replace('/\s+/u', ' ', (string)$_POST['proxMsg'])), 0, 120);
   if (isset($_POST['nfcDayMax'])) { $n = (int)$_POST['nfcDayMax']; if ($n >= 0 && $n <= 5) $ref['nfcDayMax'] = $n; }
+  // Relance automatique des clients endormis + rapport mensuel (relance.php)
+  if (isset($_POST['wbOn'])) $ref['wbOn'] = $_POST['wbOn'] === '1';
+  if (isset($_POST['wbDays'])) { $n = (int)$_POST['wbDays']; if (in_array($n, WB_DAYS, true)) $ref['wbDays'] = $n; }
+  if (isset($_POST['wbGift'])) $ref['wbGift'] = max(0, min(3, (int)$_POST['wbGift']));
+  if (isset($_POST['wbMsg'])) $ref['wbMsg'] = mb_substr(trim(preg_replace('/\s+/u', ' ', (string)$_POST['wbMsg'])), 0, 160);
+  if (isset($_POST['repOn'])) $ref['repOn'] = $_POST['repOn'] === '1';
   db_save($db);
   gw_class_refresh_later($sid);   // nom / message de proximité → carte Google Wallet
   json_out(['ok'=>true,'shop'=>shop_public($ref)]);
@@ -767,13 +774,37 @@ case 'export': {
   echo $out; exit;
 }
 
+/* Bilan mensuel : chiffres du mois en cours + du mois précédent, et envoi
+   du rapport par e-mail à la demande (« Recevoir mon bilan maintenant »). */
+case 'bilan': {
+  $t = now(); $cur = date('Y-m', $t); $prev = date('Y-m', strtotime(date('Y-m-01', $t) . ' -1 month'));
+  json_out(['ok'=>true,'cur'=>report_stats($ref, $cur),'prev'=>report_stats($ref, $prev),
+    'wb'=>winback_cfg($ref),'wbPending'=>count(winback_targets($ref, $t)),'repOn'=>($ref['repOn'] ?? true) !== false]);
+}
+case 'bilan_mail': {
+  if (!rate_hit($db, 'bilan:' . $sid, 3, 3600)) { db_save($db); json_out(['ok'=>false,'error'=>'rate'],429); }
+  db_save($db);
+  $t = now();
+  $ym = ($_POST['m'] ?? '') === 'prev' ? date('Y-m', strtotime(date('Y-m-01', $t) . ' -1 month')) : date('Y-m', $t);
+  $ok = report_send($ref, $ym);
+  json_out($ok ? ['ok'=>true,'to'=>$ref['email']] : ['ok'=>false,'error'=>'mail'], $ok ? 200 : 502);
+}
+
 case 'relance': {
   $c = &client_ref($ref, (string)($_POST['cid'] ?? ''));
   if (!$c) json_out(['ok'=>false,'error'=>'notfound'],404);
-  // démo : on note la relance (canal gratuit push/WhatsApp géré ailleurs)
+  // relance manuelle : vrai message sur la carte + notification (gratuite) si acceptée
+  if ((int)($c['relAt'] ?? 0) > now() - 20 * 3600) json_out(['ok'=>false,'error'=>'deja'],429);
+  $prenom = explode(' ', trim((string)($c['name'] ?? '')))[0] ?? '';
+  $txt = winback_text($ref, ['msg'=>(string)($ref['wbMsg'] ?? ''), 'gift'=>0], $prenom);
+  $c['relAt'] = now();
+  $c['msg'] = ['title'=>'Vous nous manquez 💚', 'body'=>$txt, 'at'=>now()];
+  $c['notif'] = ['title'=>$ref['name'] ?? 'Fidelo', 'body'=>$txt, 'url'=>'/carte.php?c='.($c['card'] ?? ''), 'at'=>now()];
   $ref['events'][] = ['at'=>now(),'type'=>'relance','cid'=>$c['id']];
+  $hasPush = !empty($c['push']);
   db_save($db);
-  json_out(['ok'=>true]);
+  if ($hasPush) winback_push_later($sid, [(string)$c['card']]);
+  json_out(['ok'=>true,'push'=>$hasPush]);
 }
 
 default:

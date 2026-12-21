@@ -128,6 +128,19 @@ if ($a !== '') {
     }
     json_out(['ok' => false, 'error' => 'notfound'], 404);
   }
+  if ($a === 'avis') {
+    /* le client ouvre la page d'avis Google depuis sa carte : simple compteur
+       pour le bilan mensuel du commerçant (au plus 1 par carte et par jour) */
+    if (!rate_hit($db, 'avis:' . $card, 1, 86400)) { db_save($db); json_out(['ok' => true]); }
+    $sid = $found['shop']['id'];
+    foreach ($db['shops'] as $si => $sh) {
+      if ($sh['id'] !== $sid) continue;
+      $db['shops'][$si]['events'][] = ['at' => now(), 'type' => 'avis', 'cid' => $found['client']['id']];
+      db_save($db);
+      json_out(['ok' => true]);
+    }
+    json_out(['ok' => false, 'error' => 'notfound'], 404);
+  }
   if ($a === 'client_msg') {
     // message libre du client vers le commerçant (lu dans son espace, onglet Accueil)
     $text = mb_substr(trim($_POST['text'] ?? ''), 0, 500);
@@ -418,7 +431,7 @@ $('#wWallet').onclick=()=>{
   wlDone(1);
   if(gw) $('#gwBtn').click(); else $('#installBtn').click();
 };
-$('#wReview').onclick=()=>{ if(M.shop.googleReview){ wlDone(2); window.open(M.shop.googleReview,'_blank','noopener'); } };
+$('#wReview').onclick=()=>{ if(M.shop.googleReview){ wlDone(2); api('avis').catch(()=>{}); window.open(M.shop.googleReview,'_blank','noopener'); } };
 $('#wMsgToggle').onclick=()=>{$('#wMsgForm').hidden=false;$('#wMsgToggle').hidden=true;$('#wMsgText').focus();};
 $('#wMsgSend').onclick=async()=>{
   const t=$('#wMsgText').value.trim(); if(!t)return;

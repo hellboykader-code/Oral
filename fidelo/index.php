@@ -95,6 +95,9 @@ background:radial-gradient(70% 45% at 78% 8%,rgba(0,214,79,.18),transparent 60%)
 .chart{position:relative}.chart svg{display:block;width:100%;height:auto;overflow:visible}
 .segbar{display:flex;height:13px;border-radius:7px;overflow:hidden;gap:2px;margin:12px 0}
 .seg-i{display:flex;align-items:center;gap:9px;font-size:13px;margin-bottom:8px}.seg-i .d{width:10px;height:10px;border-radius:3px}.seg-i .c{margin-left:auto;font-family:var(--mono);font-weight:600}
+.bil{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.bil div{background:var(--line);border-radius:14px;padding:11px 12px}.bil b{display:block;font-size:24px;font-weight:800;line-height:1.1}.bil span{font-size:11.5px;color:var(--muted)}
+.bil div.hi{background:var(--em);color:#000}.bil div.hi span{color:#000;opacity:.75}
 .reconq{background:linear-gradient(160deg,var(--deep),var(--deep2));color:#eef7f2;border-radius:16px;padding:16px;margin-top:12px}
 .reconq h3{color:#fff;font-size:17px}.reconq .l{font-size:12.5px;color:rgba(238,247,242,.75);margin-top:4px}
 .slp{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px;margin-top:8px}
@@ -212,6 +215,8 @@ background:radial-gradient(70% 45% at 78% 8%,rgba(0,214,79,.18),transparent 60%)
     </div>
     <!-- STATS -->
     <div class="screen" data-s="stats">
+      <div class="panel" id="bilanP"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="font-family:var(--disp);font-weight:600;font-size:14px" id="bilanT">Bilan du mois</div><button class="link" id="bilanCfg" style="color:var(--em);font-size:12.5px;font-weight:700">⚙️ Relance & rapport</button></div>
+        <div class="bil" id="bilanG"></div><div id="bilanL" style="font-size:12.5px;color:var(--muted);margin-top:8px"></div></div>
       <div class="kpis"><div class="kpi"><div class="k">Clients actifs</div><div class="v" id="kActive">0</div></div><div class="kpi"><div class="k">Total clients</div><div class="v" id="kTotal">0</div></div></div>
       <div class="panel"><div style="font-family:var(--disp);font-weight:600;font-size:14px;margin-bottom:6px">Points donnés · 8 jours</div><div class="chart" id="chart"></div></div>
       <div class="panel"><div style="font-family:var(--disp);font-weight:600;font-size:14px">Vos clients</div><div class="segbar" id="segbar"></div><div id="seglist"></div></div>
@@ -753,7 +758,37 @@ $('#rwAdd').onclick=()=>{RW.push({pts:(RW.length?RW[RW.length-1].pts:0)+5,t:'Nou
 $('#rwSave').onclick=async()=>{const r=await api('rewards_set',{rewards:JSON.stringify(RW)});if(r.ok){SHOP.rewards=r.rewards;toast('✓ Récompenses enregistrées');}else toast('Gardez au moins une récompense');};
 
 /* STATS */
-async function loadStats(){const r=await api('stats');if(!r.ok)return;
+/* ---- Bilan du mois + relance automatique (relance.php) ---- */
+async function loadBilan(){const r=await api('bilan');if(!r.ok)return;const c=r.cur;
+  $('#bilanT').textContent='Bilan de '+c.mois;
+  $('#bilanG').innerHTML=[[c.visites,'passages',1],[c.nouveaux,'nouveaux clients'],[c.retours,'revenus grâce à la relance'],[c.avis,'avis Google ouverts']]
+    .map(x=>`<div class="${x[2]?'hi':''}"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+  $('#bilanL').textContent=r.wb.on?('💚 Relance auto active : clients absents depuis '+r.wb.days+' jours'+(r.wb.gift?' (+'+r.wb.gift+' pt'+(r.wb.gift>1?'s':'')+' cadeau)':'')+(r.wbPending?' · '+r.wbPending+' à relancer au prochain passage':'')+'.'):'Relance auto désactivée.';
+}
+async function openBilan(){
+  const r=await api('bilan');if(!r.ok){toast('Erreur');return;}const w=r.wb,p=r.prev;
+  sheet(`<h3>💚 Relance auto & bilan</h3>
+  <p style="font-size:13px;color:var(--muted);margin:6px 0 4px">Un client qui ne revient plus reçoit automatiquement un message sur sa carte (et une notification s'il les a acceptées), avec un petit cadeau pour le faire revenir. Une seule fois par absence.</p>
+  <label style="display:flex;gap:9px;align-items:center;margin-top:12px;font-size:13.5px;font-weight:600;cursor:pointer"><input type="checkbox" id="wbOn" style="width:18px;height:18px" ${w.on?'checked':''}> Relancer automatiquement les clients absents</label>
+  <label style="display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:12px 0 6px">Absents depuis</label>
+  <select class="field" id="wbDays">${[21,30,45,60].map(n=>`<option value="${n}" ${w.days===n?'selected':''}>${n} jours</option>`).join('')}</select>
+  <label style="display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:12px 0 6px">Cadeau pour revenir</label>
+  <select class="field" id="wbGift">${[0,1,2,3].map(n=>`<option value="${n}" ${w.gift===n?'selected':''}>${n?n+' point'+(n>1?'s':'')+' offert'+(n>1?'s':''):'Aucun (message seul)'}</option>`).join('')}</select>
+  <label style="display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:12px 0 6px">Message <span style="font-weight:400;color:var(--faint)">(facultatif — {prenom}, {commerce})</span></label>
+  <textarea class="field" id="wbMsg" rows="2" maxlength="160" placeholder="Vous nous manquez{prenom} ! Repassez nous voir chez {commerce}.">${esc(w.msg||'')}</textarea>
+  <div style="font-size:11.5px;color:var(--faint);margin-top:5px">Le cadeau est ajouté automatiquement à la fin du message.</div>
+  <div style="border-top:1px solid var(--line);margin:16px 0 12px"></div>
+  <label style="display:flex;gap:9px;align-items:center;font-size:13.5px;font-weight:600;cursor:pointer"><input type="checkbox" id="repOn" style="width:18px;height:18px" ${r.repOn?'checked':''}> 📊 Recevoir mon bilan chaque 1er du mois par e-mail</label>
+  <div style="font-size:12.5px;color:var(--muted);margin-top:8px">Mois dernier (${esc(p.mois)}) : <b>${p.visites}</b> passages · <b>${p.nouveaux}</b> nouveaux · <b>${p.retours}</b> revenus grâce à la relance.</div>
+  <button class="btn btn-p" id="wbOk" style="width:100%;margin-top:14px">Enregistrer</button>
+  <button class="btn btn-g" id="repNow" style="width:100%;margin-top:8px">📧 Recevoir le bilan du mois maintenant</button>`);
+  $('#wbOk').onclick=async()=>{const x=await api('settings_set',{wbOn:$('#wbOn').checked?'1':'0',wbDays:$('#wbDays').value,wbGift:$('#wbGift').value,wbMsg:$('#wbMsg').value.trim(),repOn:$('#repOn').checked?'1':'0'});
+    if(x.ok){SHOP=x.shop;toast('✓ Enregistré');closeSheet();loadBilan();}else toast('Erreur');};
+  $('#repNow').onclick=async()=>{const b=$('#repNow');b.disabled=true;const x=await api('bilan_mail',{});b.disabled=false;
+    toast(x.ok?'📧 Bilan envoyé à '+x.to:(x.error==='rate'?'Déjà envoyé — réessayez dans une heure.':'Envoi impossible pour le moment.'));};
+}
+$('#bilanCfg').onclick=openBilan;
+async function loadStats(){loadBilan();const r=await api('stats');if(!r.ok)return;
   $('#kActive').textContent=r.active;$('#kTotal').textContent=r.nClients;
   drawChart(r.series);
   const seg=[['Champions',r.seg.champions,'var(--or)'],['Fidèles',r.seg.fideles,'var(--em)'],['Nouveaux',r.seg.nouveaux,'var(--em-l)'],['Endormis',r.seg.endormis,'var(--warn)']];
@@ -762,7 +797,7 @@ async function loadStats(){const r=await api('stats');if(!r.ok)return;
   $('#seglist').innerHTML=seg.map(s=>`<div class="seg-i"><span class="d" style="background:${s[2]}"></span><span>${s[0]}</span><span class="c">${s[1]}</span></div>`).join('');
   $('#sleepers').innerHTML=r.sleepers.length?r.sleepers.map(s=>`<div class="slp" data-sid="${s.id}"><span class="av">${initials(s.name)}</span><div><div class="nm">${esc(s.name)}</div><div class="mt">${esc(s.tel)} · ${s.points} pts</div></div><span class="days">💤 ${s.days} j</span><button class="rel" data-rel="${s.id}">Relancer</button></div>`).join('')
     :'<div style="color:rgba(238,247,242,.6);font-size:13px;text-align:center;padding:14px">Aucun client endormi ✓</div>';
-  $$('#sleepers [data-rel]').forEach(b=>b.onclick=async()=>{await api('relance',{cid:b.dataset.rel});const el=b.closest('.slp');el.classList.add('done');b.textContent='✓ Relancé';toast('🔔 Relance envoyée (gratuit)');});
+  $$('#sleepers [data-rel]').forEach(b=>b.onclick=async()=>{const x=await api('relance',{cid:b.dataset.rel});if(!x.ok){toast(x.error==='deja'?'Déjà relancé aujourd\'hui':'Erreur');return;}const el=b.closest('.slp');el.classList.add('done');b.textContent='✓ Relancé';toast(x.push?'🔔 Message envoyé sur sa carte + notification':'💬 Message déposé sur sa carte (il le verra à sa prochaine ouverture)');});
   $('#top').innerHTML=r.top.map((c,i)=>`<div class="cli" style="cursor:default"><span class="av" style="background:${i<3?'var(--or)':'var(--me)'};color:${i<3?'#000000':'var(--em-d)'}">${i+1}</span><span style="flex:1"><span class="nm">${esc(c.name)}</span><br><span class="mt">${c.visits} visites</span></span><span class="pts"><b>${c.points}</b><span>PTS</span></span></div>`).join('');
 }
 function drawChart(s){const W=680,H=200,PL=36,PR=12,PT=12,PB=28,data=s.pts,n=data.length,max=Math.max(5,Math.ceil(Math.max(...data)/5)*5);
@@ -925,6 +960,7 @@ $('#btnSet').onclick=()=>{sheet(`<h3 style="font-size:18px">Réglages</h3>
   <input type="file" id="sLogoFile" accept="image/png,image/jpeg,image/webp" hidden>
   <div id="sLogoMsg" style="font-size:12px;color:var(--muted);margin-top:6px">Il apparaît sur la carte du client, l'affichette et Google Wallet.</div>
   <button class="btn btn-p" id="sOk" style="width:100%;margin-top:14px">Enregistrer</button>
+  <button class="btn btn-g" id="sBilan" style="width:100%;margin-top:8px">💚 Relance auto & bilan mensuel</button>
   <button class="btn btn-g" id="sMenu" style="width:100%;margin-top:8px">📖 Mon menu <span style="font-weight:400;color:var(--muted)">(facultatif)</span></button>
   <button class="btn btn-p" id="sParrain" style="width:100%;margin-top:8px">🤝 Parrainer un commerçant — 2 mois offerts</button>
   <button class="btn btn-g" id="sExport" style="width:100%;margin-top:8px">⬇️ Exporter mes clients (Excel)</button>
@@ -939,6 +975,7 @@ $('#btnSet').onclick=()=>{sheet(`<h3 style="font-size:18px">Réglages</h3>
     if(r.ok){SHOP=r.shop;$('#hShop').textContent=SHOP.name;$('#hIc').textContent=initials(SHOP.name);toast('✓ Enregistré');closeSheet();}
     else toast(r.error==='googleReview'?'Lien Google invalide':'Erreur');};
   if(PLACES_ON)placeWire();
+  $('#sBilan').onclick=openBilan;
   /* Logo : lecture locale → envoi en base64 (aucune dépendance serveur). */
   $('#sLogoPick').onclick=()=>$('#sLogoFile').click();
   $('#sLogoFile').onchange=async e=>{
