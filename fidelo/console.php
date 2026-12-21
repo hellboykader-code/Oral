@@ -678,6 +678,11 @@ select.st{padding:7px 10px;border-radius:9px;border:1.5px solid var(--line);back
     <span style="flex:1">⚠️ Votre console n'est protégée que par la clé dans l'URL. Définissez un mot de passe.</span>
     <button class="btn" id="setPwBtn" style="background:#fff;color:#ff5a4f">Définir un mot de passe</button>
   </div>
+  <?php elseif (($_SESSION['admin_via'] ?? '') === 'key'): ?>
+  <div style="background:#1b1b1b;border:1.5px solid #00d64f;color:#fff;padding:14px 16px;border-radius:12px;margin-bottom:16px;font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+    <span style="flex:1">🔑 Entré par la clé de secours : vous pouvez redéfinir votre e-mail et votre mot de passe sans l'ancien.</span>
+    <button class="btn btn-p" id="setPwBtn">Redéfinir mon accès</button>
+  </div>
   <?php endif; ?>
   <?php if (ADMIN_KEY === 'fidelo-admin-CHANGEZ-MOI' || strlen(ADMIN_KEY) < 16): ?>
   <div style="background:#ff5a4f;color:#fff;padding:12px 16px;border-radius:12px;margin-bottom:16px;font-size:13.5px;font-weight:600">⚠️ Sécurité : la clé admin par défaut est encore active. Renseignez ADMIN_KEY dans le fichier config.ini (à côté de lib.php) AVANT la mise en ligne.</div>
@@ -885,6 +890,7 @@ async function openAudit(){
   const demo=r.checks.find(c=>c.k==='demo');
   $('#dlg').innerHTML=`<h3>🛡️ Diagnostic de sécurité</h3>
     <div class="sub">${ko?`<b style="color:#ff5a4f">${ko} point${ko>1?'s':''} à corriger</b>`:'<b style="color:#2f7d5f">Tout est en ordre.</b>'}</div>
+    <button class="btn btn-p" id="auPw" style="width:100%;margin-top:12px">🔑 Changer mon e-mail / mot de passe</button>
     <div style="margin-top:10px;max-height:52vh;overflow:auto">${rows}</div>
     ${demo&&demo.n?`<button class="btn btn-p" id="dcl" style="width:100%;margin-top:14px;background:#ff5a4f">🗑 Supprimer les ${demo.n} comptes de démonstration</button>`:''}
     <div style="margin-top:14px;background:var(--iv);border:1px solid var(--line);border-radius:12px;padding:12px">
@@ -965,6 +971,7 @@ function openSecurity(){
       :r.error==='user'?'E-mail invalide.':r.error==='short'?'10 caractères minimum.':'Erreur.';};
 }
 $('#secBtn').onclick=openAudit;
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='auPw')openSecurity();});
 {const b=document.getElementById('setPwBtn'); if(b)b.onclick=openSecurity;}
 $('#outBtn').onclick=async()=>{
   await fetch(location.pathname,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'a=admin_logout'});
