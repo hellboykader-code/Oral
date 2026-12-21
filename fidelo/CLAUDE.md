@@ -500,46 +500,21 @@ projet passe par `git commit` + `git push`, jamais seulement par
 - **Support** : `src/config/support.ts` (tél/WhatsApp/e-mail publics du
   propriétaire) + feuille SupportSheet (Login, Dashboard, Réglages).
 
-## ⏸️ EN ATTENTE du « bda » (ابدا) du propriétaire — Notification de proximité
+## ✅ Notification de proximité Google Wallet — LIVRÉE (21 déc. 2026)
 
-Demandé le 20 déc. 2026, **validé dans le principe mais NE PAS commencer avant
-que le propriétaire écrive « bda / ابدا »**.
-
-**Besoin** : quand un client (qui n'a PAS d'application, seulement sa carte)
-passe près de la boutique (~30 m), il reçoit « Marhba bik… », message que le
-commerçant écrit lui-même.
-
-**Faisabilité (vérifiée, expliquée au propriétaire)** :
-- Carte web (navigateur) : **impossible** — aucun navigateur ne donne la
-  position en arrière-plan.
-- **Google Wallet** : possible via `merchantLocations` (≤ 10 lieux, sur la
-  classe/l'objet ; l'ancien `locations` est déprécié et ne déclenche rien).
-  Rayon, fréquence et (probablement) texte décidés par Google, pas 30 m
-  exacts → à TESTER sur un vrai téléphone avant de promettre aux commerçants.
-- **Apple Wallet** : `locations` + `relevantText` (texte du commerçant sur
-  l'écran verrouillé), rayon décidé par iOS (~100 m+). Nécessite un compte
-  Apple Developer (99 $/an) + génération .pkpass à construire de zéro →
-  phase 2.
-- 30 m exacts sans application côté client : impossible (contrainte
-  Google/Apple), déjà dit au propriétaire.
-
-**Plan convenu (phase 1 = Google Wallet)** :
-1. Nouveau fichier séparé `proximite.php` (comme `compte.php`, pour ne
-   JAMAIS devoir ré-uploader `lib.php` qui porte la vraie ADMIN_KEY) :
-   champs commerce `lat`, `lng`, `proxMsg` (+ adresse), géocodage de
-   l'adresse côté serveur (OSM Nominatim, gratuit, respecter sa politique
-   d'usage / User-Agent générique).
-2. `api.php` `settings_set` : enregistre ces champs.
-3. `gwallet.php` : ajoute `merchantLocations` (+ message) à la classe/aux
-   objets ; mise à jour en une fois des cartes existantes.
-4. `index.php` (Réglages web) : champ « Message de proximité » + adresse +
-   bouton « 📍 Localiser ma boutique » (géolocalisation navigateur).
-5. App mobile (`ShopInfoScreen`) : mêmes champs, **sans** permission GPS
-   (adresse → géocodage serveur) pour ne pas alourdir la revue Google Play.
-6. `carte.php` : rien à changer.
-7. Test isolation → zip → le propriétaire teste sur son téléphone (carte
-   ajoutée à Google Wallet, s'approcher de la boutique) → ensuite l'app.
-Phase 2 (plus tard) : Apple Wallet avec le même `proxMsg`.
+(Anciennement « en attente du bda ».) Phase 1 = Google Wallet ; Apple Wallet
+reste impossible sans compte Apple Developer (99 $/an) + génération .pkpass.
+- Position = `lat/lng` du commerce, venant de Google Places (`place_set` /
+  inscription) — PAS de géocodage Nominatim ni de GPS (l'app ne demande
+  aucune permission de localisation).
+- `proxMsg` (≤ 120 car.) : Réglages web (`#sProx`) + app (ShopInfo) →
+  `settings_set`. `gwallet.php` : `gw_class_extra()` ajoute à la CLASSE
+  `merchantLocations [{latitude, longitude}]` + `messages [{id:'prox',…}]` ;
+  `gw_ensure_class` compare position + message avant PATCH ;
+  `gw_class_refresh_later($sid)` (après la réponse HTTP) est appelé par
+  `settings_set`, `place_set`, `place_clear`.
+- Le moment/rayon d'affichage est décidé par Google (pas 30 m garantis) :
+  à TESTER sur un vrai téléphone Android avec une carte ajoutée à Wallet.
 
 ## 🗺️ Feuille de route validée par le propriétaire (20 déc. 2026) — app + site
 
@@ -684,3 +659,79 @@ choix : **les deux** (photos OU carte écrite, au choix du commerçant), sur le
   échappé, bouton carte + lien rejoindre, menu masqué → 404 public / 200
   commerçant, traversée `../` → 404) ; app : tsc, eslint, expo-doctor 20/20,
   export Metro Android (1118 modules). Jamais lancé sur un vrai téléphone ici.
+
+## ⭐ Bouton « Nos offres » (21 déc. 2026)
+
+- `index.php` : bouton étoile `#btnOffers` dans l'en-tête → `openOffers()`
+  (formule actuelle, essai restant, 3 cartes Mensuel/Annuel/À vie, portail
+  Stripe « Gérer mon abonnement · factures »). `showUpgrade()` (quota atteint)
+  ouvre la même feuille. `const PLAN_MAX` = `PLAN_FREE_MAX`.
+- `stripe-webhook.php` : pose `billing='stripe'` + `stripeCustomer` ; passage
+  à vie depuis un abonnement → `st_cancel_shop` de l'ancien (jamais 2
+  prélèvements) ; `subscription.deleted` ne rétrograde PAS un commerce à vie
+  ni un commerce Google Play.
+- `stripe.php` `st_portal_url()` + action `stripe_portal` (le portail client
+  doit être activé une fois dans le tableau de bord Stripe).
+- `stripe_checkout` refuse : `gplay` (abonné Play), `deja` (à vie),
+  `portal_needed` (déjà abonné → seul « à vie » ouvre un paiement).
+- `shop_public` expose `billing` (stripe|gplay|''), `portal`, `trialEnds`.
+
+## 🏷️ Badges NFC sécurisés — NTAG 424 DNA / SUN (21 déc. 2026)
+
+- `badge.php` (fichier séparé, fonctions + point d'entrée public) :
+  AES-CMAC RFC 4493 maison (`openssl` aes-128-ecb), déchiffrement PICC et
+  SDM MAC selon NXP AN12196 (SV2 = 3CC3 0001 0080 ‖ UID ‖ compteur LSB,
+  troncature aux octets impairs). **Validé** sur les vecteurs RFC 4493 ET le
+  vecteur NXP (clé 0, `EF963FF7…1E88` / `94EED9EE65337086` → UID
+  04DE5F1EACC040, compteur 61). Entrée MAC acceptée : vide OU « <p>&m= ».
+- Registre `data/badges.json` (verrou `db_lock('badges')`) :
+  `{id: {shop, kind: point|inscription, key (hex, point seulement), ctr, uid,
+  on, label, n, last}}`. Console → fiche commerce → « 🏷️ Badges NFC » (créer,
+  clé affichée une fois + « Voir la clé », copier l'URL, désactiver,
+  réinitialiser compteur, supprimer ; option « clé d'usine » 00… pour tests).
+- Badge **Point** : `badge.php?b=<id>&p=<PICC 32 hex>&m=<MAC 16 hex>` →
+  vérif signature, UID figé à la 1ʳᵉ lecture, compteur STRICTEMENT croissant
+  (URL rejouée = 403 « déjà utilisé »), puis `nfc_credit()` sur le client du
+  cookie `fidelo_card`. Badge **Inscription** : `badge.php?b=<id>` → carte du
+  client s'il a le cookie, sinon `rejoindre.php`.
+- **Limite par jour** `nfcDayMax` (1/2/3/5, 0 = sans limite, défaut 1 ;
+  Réglages web `#sNfcMax` + app ShopInfo) — jour Europe/Paris, champs client
+  `nfcD/nfcN`. Commune au badge statique historique `carte.php?nfc=<shopId>`
+  (toujours accepté, choix du propriétaire) qui passe aussi par `nfc_credit()`.
+  Limite atteinte → `carte.php?…&nfcmax=1` → toast « à demain ».
+- Testé en isolation : 15 cas (lecture OK, rejeu, MAC faux, autre puce,
+  mauvaise clé, compteur ancien, badge inconnu/désactivé, sans cookie,
+  limite 1 et 2/jour, statique avec/sans limite).
+- ⚠️ Programmer la puce (NXP TagWriter / TagXplorer) : URL de la console,
+  miroir PICC chiffré à la place des 32 zéros de `p=`, SDM MAC à la place des
+  16 zéros de `m=`, même clé pour SDM Meta Read et SDM File Read. Jamais
+  testé ici sur une vraie puce.
+
+## ▶️ Google Play Billing (21 déc. 2026)
+
+- Produits Play Console : `fidelo_mensuel`, `fidelo_annuel` (abonnements),
+  `fidelo_avie` (produit intégré, achat unique) → même champ `plan` que Stripe,
+  `billing='gplay'`, `gplayToken/gplayProduct/gplayExp`.
+- `playbilling.php` : compte de service (scope androidpublisher, JWT RS256,
+  jeton en cache `data/gplay-token.json`), `gp_check` (subscriptionsv2 /
+  products), `gp_ack`, `gp_apply`, `gp_cancel_shop` (suppression de compte),
+  + point d'entrée **RTDN** Pub/Sub push `playbilling.php?t=<hook>` (secret
+  32 hex créé par la console) : la notification ne sert qu'à savoir QUEL jeton
+  relire, l'état vient toujours de Google.
+- `api.php gplay_verify` (productId, token) : refuse `account` (identifiant
+  masqué ≠ sha256('fidelo-gplay:'+shopId), envoyé par l'app comme
+  `obfuscatedAccountId`, exposé `shop.gpAcct`), `used` (jeton rattaché à un
+  autre commerce, carte `settings.gplay.tokens[sha1(token)]`), `pending`,
+  `inactive`, `stripe` (déjà abonné par carte). Passage abonnement Play →
+  à vie : résilie l'ancien abonnement Play.
+- Console → « ▶️ Google Play » (`gp_set`/`gp_test`, JSON jamais renvoyé).
+- App : `expo-iap` 6.7.3 épinglé sur le Play Store (`app.json` →
+  `["expo-iap", {"android": {"store": "play"}}]`, `openiapStore=play`),
+  écran `OffersScreen` (Plus → Nos offres) : prix réels du Play Store,
+  achat → `gplayVerify` → `finishTransaction` → `refresh`. Abonné Stripe :
+  aucun achat proposé. Testé : tsc, eslint, expo-doctor 20/20, prebuild,
+  export Android (1142 modules). Serveur testé contre un faux Google
+  (14 cas : comptes, jetons, RTDN suspension/rétabli/résilié/expiré,
+  remboursement à vie, exclusivité). **Jamais testé avec le vrai Play Store**
+  (nécessite l'app publiée au moins en test interne).
+
