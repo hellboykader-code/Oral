@@ -6,6 +6,7 @@
    ================================================================== */
 declare(strict_types=1);
 mb_internal_encoding('UTF-8');
+if (!headers_sent()) header_remove('X-Powered-By');   // ne pas afficher la version de PHP
 
 define('FIDELO_ROOT', __DIR__);
 define('DATA_DIR', __DIR__ . '/data');
@@ -91,6 +92,15 @@ function cards_load(): array { return jread(CARDS_FILE) ?? []; }
 function cards_save(array $m): bool { return jwrite(CARDS_FILE, $m); }
 /* Met à jour l'index pour UN commerce (ses cartes et ses alias). */
 function cards_sync(string $shopId, array $clients): void {
+  /* data/cards.json est partagé par TOUS les commerces : sans verrou, deux
+     commerces qui écrivent en même temps perdaient les cartes de l'autre
+     (carte « introuvable » au scan suivant). */
+  $L = @fopen(DATA_DIR . '/.cardslock', 'c');
+  if ($L) @flock($L, LOCK_EX);
+  cards_sync_locked($shopId, $clients);
+  if ($L) { @flock($L, LOCK_UN); @fclose($L); }
+}
+function cards_sync_locked(string $shopId, array $clients): void {
   $m = cards_load();
   foreach ($m as $card => $sid) if ($sid === $shopId) unset($m[$card]);
   foreach ($clients as $c) {
@@ -211,8 +221,77 @@ function db_load(?string $hydrate = null): array {
     $db['settings']['promos'] = promos_defaut();
     jwrite(DB_FILE, $db);
   }
+  db_base_mark($db);
   if ($hydrate !== null && $hydrate !== '') shop_hydrate($db, $hydrate);
   return $db;
+}
+
+/* ---------- écritures concurrentes de l'index ----------
+   Chaque requête ne verrouille que SON commerce (api.php, carte.php…), mais
+   toutes réécrivent data/db.json en entier. Sans précaution, une requête
+   lente écrasait les changements faits entre-temps par une autre : mot de
+   passe de la console qui « revient » à l'ancien, clé Stripe effacée, kit
+   payé (webhook) perdu pendant que le commerçant actualise sa page…
+   → db_load() garde une copie de ce qu'il a lu ; db_save() relit le fichier
+   sous un verrou dédié et ne réécrit QUE ce que cette requête a modifié
+   (fusion à 3 voies : réglage par réglage, commerce par commerce, champ par
+   champ). Ce qu'une autre requête a changé entre-temps est conservé. */
+function db_base_mark(array &$db): void {
+  static $n = 0;
+  $id = 'b' . (++$n);
+  $GLOBALS['FIDELO_DB_BASES'][$id] = $db;
+  if (count($GLOBALS['FIDELO_DB_BASES']) > 8) array_shift($GLOBALS['FIDELO_DB_BASES']);
+  $db['_bid'] = $id;
+}
+/* fusion d'une valeur : si je n'y ai pas touché, la version disque gagne */
+function db_merge_val(bool $hasBase, $base, bool $hasMine, $mine, bool $hasDisk, $disk, bool &$keep) {
+  $mineChanged = $hasMine !== $hasBase || ($hasMine && $mine !== $base);
+  if ($mineChanged) { $keep = $hasMine; return $mine; }
+  $keep = $hasDisk; return $disk;
+}
+function db_merge_map(array $base, array $mine, array $disk): array {
+  $out = [];
+  foreach (array_keys($disk + $mine + $base) as $k) {
+    $keep = false;
+    $v = db_merge_val(array_key_exists($k, $base), $base[$k] ?? null,
+                      array_key_exists($k, $mine), $mine[$k] ?? null,
+                      array_key_exists($k, $disk), $disk[$k] ?? null, $keep);
+    if ($keep) $out[$k] = $v;
+  }
+  return $out;
+}
+function db_merge_shops(array $base, array $mine, array $disk): array {
+  $byId = function (array $l): array { $m = []; foreach ($l as $s) if (isset($s['id'])) $m[$s['id']] = $s; return $m; };
+  $B = $byId($base); $M = $byId($mine); $D = $byId($disk);
+  $ordre = array_keys($D);
+  foreach (array_keys($M) as $id) if (!isset($D[$id])) $ordre[] = $id;
+  $out = [];
+  foreach ($ordre as $id) {
+    $inB = isset($B[$id]); $inM = isset($M[$id]); $inD = isset($D[$id]);
+    if ($inM && !$inB) { $out[] = $M[$id]; continue; }              // créé par moi
+    if (!$inM && $inB) continue;                                     // supprimé par moi
+    if (!$inM) { if ($inD) $out[] = $D[$id]; continue; }             // inconnu de moi : disque
+    if (!$inD) {                                                     // supprimé ailleurs
+      if ($M[$id] !== $B[$id]) $out[] = $M[$id];                     // … mais modifié par moi
+      continue;
+    }
+    $out[] = db_merge_map($B[$id], $M[$id], $D[$id]);
+  }
+  return $out;
+}
+function db_merge_index(array $base, array $mine, array $disk): array {
+  $out = [];
+  foreach (array_keys($disk + $mine + $base) as $k) {
+    $hb = array_key_exists($k, $base); $hm = array_key_exists($k, $mine); $hd = array_key_exists($k, $disk);
+    if ($k === 'shops') { $out['shops'] = db_merge_shops($base['shops'] ?? [], $mine['shops'] ?? [], $disk['shops'] ?? []); continue; }
+    if (in_array($k, ['settings', '_rl'], true) && is_array($mine[$k] ?? null) && is_array($disk[$k] ?? null)) {
+      $out[$k] = db_merge_map(is_array($base[$k] ?? null) ? $base[$k] : [], $mine[$k], $disk[$k]); continue;
+    }
+    $keep = false;
+    $v = db_merge_val($hb, $base[$k] ?? null, $hm, $mine[$k] ?? null, $hd, $disk[$k] ?? null, $keep);
+    if ($keep) $out[$k] = $v;
+  }
+  return $out;
 }
 
 /* Charge les clients d'un commerce dans $db (et le marque comme « à écrire »). */
@@ -240,8 +319,23 @@ function db_save(array $db): bool {
     }
     unset($index['shops'][$i]['clients'], $index['shops'][$i]['events'], $index['shops'][$i]['_h']);
   }
+  $bid = (string)($index['_bid'] ?? ''); unset($index['_bid']);
+  $base = $GLOBALS['FIDELO_DB_BASES'][$bid] ?? null;
+  /* verrou court, dédié à l'index (pris en dernier, relâché aussitôt :
+     aucun risque d'interblocage avec les verrous des commerces) */
+  $L = @fopen(DATA_DIR . '/.indexlock', 'c');
+  if ($L) @flock($L, LOCK_EX);
+  if (is_array($base)) {
+    unset($base['_bid']);
+    $disk = jread(DB_FILE);
+    if (is_array($disk) && isset($disk['shops'])) $index = db_merge_index($base, $index, $disk);
+  }
   $ok = jwrite(DB_FILE, $index);
-  if ($ok) @chmod(DB_FILE, 0640);
+  if ($ok) {
+    @chmod(DB_FILE, 0640);
+    if ($bid !== '') $GLOBALS['FIDELO_DB_BASES'][$bid] = $index;
+  }
+  if ($L) { @flock($L, LOCK_UN); @fclose($L); }
   return $ok;
 }
 
@@ -281,6 +375,13 @@ function db_backup(): void {
 }
 
 /* ---------- helpers ---------- */
+/* Une image de quelques Mo peut faire 30 000 × 30 000 px une fois décodée et
+   épuiser la mémoire du serveur : on lit ses dimensions AVANT de la décoder. */
+function img_dims_ok(string $bin, int $maxSide = 8000, int $maxPx = 40000000): bool {
+  $i = @getimagesizefromstring($bin);
+  if (!$i || empty($i[0]) || empty($i[1])) return false;
+  return $i[0] <= $maxSide && $i[1] <= $maxSide && $i[0] * $i[1] <= $maxPx;
+}
 function e($s): string { return htmlspecialchars((string)($s ?? ''), ENT_QUOTES, 'UTF-8'); }
 function rid(int $n = 6): string { return substr(strtoupper(bin2hex(random_bytes($n))), 0, $n); }
 function tok(int $n = 20): string { return rtrim(strtr(base64_encode(random_bytes($n)), '+/', '-_'), '='); }
@@ -376,7 +477,17 @@ function rate_hit(array &$db, string $key, int $max, int $window): bool {
   $arr = array_values(array_filter($db['_rl'][$k] ?? [], fn($ts) => $ts > $t - $window));
   if (count($arr) >= $max) { $db['_rl'][$k] = $arr; return false; }
   $arr[] = $t; $db['_rl'][$k] = $arr;
-  if (count($db['_rl']) > 500) $db['_rl'] = array_slice($db['_rl'], -500, null, true);
+  /* Purge : d'abord les compteurs périmés (aucune fenêtre ne dépasse 24 h),
+     puis seulement les plus anciens. Avant, on coupait aveuglément à 500
+     entrées : quelqu'un pouvait inonder la table de clés bidon et effacer
+     le compteur qui protège la connexion à la console (essais illimités). */
+  if (count($db['_rl']) > 3000) {
+    foreach ($db['_rl'] as $kk => $ts) if (!$ts || max($ts) < $t - 86400) unset($db['_rl'][$kk]);
+    if (count($db['_rl']) > 3000) {
+      uasort($db['_rl'], fn($x, $y) => (max($y ?: [0])) <=> (max($x ?: [0])));
+      $db['_rl'] = array_slice($db['_rl'], 0, 3000, true);
+    }
+  }
   return true;
 }
 function rate_reset(array &$db, string $key): void {

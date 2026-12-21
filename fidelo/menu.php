@@ -67,6 +67,7 @@ function menu_photo_store(string $sid, string $raw, ?string &$err = null): ?stri
   $bin = base64_decode(substr($raw, strpos($raw, ',') + 1) ?: '', true);
   if ($bin === false || strlen($bin) > 6 * 1024 * 1024) { $err = 'size'; return null; }
   if (!function_exists('imagecreatefromstring')) { $err = 'gd'; return null; }
+  if (!img_dims_ok($bin)) { $err = 'image'; return null; }
   $src = @imagecreatefromstring($bin);
   if (!$src) { $err = 'image'; return null; }
   $sw = imagesx($src); $sh = imagesy($src);

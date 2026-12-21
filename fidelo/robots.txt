@@ -1,0 +1,10 @@
+User-agent: *
+Disallow: /api.php
+Disallow: /carte.php
+Disallow: /push.php
+Disallow: /badge.php
+Disallow: /lieu.php
+Disallow: /data/
+Allow: /
+
+Sitemap: https://fidelo.site/sitemap.xml

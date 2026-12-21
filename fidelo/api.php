@@ -458,6 +458,7 @@ case 'logo_set': {
   $bin = base64_decode(substr($raw, strpos($raw, ',') + 1) ?: '', true);
   if ($bin === false || strlen($bin) > 2 * 1024 * 1024) json_out(['ok'=>false,'error'=>'size'],400);
   if (!function_exists('imagecreatefromstring')) json_out(['ok'=>false,'error'=>'gd'],500);
+  if (!img_dims_ok($bin)) json_out(['ok'=>false,'error'=>'image'],400);
   $src = @imagecreatefromstring($bin);
   if (!$src) json_out(['ok'=>false,'error'=>'image'],400);
   // redimensionne dans 660×660 en gardant la transparence

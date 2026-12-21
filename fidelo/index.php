@@ -538,8 +538,8 @@ function closeSheet(){$('#sheet').classList.remove('on');}
 /* « Nos offres » : accès permanent aux formules (bouton étoile de l'en-tête).
    Aussi ouvert automatiquement quand le quota Découverte est atteint. */
 const OFFRES=[
-  {k:'mensuel',t:'Mensuel',p:'29 €',u:'/ mois',d:'Sans engagement, résiliable à tout moment.'},
-  {k:'annuel',t:'Annuel',p:'250 €',u:'/ an',d:'Près de 2 mois offerts par rapport au mensuel.',best:1},
+  {k:'mensuel',t:'Mensuel',p:'29 €',u:'/ mois',d:'Prélevé automatiquement chaque mois par carte. Sans engagement, résiliable à tout moment.'},
+  {k:'annuel',t:'Annuel',p:'250 €',u:'/ an',d:'Près de 2 mois offerts. Renouvelé automatiquement chaque année, résiliable à tout moment.',best:1},
   {k:'avie',t:'À vie',p:'525 €',u:'une seule fois',d:'Payé une fois, illimité pour toujours.'}];
 const PLAN_NOM={decouverte:'Découverte (gratuite)',mensuel:'Mensuel',annuel:'Annuel',avie:'À vie'};
 function openOffers(msg){

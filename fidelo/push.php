@@ -32,8 +32,16 @@ if ($a === 'peek') {
   json_out(['title' => 'Fidelo', 'body' => 'Vous avez une nouveauté.']);
 }
 
+/* Jeton anti-CSRF : celui de la console (admin) ou celui de l'espace commerçant. */
+function push_csrf_ok(bool $admin): bool {
+  $sent = (string)($_SERVER['HTTP_X_CSRF'] ?? ($_POST['_csrf'] ?? ''));
+  $tok = $admin ? (string)($_SESSION['acsrf'] ?? '') : (string)($_SESSION['csrf'] ?? '');
+  return $tok !== '' && hash_equals($tok, $sent);
+}
+
 if ($a === 'keygen') {
   if (empty($_SESSION['admin'])) json_out(['ok' => false, 'error' => 'auth'], 401);
+  if (!push_csrf_ok(true)) json_out(['ok' => false, 'error' => 'csrf'], 403);
   $pub = vapid_ensure($db);
   json_out($pub ? ['ok' => true, 'pub' => $pub] : ['ok' => false, 'error' => 'openssl']);
 }
@@ -43,15 +51,17 @@ if ($a === 'send') {
   $card = preg_replace('/[^A-Za-z0-9_-]/', '', $_POST['card'] ?? '');
   $title = mb_substr(trim($_POST['title'] ?? 'Fidelo'), 0, 60);
   $body  = mb_substr(trim($_POST['body'] ?? ''), 0, 160);
-  $ok = !empty($_SESSION['admin']);
-  if (!$ok && ($sid = current_shop_id())) {
+  $ok = !empty($_SESSION['admin']) && push_csrf_ok(true);
+  if (!$ok && ($sid = current_shop_id()) && push_csrf_ok(false)) {
     // le commerçant ne peut viser qu'un client de SON commerce
     $s = shop_ref($db, $sid);
     foreach (($s['clients'] ?? []) as $c) if (($c['card'] ?? '') === $card) { $ok = true; break; }
   }
   if (!$ok) json_out(['ok' => false, 'error' => 'auth'], 401);
   if (empty($db['settings']['vapidPem'])) json_out(['ok' => false, 'error' => 'novapid'], 400);
-  json_out(push_to_card($db, $card, $title, $body ?: 'Un cadeau vous attend, revenez !', $_POST['url'] ?? './carte.php?c=' . $card));
+  /* le lien de la notification mène TOUJOURS à la carte du client (jamais une
+     adresse fournie par la requête : pas de redirection vers un site tiers) */
+  json_out(push_to_card($db, $card, $title, $body ?: 'Un cadeau vous attend, revenez !', './carte.php?c=' . $card));
 }
 
 /* Message groupé : le commerçant envoie une notification à TOUS ses clients

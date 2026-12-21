@@ -22,6 +22,7 @@ if ($nfcShop !== '') {
   $cookieCard = preg_replace('/[^A-Za-z0-9_-]/', '', $_COOKIE['fidelo_card'] ?? '');
   $db0 = db_load();
   $shop0 = shop_ref($db0, $nfcShop);
+  if (!$shop0) { header('Location: ' . $base . '/accueil.php'); exit; }   // puce inconnue : rien n'est écrit
   $join = $shop0['joinToken'] ?? '';
   $fallback = $join !== '' ? ($base . '/rejoindre.php?s=' . rawurlencode($join)) : ($base . '/accueil.php');
   if ($cookieCard === '') { header('Location: ' . $fallback); exit; }

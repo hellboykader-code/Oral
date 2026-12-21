@@ -792,7 +792,7 @@ let tT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on
 async function api(a,d={}){const b=new URLSearchParams({a,_csrf:ACSRF,...d});const r=await fetch(BASE+'/console.php',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:b});return r.json();}
 $$('.st').forEach(sel=>sel.onchange=async()=>{const r=await api('status',{id:sel.dataset.id,st:sel.value});toast(r.ok?'✓ Statut mis à jour':'Erreur');if(r.ok)setTimeout(()=>location.reload(),700);});
 $$('.pl').forEach(sel=>sel.onchange=async()=>{const r=await api('plan',{id:sel.dataset.id,pl:sel.value});toast(r.ok?'✓ Formule mise à jour':'Erreur');if(r.ok)setTimeout(()=>location.reload(),700);});
-$('#pushBtn').onclick=async()=>{const r=await fetch(BASE+'/push.php',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'a=keygen'}).then(x=>x.json());
+$('#pushBtn').onclick=async()=>{const r=await fetch(BASE+'/push.php',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'a=keygen&_csrf='+encodeURIComponent(ACSRF)}).then(x=>x.json());
   toast(r.ok?'🔔 Notifications push activées (clés VAPID générées)':'Erreur : '+(r.error||''));if(r.ok)setTimeout(()=>location.reload(),900);};
 /* ---- Google Wallet : réglages propriétaire ---- */
 const GRACE=<?= (int)($db['settings']['grace'] ?? 14) ?>;

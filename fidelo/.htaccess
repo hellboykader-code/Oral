@@ -7,6 +7,9 @@ DirectoryIndex accueil.php index.php
 # Lien court d'inscription : /j/CODE  ->  rejoindre.php?j=CODE
 <IfModule mod_rewrite.c>
   RewriteEngine On
+  # www.fidelo.site → fidelo.site (une seule adresse officielle, http ou https)
+  RewriteCond %{HTTP_HOST} ^www\.fidelo\.site$ [NC]
+  RewriteRule ^ https://fidelo.site%{REQUEST_URI} [R=301,L]
   # Forcer HTTPS (cookies sécurisés, caméra, push l'exigent)
   RewriteCond %{HTTPS} !=on
   RewriteCond %{HTTP:X-Forwarded-Proto} !=https
@@ -78,7 +81,12 @@ DirectoryIndex accueil.php index.php
 # Le noyau et les modules internes ne sont jamais appelés directement
 # (stripe-webhook.php N'EST PAS concerné : Stripe doit pouvoir l'appeler directement,
 # son authenticité vient de la signature du webhook, pas d'un accès direct interdit)
-<FilesMatch "^(lib|gwallet|stripe)\.php$">
+<FilesMatch "^(lib|gwallet|stripe|kit|compte|relance|pushlib)\.php$">
   Require all denied
 </FilesMatch>
+
+# robots.txt doit rester lisible par les moteurs (la règle .txt ci-dessus le bloquait)
+<Files "robots.txt">
+  Require all granted
+</Files>
 

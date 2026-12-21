@@ -33,5 +33,10 @@ self.addEventListener('push', e => {
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  e.waitUntil(clients.openWindow(e.notification.data && e.notification.data.url ? e.notification.data.url : './'));
+  let u = './';
+  try {
+    const t = new URL((e.notification.data && e.notification.data.url) || './', self.location.href);
+    if (t.origin === self.location.origin) u = t.href;   // jamais un site tiers
+  } catch (_) {}
+  e.waitUntil(clients.openWindow(u));
 });
