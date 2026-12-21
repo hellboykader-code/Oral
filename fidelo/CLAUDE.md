@@ -764,3 +764,43 @@ commerce** : `rejoindre.php` lit le cookie `fidelo_card`, et si la carte est à
 CE commerce → redirige vers `carte.php?c=…&scan=1` (plus de formulaire). Lien
 « Ce n'est pas vous ? » → `rejoindre.php?s=…&nouveau=1` (force le formulaire).
 `carte.php?a=get` expose désormais `shop.join` toujours (déjà public via le QR).
+
+## 💚 Relance auto des absents + bilan mensuel par e-mail (21 déc. 2026)
+
+- `relance.php` (fichier séparé) : `winback_cfg` (wbOn défaut on, wbDays
+  21/30/45/60 défaut 30, wbGift 0-3 défaut 1, wbMsg ≤ 160 car. avec
+  `{prenom}`/`{commerce}`), `winback_targets` (≥ 1 visite, absent depuis N
+  jours mais < 365 j, une seule relance par absence : `wbAt < last`, ni
+  vierge ni corbeille, max 150/passage), `winback_process` (cadeau + `msg` +
+  `notif` + évènement `winback`, puis push APRÈS la réponse). ⚠️ Le push
+  après réponse ne doit NI verrouiller NI écrire (le flock du shard est
+  encore tenu pendant les shutdown functions → interblocage).
+- **Statistiques mensuelles** `data/shops/<id>.stats.json` : `stats_roll()`
+  appelé dans `shard_write` AVANT la troncature des 300 évènements (curseur
+  lastAt/lastAtN = pas de double comptage). `wbBack` = clients revenus après
+  une relance (1er point après `wbAt`).
+- `report_stats/report_html/report_send` : e-mail HTML noir/vert (passages
+  vs mois précédent, nouveaux, fidèles, cadeaux, avis ouverts, relancés,
+  revenus). `report_due` : le mois précédent, une seule fois (`repSent`),
+  pas pour un commerce créé ce mois-ci, désactivable (`repOn`).
+- Déclenchement : `daily_auto()` une fois/jour (garde `autoDay`) depuis
+  l'action `home` ET `cron.php` (CLI, ou URL `?k=ADMIN_KEY` sinon 403).
+  Cron cPanel conseillé : `php /home/<compte>/public_html/cron.php` 1×/jour.
+- `pushlib.php` : fonctions VAPID extraites de `push.php` (réutilisées par
+  relance.php). api.php : `bilan`, `bilan_mail` (3/h), `relance` devenu RÉEL
+  (message + push, `deja` si < 20 h). Carte : action `avis` (clic sur
+  « Laisser un avis » compté 1×/jour/carte).
+- UI : onglet Stats → panneau « Votre bilan » + feuille « ⚙️ Relance &
+  rapport » ; Réglages → « 💚 Relance auto & bilan mensuel ».
+- Testé en isolation (5 clients synthétiques : 2 relancés, 3 ignorés à
+  raison, 2ᵉ passage idempotent, retour compté). `mail()` non testable ici
+  (pas de sendmail) → tester en live avec « Recevoir le bilan maintenant ».
+
+## 🌐 Site : section « Tout est inclus » (21 déc. 2026, zip uniquement)
+
+`accueil.php` : section `#fonctions` insérée APRÈS `#spacer` (le film 3D
+calcule sa progression uniquement sur la hauteur de `#spacer` → aucun impact)
+et avant `<footer>`, fond noir, `z-index:5` : tableau 2 étapes, NFC, relance
+auto, bilan mensuel, proximité Wallet, messages groupés, bienvenue/parrainage/
+anniversaire, menu, CTA « Tout ça dès 0 € ». `tarifs.php` : bandeau « Dans
+chaque formule » + ligne « Toutes les fonctions » = Incluses. Jamais en git.
