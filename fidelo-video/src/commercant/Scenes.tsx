@@ -388,7 +388,7 @@ export const CBilan: React.FC = () => {
 
 /* 7 · Simple : sans appli, sans commission */
 const POINTS = [
-  "Sans application à installer",
+  "Aucune appli pour vos clients",
   "Sans commission sur vos ventes",
   "Un QR code sur le comptoir",
 ];

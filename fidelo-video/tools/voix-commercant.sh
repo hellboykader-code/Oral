@@ -23,7 +23,7 @@ dire CPoints "Chaque achat lui rapporte un point. Au bout, un cadeau que vous ch
 dire CRelance "Un habitué ne vient plus depuis un mois ? Fidelo lui envoie un message, avec un petit cadeau. Tout seul." 0.88
 dire CAvis "Après chaque passage, sa carte l'invite à laisser un avis Google. Plus de fidèles, plus d'avis." 0.88
 dire CBilan "Et chaque mois, votre bilan arrive par e-mail : passages, nouveaux clients, clients revenus." 0.88
-dire CSimple "Pas d'application à installer. Pas de commission sur vos ventes. Un QR code sur le comptoir suffit." 0.88
+dire CSimple "Vos clients n'ont aucune application à installer. Pas de commission sur vos ventes. Un QR code sur le comptoir suffit." 0.88
 dire COffre "Fidelo : gratuit jusqu'à vingt clients, sans carte bancaire. Rendez-vous sur fidelo point site." 0.88
 echo "$GEN };" > src/commercant/voix.gen.ts
 echo "OK → src/commercant/voix.gen.ts"

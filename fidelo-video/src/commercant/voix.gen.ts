@@ -1,1 +1,1 @@
-export const VOIX2: Record<string, number> = { "CAccroche": 4.179592, "CHabitue": 5.955918, "CPoints": 5.799184, "CRelance": 6.269388, "CAvis": 5.537959, "CBilan": 5.590204, "CSimple": 5.668571, "COffre": 5.511837, };
+export const VOIX2: Record<string, number> = { "CAccroche": 4.048980, "CHabitue": 5.799184, "CPoints": 5.903673, "CRelance": 6.034286, "CAvis": 5.564082, "CBilan": 5.694694, "CSimple": 6.765714, "COffre": 5.459592, };

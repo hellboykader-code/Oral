@@ -19,7 +19,7 @@ export const SCENES2: { id: string; C: React.FC; d: number; t: Entree }[] = [
   { id: "CRelance", C: CRelance, d: 215, t: "fondu" },
   { id: "CAvis", C: CAvis, d: 200, t: { seed: 5, hue: 0 } },
   { id: "CBilan", C: CBilan, d: 200, t: "fondu" },
-  { id: "CSimple", C: CSimple, d: 195, t: { seed: 8, hue: 10 } },
+  { id: "CSimple", C: CSimple, d: 225, t: { seed: 8, hue: 10 } },
   { id: "COffre", C: Offre, d: 230, t: { seed: 6, hue: 0 } },
 ];
 
