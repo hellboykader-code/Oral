@@ -444,11 +444,25 @@ if ($a !== '') {
 
   if ($a === 'places_test') {
     if (!places_on($db)) json_out(['ok'=>false,'error'=>'off','hint'=>'Aucune clé enregistrée.']);
-    $l = places_search($db, 'Tour Eiffel', $code);
+    $l = places_search($db, 'Tour Eiffel', $code, $gerr);
     if ($code === 200) json_out(['ok'=>true,'n'=>count($l)]);
-    $hint = $code === 403 ? "Clé refusée : activez « Places API (New) » sur le projet Google Cloud de cette clé, et vérifiez ses restrictions (aucune restriction « référent HTTP » : c'est le serveur qui appelle)."
-          : ($code === 400 ? 'Clé invalide.' : ($code === 0 ? 'Google injoignable depuis le serveur.' : 'Erreur Google HTTP ' . $code));
-    json_out(['ok'=>false,'error'=>'http'.$code,'hint'=>$hint]);
+    /* Un 403 Google peut avoir plusieurs causes : on traduit la raison exacte. */
+    $g = (string)$gerr;
+    if (stripos($g, 'SERVICE_DISABLED') !== false || stripos($g, 'has not been used') !== false)
+      $hint = "« Places API (New) » n'est pas activée sur le projet de cette clé : Google Cloud → API et services → Bibliothèque → « Places API (New) » → Activer (puis attendre 2-3 min).";
+    elseif (stripos($g, 'API_KEY_SERVICE_BLOCKED') !== false || stripos($g, 'are blocked') !== false)
+      $hint = "La clé est restreinte et « Places API (New) » n'est pas dans sa liste : Identifiants → la clé → Restrictions d'API → cocher « Places API (New) » → Enregistrer.";
+    elseif (stripos($g, 'BILLING') !== false || stripos($g, 'billing') !== false)
+      $hint = "Facturation non activée sur le projet : Google Cloud → Facturation → associer un compte de facturation (Google Maps Platform l'exige, avec 200 $/mois offerts).";
+    elseif (stripos($g, 'REFERRER') !== false || stripos($g, 'referer') !== false || stripos($g, 'IP_ADDRESS') !== false || stripos($g, 'ANDROID') !== false || stripos($g, 'IOS') !== false)
+      $hint = "Restriction d'application incompatible : Identifiants → la clé → Restrictions d'application → « Aucune » (c'est le serveur qui appelle Google).";
+    elseif ($code === 400 || stripos($g, 'API_KEY_INVALID') !== false)
+      $hint = 'Clé invalide (mal copiée ?).';
+    elseif ($code === 0)
+      $hint = 'Google injoignable depuis le serveur.';
+    else
+      $hint = "Clé refusée (HTTP $code).";
+    json_out(['ok'=>false,'error'=>'http'.$code,'hint'=>$hint,'google'=>$g]);
   }
 
   /* ---- Badges NFC (registre data/badges.json, verrou dédié) ---- */
@@ -845,7 +859,8 @@ $('#plBtn').onclick=()=>{
   $('#plT').onclick=async()=>{
     $('#plMsg').textContent='Test en cours…';
     const r=await api('places_test');
-    $('#plMsg').innerHTML=r.ok?'✅ Google Places répond.':'❌ '+escH(r.hint||r.error||'échec');};
+    $('#plMsg').innerHTML=r.ok?'✅ Google Places répond.':'❌ '+escH(r.hint||r.error||'échec')
+      +(r.google?'<div style="margin-top:6px;font-size:12px;color:var(--muted)">Réponse Google : '+escH(r.google)+'</div>':'');};
 };
 
 /* ---- Sécurité du compte propriétaire ---- */

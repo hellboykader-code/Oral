@@ -20,8 +20,8 @@ function places_on(array $db): bool { return places_key($db) !== ''; }
 
 /* Recherche texte (nom + ville/adresse). Retourne [] si rien / erreur.
    Champs demandés au strict minimum (id, nom, adresse, position). */
-function places_search(array $db, string $q, ?int &$code = null): array {
-  $key = places_key($db); $code = 0;
+function places_search(array $db, string $q, ?int &$code = null, ?string &$gerr = null): array {
+  $key = places_key($db); $code = 0; $gerr = '';
   if ($key === '' || mb_strlen($q) < 3) return [];
   $ch = curl_init('https://places.googleapis.com/v1/places:searchText');
   curl_setopt_array($ch, [
@@ -35,7 +35,15 @@ function places_search(array $db, string $q, ?int &$code = null): array {
       'languageCode' => 'fr', 'regionCode' => 'FR', 'pageSize' => 6]),
   ]);
   $raw = curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
-  if ($code !== 200 || !$raw) return [];
+  if ($code !== 200 || !$raw) {
+    /* Raison exacte renvoyée par Google (SERVICE_DISABLED, API_KEY_SERVICE_BLOCKED,
+       BILLING_DISABLED…) — sert au diagnostic de la console, jamais montrée au public. */
+    $j = json_decode((string)$raw, true);
+    $reason = '';
+    foreach (($j['error']['details'] ?? []) as $d) if (!empty($d['reason'])) { $reason = (string)$d['reason']; break; }
+    $gerr = trim($reason . ' ' . mb_substr((string)($j['error']['message'] ?? ''), 0, 300));
+    return [];
+  }
   $out = [];
   foreach ((json_decode($raw, true)['places'] ?? []) as $p) {
     $id = preg_replace('/[^A-Za-z0-9_-]/', '', (string)($p['id'] ?? ''));
