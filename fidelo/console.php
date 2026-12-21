@@ -4,7 +4,7 @@
    La clé n'est JAMAIS renvoyée au navigateur ni stockée en clair côté
    client : elle ouvre une session admin, puis on travaille en session.
    ================================================================== */
-require __DIR__ . '/lib.php'; require __DIR__ . '/gwallet.php'; require __DIR__ . '/stripe.php'; require __DIR__ . '/lieu.php'; require __DIR__ . '/badge.php'; require __DIR__ . '/playbilling.php'; fidelo_session();
+require __DIR__ . '/lib.php'; require __DIR__ . '/gwallet.php'; require __DIR__ . '/stripe.php'; require __DIR__ . '/lieu.php'; require __DIR__ . '/badge.php'; require __DIR__ . '/playbilling.php'; require __DIR__ . '/kit.php'; fidelo_session();
 $LOCK = db_lock();   // sérialise les écritures concurrentes (lecture-modification-écriture)
 $base = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
 
@@ -315,6 +315,39 @@ if ($a !== '') {
     $db['settings']['admin'] = ['user'=>$u, 'passHash'=>password_hash($new, PASSWORD_DEFAULT), 'at'=>now()];
     db_save($db);
     json_out(['ok'=>true]);
+  }
+
+  /* ---- Kits comptoir (commandes payées par Stripe, cf. kit.php) ---- */
+  if ($a === 'kit_list' || $a === 'kit_set') {
+    if ($a === 'kit_set') {
+      $sh = &shop_ref($db, (string)($_POST['id'] ?? '')); if (!$sh) json_out(['ok'=>false,'error'=>'notfound'],404);
+      $st = (string)($_POST['st'] ?? '');
+      if (!isset(KIT_ST[$st])) json_out(['ok'=>false,'error'=>'st'],400);
+      $found = false; $avant = ''; $kk = [];
+      foreach ($sh['kits'] ?? [] as $i => $k) if (($k['id'] ?? '') === ($_POST['k'] ?? '')) {
+        $found = true; $avant = $k['st'] ?? '';
+        $sh['kits'][$i]['st'] = $st; $sh['kits'][$i]['stAt'] = now();
+        if (isset($_POST['track'])) $sh['kits'][$i]['track'] = mb_substr(trim((string)$_POST['track']), 0, 60);
+        $kk = $sh['kits'][$i];
+      }
+      if (!$found) json_out(['ok'=>false,'error'=>'kit'],404);
+      db_save($db);
+      /* Le commerçant est prévenu quand son kit part (ou l'attend). */
+      if ($st !== $avant && in_array($st, ['expedie','pret'], true)) {
+        $txt = $st === 'expedie'
+          ? "Bonjour,\n\nVotre kit comptoir Fidelo est en route 📦" . (($kk['track'] ?? '') !== '' ? "\nSuivi La Poste : " . $kk['track'] . "\nhttps://www.laposte.fr/outils/suivre-vos-envois?code=" . rawurlencode($kk['track']) : '')
+          : "Bonjour,\n\nVotre kit comptoir Fidelo est prêt ✅\nRetrait : " . kit_retrait_txt();
+        kit_mail((string)$sh['email'], $st === 'expedie' ? 'Votre kit Fidelo est en route 📦' : 'Votre kit Fidelo est prêt ✅',
+          $txt . "\n\nPosez la carte de comptoir près de la caisse et suivez le guide dans votre espace Fidelo.\n\nL'équipe Fidelo");
+      }
+    }
+    $out = [];
+    foreach ($db['shops'] as $o) foreach ($o['kits'] ?? [] as $k)
+      $out[] = ['shop'=>$o['id'], 'shopName'=>$o['name'], 'email'=>$o['email'], 'id'=>$k['id'] ?? '', 'at'=>(int)($k['at'] ?? 0),
+        'st'=>$k['st'] ?? 'paye', 'dl'=>$k['dl'] ?? 'livraison', 'amt'=>(int)($k['amt'] ?? 0), 'name'=>$k['name'] ?? '',
+        'tel'=>$k['tel'] ?? '', 'adr'=>$k['adr'] ?? '', 'track'=>$k['track'] ?? ''];
+    usort($out, fn($x, $y) => (($y['st'] === 'paye') <=> ($x['st'] === 'paye')) ?: $y['at'] - $x['at']);
+    json_out(['ok'=>true, 'kits'=>$out]);
   }
 
   /* Fiche commerce : le propriétaire corrige nom, type, e-mail. */
@@ -698,6 +731,8 @@ select.st{padding:7px 10px;border-radius:9px;border:1.5px solid var(--line);back
     <button class="btn btn-g" id="plBtn" style="background:var(--card);border:1.5px solid var(--line);color:var(--text)"><?= places_on($db)?'📍 Google Places actif':'📍 Google Places' ?></button>
     <button class="btn btn-p" id="addBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg> Ajouter un commerce</button>
     <button class="btn btn-g" id="annBtn" style="background:var(--card);border:1.5px solid var(--line);color:var(--text)">📣 Annonce à tous les commerçants</button>
+    <?php $kAtraiter = 0; foreach ($db['shops'] as $o0) foreach ($o0['kits'] ?? [] as $k0) if (($k0['st'] ?? '') === 'paye') $kAtraiter++; ?>
+    <button class="btn btn-g" id="kitBtn" style="background:var(--card);border:1.5px solid <?= $kAtraiter ? 'var(--em)' : 'var(--line)' ?>;color:var(--text)">📦 Kits<?= $kAtraiter ? ' · ' . $kAtraiter . ' à traiter' : '' ?></button>
   </div>
   <div class="kpis">
     <div class="kpi hero"><div class="k">MRR · revenu mensuel</div><div class="v"><?= number_format($mrr,0,',',' ') ?> €</div><div class="sub"><?= count($actifs) ?> abonnés actifs</div></div>
@@ -1123,6 +1158,33 @@ $('#annBtn').onclick=()=>{
     else {toast('Erreur');$('#anO').disabled=false;$('#anO').textContent='Envoyer';}
   };
 };
+/* ---- Kits comptoir : commandes payées → préparer, expédier (suivi), remettre ---- */
+const KST={paye:'Payé — à préparer',expedie:'Expédié',pret:'Prêt à retirer',remis:'Reçu / remis',annule:'Annulé'};
+async function openKits(){const r=await api('kit_list');if(!r.ok){toast('Erreur');return;}renderKits(r.kits);}
+function renderKits(list){
+  const row=k=>`<div style="border:1px solid ${k.st==='paye'?'var(--em)':'var(--line)'};border-radius:12px;padding:10px 12px;margin-top:8px">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>${escH(k.shopName)}</b>
+      <span class="mono" style="font-size:12px;color:var(--muted)">#${escH(k.id)}</span>
+      <span style="font-size:12px">${k.dl==='retrait'?'🏬 Retrait':'🚚 Livraison'}</span>
+      <span style="margin-left:auto;font-size:12px;color:var(--muted)">${new Date(k.at*1000).toLocaleDateString('fr-FR')} · ${(k.amt/100).toFixed(2).replace('.',',')} €</span></div>
+    <div style="font-size:13px;margin-top:6px">${escH(k.name||'—')} · ${escH(k.tel||'—')} · ${escH(k.email)}</div>
+    ${k.adr?`<div style="font-size:13px;margin-top:2px">📍 ${escH(k.adr)}</div>`:''}
+    <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center">
+      <select class="inp kSt" data-k="${k.id}" style="max-width:200px">${Object.entries(KST).map(([v,l])=>`<option value="${v}" ${v===k.st?'selected':''}>${l}</option>`).join('')}</select>
+      ${k.dl==='livraison'?`<input class="inp kTr" data-k="${k.id}" maxlength="60" placeholder="N° de suivi La Poste" value="${escH(k.track)}" style="max-width:220px">`:''}
+      <button class="btn btn-p kOk" data-s="${k.shop}" data-k="${k.id}" style="padding:6px 12px;font-size:12.5px">Enregistrer</button></div></div>`;
+  $('#dlg').innerHTML=`<h3>📦 Kits comptoir</h3>
+    <div class="sub">19 € payés par carte (Stripe). Passer en « Expédié » ou « Prêt à retirer » envoie un e-mail au commerçant. Créez ses badges (fiche commerce → 🏷️ Badges NFC) avant l'envoi.</div>
+    ${list.length?list.map(row).join(''):'<div class="sub" style="margin-top:10px">Aucune commande pour le moment.</div>'}
+    <div class="drow"><button class="btn btn-g" id="kX">Fermer</button></div>`;
+  $('#mask').classList.add('on');
+  $('#kX').onclick=()=>location.reload();
+  $$('.kOk').forEach(b=>b.onclick=async()=>{
+    const st=$(`.kSt[data-k="${b.dataset.k}"]`).value, tr=$(`.kTr[data-k="${b.dataset.k}"]`);
+    const r=await api('kit_set',{id:b.dataset.s,k:b.dataset.k,st,...(tr?{track:tr.value.trim()}:{})});
+    if(r.ok){toast('✓ Kit mis à jour');renderKits(r.kits);}else toast('Erreur');});
+}
+$('#kitBtn').onclick=openKits;
 $$('.rst').forEach(b=>b.onclick=async()=>{
   if(!confirm('Réinitialiser l\'accès de '+b.dataset.nm+' ? Un nouveau mot de passe sera généré (l\'ancien cessera de marcher).'))return;
   const r=await api('reset',{id:b.dataset.id});if(r.ok)showCreds('Nouvel accès — '+b.dataset.nm,r);else toast('Erreur');});

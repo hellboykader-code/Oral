@@ -12,6 +12,7 @@
    ================================================================== */
 require __DIR__ . '/lib.php';
 require __DIR__ . '/stripe.php';
+require __DIR__ . '/kit.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -46,7 +47,16 @@ if (st_event_seen($db, $event['id'])) {
 $obj = $event['data']['object'] ?? [];
 $type = $event['type'];
 
-if ($type === 'checkout.session.completed') {
+$kitMail = null;
+if (in_array($type, ['checkout.session.completed', 'checkout.session.async_payment_succeeded'], true) && ($obj['metadata']['kind'] ?? '') === 'kit') {
+  /* Kit comptoir : enregistre la commande (idempotent par session). */
+  $shopId = $obj['client_reference_id'] ?? ($obj['metadata']['shop_id'] ?? '');
+  $s = &shop_ref($db, (string)$shopId);
+  if ($s) {
+    $k = kit_from_session($s, $obj);
+    if ($k) $kitMail = [$s['name'] ?? '', $s['email'] ?? '', $k];
+  }
+} elseif ($type === 'checkout.session.completed') {
   $shopId = $obj['client_reference_id'] ?? ($obj['metadata']['shop_id'] ?? '');
   $plan   = $obj['metadata']['plan'] ?? '';
   if ($shopId !== '' && in_array($plan, ['mensuel', 'annuel', 'avie'], true)) {
@@ -90,3 +100,12 @@ if ($type === 'checkout.session.completed') {
 
 db_save($db);
 echo json_encode(['ok' => true]);
+/* Prévenir le propriétaire d'une nouvelle commande de kit (après l'écriture). */
+if ($kitMail) {
+  [$nm, $em, $k] = $kitMail;
+  kit_mail(EDITEUR['inbox'], '📦 Nouveau kit Fidelo à ' . ($k['dl'] === 'retrait' ? 'préparer (retrait)' : 'expédier'),
+    "Commerce : $nm ($em)\nCommande : {$k['id']} — " . number_format($k['amt'] / 100, 2, ',', ' ') . " €\n"
+    . "Mode : " . ($k['dl'] === 'retrait' ? 'retrait à Créteil' : 'livraison') . "\n"
+    . "Nom : {$k['name']}\nTéléphone : {$k['tel']}\nAdresse : " . ($k['adr'] ?: '—') . "\n\n"
+    . "À traiter dans la console → 📦 Kits.");
+}

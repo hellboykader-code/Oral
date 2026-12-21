@@ -63,6 +63,7 @@ export default function MoreScreen() {
         </View>
       </View>
 
+      <Row icon="cube-outline" title="Kit comptoir" sub={shop?.kit ? 'Suivre ma commande' : 'Badges NFC + carte de comptoir · 19 €'} onPress={() => navigation.navigate('Kit')} />
       <Row icon="star-outline" title="Nos offres" sub="Formules et abonnement" onPress={() => navigation.navigate('Offers')} last />
 
       <Label>Mon commerce</Label>

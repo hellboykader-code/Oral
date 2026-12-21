@@ -579,7 +579,21 @@ function shop_public(array $s): array {
     'wbGift'       => max(0, min(3, (int)($s['wbGift'] ?? 1))),
     'wbMsg'        => (string)($s['wbMsg'] ?? ''),
     'repOn'        => ($s['repOn'] ?? true) !== false,
+    'kit'          => kit_public($s),
   ];
+}
+
+/* Kit comptoir (badges NFC + carte de comptoir) : dernière commande non
+   annulée, vue commerçant (cf. kit.php). null = jamais commandé. */
+function kit_public(array $s): ?array {
+  $l = $s['kits'] ?? [];
+  for ($i = count($l) - 1; $i >= 0; $i--) {
+    $k = $l[$i];
+    if (($k['st'] ?? '') === 'annule') continue;
+    return ['id'=>$k['id'] ?? '', 'st'=>$k['st'] ?? 'paye', 'dl'=>$k['dl'] ?? 'livraison',
+      'at'=>(int)($k['at'] ?? 0), 'track'=>(string)($k['track'] ?? '')];
+  }
+  return null;
 }
 
 /* Cadeau de bienvenue : points offerts au client qui crée sa carte lui-même

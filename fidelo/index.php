@@ -187,6 +187,7 @@ background:radial-gradient(70% 45% at 78% 8%,rgba(0,214,79,.18),transparent 60%)
   <div class="wrap">
     <!-- ACCUEIL -->
     <div class="screen on" data-s="home">
+      <div id="kitBox"></div>
       <div class="tiles"><div class="tile"><div class="n" id="tPts">0</div><div class="k">points aujourd'hui</div></div>
         <div class="tile"><div class="n" id="tCli">0</div><div class="k">clients</div></div>
         <div class="tile"><div class="n" id="tRw">0</div><div class="k">récompenses</div></div></div>
@@ -361,7 +362,57 @@ function enterApp(){
   $('#app').classList.add('on');
   $('#hShop').textContent=SHOP.name;$('#hIc').textContent=initials(SHOP.name);
   if(SHOP.alert)showAlertBanner(SHOP.alert);
-  loadHome();renderRewards();qBadge();flushQueue();
+  loadHome();renderRewards();qBadge();flushQueue();renderKit();kitReturn();
+}
+/* ---- Kit comptoir (badges NFC + carte de comptoir), 19 € — indispensable pour démarrer ---- */
+const KIT_ST={paye:'Payé — en préparation',expedie:'En route 📦',pret:'Prêt à retirer ✅',remis:'Reçu'};
+function renderKit(){
+  const box=$('#kitBox'); if(!box)return;
+  const k=SHOP.kit;
+  if(k&&k.st==='remis'){box.innerHTML='';return;}
+  if(!k){
+    box.innerHTML=`<div style="background:var(--card);border:1.5px solid var(--em);border-radius:16px;padding:14px 16px;margin-bottom:12px">
+      <div style="display:flex;gap:12px;align-items:center"><div style="font-size:30px">📦</div>
+        <div style="flex:1"><div style="font-weight:700;font-size:15px">Commandez votre kit comptoir</div>
+        <div style="font-size:12.5px;color:var(--muted);margin-top:2px">Badges NFC + carte de comptoir avec votre QR code — pour démarrer avec vos clients.</div></div></div>
+      <button class="btn btn-p" id="kitGo" style="width:100%;margin-top:12px">Recevoir mon kit · 19 €</button></div>`;
+    $('#kitGo').onclick=openKit;return;
+  }
+  const lab=KIT_ST[k.st]||k.st;
+  box.innerHTML=`<div style="background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 16px;margin-bottom:12px;display:flex;gap:12px;align-items:center">
+    <div style="font-size:26px">📦</div><div style="flex:1;font-size:13px"><b>Kit comptoir</b> · <span style="color:var(--em)">${esc(lab)}</span>
+    ${k.st==='expedie'&&k.track?`<div style="color:var(--muted);margin-top:2px">Suivi : <a href="https://www.laposte.fr/outils/suivre-vos-envois?code=${encodeURIComponent(k.track)}" target="_blank" style="color:var(--em)">${esc(k.track)}</a></div>`:''}
+    ${k.st==='pret'?`<div style="color:var(--muted);margin-top:2px">Retrait à Créteil, sur rendez-vous.</div>`:''}
+    ${k.st==='paye'?`<div style="color:var(--muted);margin-top:2px">${k.dl==='retrait'?'Nous vous prévenons dès qu\'il est prêt.':'Nous vous envoyons le numéro de suivi par e-mail.'}</div>`:''}</div></div>`;
+}
+function openKit(){
+  let dl='livraison';
+  sheet(`<h3 style="font-size:19px">📦 Votre kit comptoir</h3>
+    <p style="font-size:13px;color:var(--muted);margin:6px 0 12px">Tout pour démarrer : <b style="color:var(--text)">badges NFC</b> (inscription d'un geste + point à chaque achat) et <b style="color:var(--text)">carte de comptoir</b> avec votre QR code, préparés pour votre commerce.</p>
+    <div style="font-size:34px;font-weight:800;margin:4px 0 12px">19 €<span style="font-size:13px;font-weight:500;color:var(--muted)"> · paiement unique</span></div>
+    <div id="kitDl">
+      <button class="btn btn-g kdl on" data-v="livraison" style="display:block;width:100%;text-align:left;line-height:1.4;padding:12px 16px;margin-bottom:8px;border:1.5px solid var(--em)">🚚 <b>Livraison offerte</b> en France<br><span style="font-size:12px;color:var(--muted)">Adresse demandée au paiement · suivi La Poste par e-mail</span></button>
+      <button class="btn btn-g kdl" data-v="retrait" style="display:block;width:100%;text-align:left;line-height:1.4;padding:12px 16px;border:1.5px solid var(--line)">🏬 <b>Retrait à Créteil</b><br><span style="font-size:12px;color:var(--muted)">Sur rendez-vous, nous vous prévenons quand il est prêt</span></button>
+    </div>
+    <button class="btn btn-p" id="kitPay" style="width:100%;margin-top:14px">Payer 19 € par carte</button>
+    <div style="font-size:11.5px;color:var(--faint);text-align:center;margin-top:8px">Paiement sécurisé par Stripe · TVA non applicable, art. 293 B du CGI</div>`);
+  $$('.kdl').forEach(b=>b.onclick=()=>{dl=b.dataset.v;$$('.kdl').forEach(x=>x.style.borderColor='var(--line)');b.style.borderColor='var(--em)';});
+  $('#kitPay').onclick=async()=>{
+    $('#kitPay').disabled=true;$('#kitPay').textContent='Ouverture du paiement…';
+    const r=await api('kit_checkout',{dl});
+    if(r.ok&&r.url){location.href=r.url;return;}
+    $('#kitPay').disabled=false;$('#kitPay').textContent='Payer 19 € par carte';
+    toast(r.error==='deja'?'Votre kit est déjà commandé':r.error==='stripe_off'?'Paiement indisponible pour le moment — contactez-nous':'Erreur, réessayez');
+  };
+}
+/* Retour de Stripe : le webhook peut arriver quelques secondes après. */
+async function kitReturn(){
+  const q=new URLSearchParams(location.search).get('kit'); if(q===null)return;
+  history.replaceState(null,'',location.pathname);
+  if(q!=='ok'){toast('Paiement annulé');return;}
+  toast('✓ Paiement reçu — merci !');
+  for(let i=0;i<6&&!SHOP.kit;i++){await new Promise(r=>setTimeout(r,2500));const m=await api('me');if(m.auth&&m.shop)SHOP=m.shop;}
+  renderKit();
 }
 /* Formule Découverte : on montre les places restantes, sans alarmisme. */
 function showQuota(q,max){
@@ -961,6 +1012,7 @@ $('#btnSet').onclick=()=>{sheet(`<h3 style="font-size:18px">Réglages</h3>
   <div id="sLogoMsg" style="font-size:12px;color:var(--muted);margin-top:6px">Il apparaît sur la carte du client, l'affichette et Google Wallet.</div>
   <button class="btn btn-p" id="sOk" style="width:100%;margin-top:14px">Enregistrer</button>
   <button class="btn btn-g" id="sBilan" style="width:100%;margin-top:8px">💚 Relance auto & bilan mensuel</button>
+  <button class="btn btn-g" id="sKit" style="width:100%;margin-top:8px">📦 Mon kit comptoir</button>
   <button class="btn btn-g" id="sMenu" style="width:100%;margin-top:8px">📖 Mon menu <span style="font-weight:400;color:var(--muted)">(facultatif)</span></button>
   <button class="btn btn-p" id="sParrain" style="width:100%;margin-top:8px">🤝 Parrainer un commerçant — 2 mois offerts</button>
   <button class="btn btn-g" id="sExport" style="width:100%;margin-top:8px">⬇️ Exporter mes clients (Excel)</button>
@@ -976,6 +1028,7 @@ $('#btnSet').onclick=()=>{sheet(`<h3 style="font-size:18px">Réglages</h3>
     else toast(r.error==='googleReview'?'Lien Google invalide':'Erreur');};
   if(PLACES_ON)placeWire();
   $('#sBilan').onclick=openBilan;
+  $('#sKit').onclick=()=>{if(SHOP.kit){closeSheet();nav('home');renderKit();toast('Kit : '+(KIT_ST[SHOP.kit.st]||SHOP.kit.st));}else openKit();};
   /* Logo : lecture locale → envoi en base64 (aucune dépendance serveur). */
   $('#sLogoPick').onclick=()=>$('#sLogoFile').click();
   $('#sLogoFile').onchange=async e=>{

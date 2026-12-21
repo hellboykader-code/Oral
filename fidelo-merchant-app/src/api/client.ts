@@ -303,6 +303,10 @@ export function placeSet(placeId: string) {
 export function gplayVerify(productId: string, token: string) {
   return apiCall<ShopResult>('gplay_verify', { productId, token });
 }
+/* Kit comptoir (bien physique, 19 €) : renvoie l'URL de paiement Stripe. */
+export function kitCheckout(dl: 'livraison' | 'retrait') {
+  return apiCall<ApiResult & { url?: string }>('kit_checkout', { dl });
+}
 export function placeClear() {
   return apiCall<ShopResult>('place_clear');
 }

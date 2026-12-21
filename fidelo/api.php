@@ -4,7 +4,7 @@
    Toute action portant sur des clients est cloisonnée au commerce
    en SESSION : jamais un id de commerce venu de la requête.
    ================================================================== */
-require __DIR__ . '/lib.php'; require __DIR__ . '/gwallet.php'; require __DIR__ . '/stripe.php'; require __DIR__ . '/compte.php'; require __DIR__ . '/lieu.php'; require __DIR__ . '/menu.php'; require __DIR__ . '/playbilling.php'; require __DIR__ . '/relance.php';
+require __DIR__ . '/lib.php'; require __DIR__ . '/gwallet.php'; require __DIR__ . '/stripe.php'; require __DIR__ . '/compte.php'; require __DIR__ . '/lieu.php'; require __DIR__ . '/menu.php'; require __DIR__ . '/playbilling.php'; require __DIR__ . '/relance.php'; require __DIR__ . '/kit.php';
 fidelo_session();
 /* Verrou et chargement limités AU commerce connecté : deux commerces
    différents ne s'attendent plus, et on ne lit pas les clients des autres. */
@@ -267,6 +267,21 @@ case 'gplay_verify': {
   /* Passage d'un abonnement Play à l'achat « à vie » : on arrête l'ancien. */
   if ($pid === 'fidelo_avie' && ($ancien['gplayToken'] ?? '') !== '' && ($ancien['gplayToken'] ?? '') !== $tok) gp_cancel_shop($db, $ancien);
   json_out(['ok'=>true, 'shop'=>shop_public($ref)]);
+}
+
+/* Kit comptoir (bien physique, paiement unique Stripe — aussi depuis l'app :
+   hors facturation Google Play/Apple). La commande n'existe qu'après le
+   webhook signé ; ici on ne fait qu'ouvrir la page de paiement. */
+case 'kit_checkout': {
+  $dl = (string)($_POST['dl'] ?? '');
+  if (!in_array($dl, ['livraison','retrait'], true)) json_out(['ok'=>false,'error'=>'dl'],400);
+  if (!st_on($db)) json_out(['ok'=>false,'error'=>'stripe_off']);
+  $k = kit_last($ref);
+  if ($k && empty($_POST['encore'])) json_out(['ok'=>false,'error'=>'deja','kit'=>kit_public($ref)]);
+  if (!rate_hit($db, 'kit:' . $sid, 10, 3600)) { db_save($db); json_out(['ok'=>false,'error'=>'ratelimit'],429); }
+  db_save($db);
+  $r = kit_checkout_url($db, $ref, $dl);
+  json_out($r, $r['ok']?200:500);
 }
 
 case 'stripe_portal': {
