@@ -750,3 +750,17 @@ choix : **les deux** (photos OU carte écrite, au choix du commerçant), sur le
   remboursement à vie, exclusivité). **Jamais testé avec le vrai Play Store**
   (nécessite l'app publiée au moins en test interne).
 
+
+## 🪪 Tableau après scan — modèle « En 2 étapes » (21 déc. 2026)
+
+Choisi par le propriétaire parmi 5 maquettes (n° 3). `carte.php`
+`maybeShowWelcome()` : ① Gardez votre carte (Google Wallet sur Android si
+`M.gw`, sinon écran d'accueil ; masqué en PWA ou si déjà ajouté depuis ce
+téléphone lors d'un point — `localStorage fidelo_wl_<card>`), ② avis Google
+SANS contrepartie (étoiles décoratives). Étape faite → ✓ et la suivante s'allume.
+Déclencheurs : `?bienvenue=1` (inscription), `?pt=1` (point NFC), `?scan=1` /
+`?deja=1` (« Re-bonjour »). **Client déjà inscrit qui rescanne le QR du
+commerce** : `rejoindre.php` lit le cookie `fidelo_card`, et si la carte est à
+CE commerce → redirige vers `carte.php?c=…&scan=1` (plus de formulaire). Lien
+« Ce n'est pas vous ? » → `rejoindre.php?s=…&nouveau=1` (force le formulaire).
+`carte.php?a=get` expose désormais `shop.join` toujours (déjà public via le QR).

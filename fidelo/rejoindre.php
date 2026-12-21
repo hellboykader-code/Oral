@@ -24,6 +24,19 @@ if ($shop && $par !== '' && shop_ref_bonus($shop) > 0) {
 }
 $bonus = $shop ? shop_welcome_bonus($shop) : 0;
 
+/* Client DÉJÀ inscrit sur ce téléphone (cookie fidelo_card d'une carte de CE
+   commerce) : au lieu du formulaire, on l'emmène directement sur sa carte avec
+   le tableau « Wallet + avis » (?scan=1). ?nouveau=1 force le formulaire
+   (téléphone partagé, « Ce n'est pas moi »). */
+if ($shop && $_SERVER['REQUEST_METHOD'] !== 'POST' && empty($_GET['nouveau'])) {
+  $ck = preg_replace('/[^A-Za-z0-9_-]/', '', $_COOKIE['fidelo_card'] ?? '');
+  if ($ck !== '') foreach ($shop['clients'] ?? [] as $kc) {
+    if (($kc['card'] ?? '') !== '' && hash_equals($kc['card'], $ck) && empty($kc['corbeille']) && empty($kc['blank'])) {
+      header('Location: ' . ($base ?: '') . '/carte.php?c=' . rawurlencode($ck) . '&scan=1'); exit;
+    }
+  }
+}
+
 if ($shop && $_SERVER['REQUEST_METHOD'] === 'POST') {
   if (!hash_equals($_SESSION['csrf'] ?? '', $_POST['_csrf'] ?? '')) { $err = 'Session expirée, réessayez.'; }
   elseif (!rate_hit($db, 'join:' . client_ip(), 12, 3600)) { $err = 'Trop de demandes, réessayez plus tard.'; db_save($db); }

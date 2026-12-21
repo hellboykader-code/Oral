@@ -67,7 +67,7 @@ if ($a !== '') {
                  'brandAt' => (int)($s['brandAt'] ?? 1), 'googleReview' => $s['googleReview'] ?? '',
                  'welcomeBonus' => shop_welcome_bonus($s), 'refBonus' => shop_ref_bonus($s),
                  'hasMenu' => shop_has_menu($s), 'nfcDayMax' => shop_nfc_day_max($s),
-                 'join' => $rc !== '' ? ($s['joinToken'] ?? '') : '',
+                 'join' => $s['joinToken'] ?? '',   // déjà public (QR du comptoir) ; sert à « Créer une autre carte » et au parrainage
                  'c1' => brand_colors($s)[0], 'c2' => brand_colors($s)[1]],
       'rewards' => array_values($s['rewards'] ?? []),
       'client' => ['id' => $c['id'], 'name' => $c['name'], 'points' => (int)$c['points'],
@@ -313,6 +313,7 @@ h1,h2,h3{font-family:var(--disp);font-weight:600;letter-spacing:-.02em;margin:0}
     <div id="wMsgNote" class="wl-note"></div>
   </div>
   <button class="wl-btn wl-g" id="wClose">Passer</button>
+  <button class="wl-link" id="wNotMe" hidden>Ce n'est pas vous ? Créer une autre carte</button>
 </div></div>
 <div class="toast" id="toast"></div>
 <script>
@@ -364,30 +365,31 @@ $('#qrFull').onclick=e=>{if(e.target.id==='qrFull')$('#qrFull').classList.remove
 const WKEY='fidelo_wl_'+CARD;
 function inviteUrl(){return location.origin+BASE+'/rejoindre.php?s='+encodeURIComponent(M.shop.join)+'&par='+encodeURIComponent(M.client.rc);}
 function maybeShowWelcome(){
-  const p=new URLSearchParams(location.search), isNew=p.get('bienvenue')==='1', gotPoint=p.get('pt')==='1';
+  const p=new URLSearchParams(location.search), isNew=p.get('bienvenue')==='1', gotPoint=p.get('pt')==='1', back=p.get('scan')==='1'||p.has('deja');
   if(p.get('nfcmax')==='1'){
     history.replaceState(null,'',location.pathname+'?c='+encodeURIComponent(CARD));
     const n=M.shop.nfcDayMax||1;
     toast(n>1?'Maximum '+n+' points par jour via le badge — à demain !':'Votre point du jour est déjà validé — à demain !');
     return;
   }
-  if(!isNew&&!gotPoint)return;
+  if(!isNew&&!gotPoint&&!back)return;
   history.replaceState(null,'',location.pathname+'?c='+encodeURIComponent(CARD));
   const s=M.shop,c=M.client,prenom=(c.name||'').split(' ')[0];
-  $('#wTitle').textContent=isNew?'Bienvenue chez '+(s.name||'nous')+' 👋':'+1 point'+(prenom?', '+prenom:'')+' ! 🎉';
+  $('#wTitle').textContent=isNew?'Bienvenue chez '+(s.name||'nous')+' 👋':gotPoint?'+1 point'+(prenom?', '+prenom:'')+' ! 🎉':'Re-bonjour'+(prenom?' '+prenom:'')+' 👋';
+  $('#wNotMe').hidden=!back||!s.join;
   // cadeau de bienvenue
   const g=isNew?(c.welcomeGift||0):0; $('#wGift').hidden=!g;
   if(g){$('#wGiftN').textContent='+'+g;$('#wGiftD').textContent=(g>1?g+' points offerts, déjà':'1 point offert, déjà')+' sur votre carte';}
   // objectif : prochaine récompense (seulement après un passage, la bienvenue reste légère)
   const rw=(M.rewards||[]).slice().sort((a,b)=>a.pts-b.pts), nx=rw.find(r=>r.pts>c.points);
-  $('#wGoal').hidden=!(nx&&gotPoint);
-  if(nx&&gotPoint){const n=nx.pts-c.points;$('#wGoalT').textContent='Plus que '+n+' passage'+(n>1?'s':'')+' pour « '+nx.t+' »';
+  $('#wGoal').hidden=!(nx&&!isNew);
+  if(nx&&!isNew){const n=nx.pts-c.points;$('#wGoalT').textContent='Plus que '+n+' passage'+(n>1?'s':'')+' pour « '+nx.t+' »';
     $('#wGoalC').textContent=c.points+'/'+nx.pts;$('#wGoalF').style.width='0';setTimeout(()=>$('#wGoalF').style.width=Math.min(100,c.points/nx.pts*100)+'%',120);}
   // Étape 1 — Wallet : Google Wallet sur Android (si actif), sinon écran d'accueil.
   // Masquée si la carte est déjà installée (PWA) ou déjà ajoutée depuis ce téléphone.
   const android=/Android/i.test(navigator.userAgent), gw=!!(M.gw&&android);
   let saved=false; try{saved=localStorage.getItem(WKEY)==='1';}catch(e){}
-  const show1=!standalone&&!(saved&&!isNew), show2=!!s.googleReview;
+  const show1=!standalone&&!(saved&&gotPoint), show2=!!s.googleReview;
   $('#wStep1').hidden=!show1; $('#wStep2').hidden=!show2;
   $('#wWallet').innerHTML=gw?'<span class="wl-gwi"></span>Ajouter à Google Wallet'
     :'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Ajouter à l\'écran d\'accueil';
@@ -429,6 +431,7 @@ $('#wMsgSend').onclick=async()=>{
   }catch(e){$('#wMsgNote').style.color='#ff5a4f';$('#wMsgNote').textContent='Pas de connexion.';}
   $('#wMsgSend').disabled=false;
 };
+$('#wNotMe').onclick=()=>{location.href=BASE+'/rejoindre.php?s='+encodeURIComponent(M.shop.join)+'&nouveau=1';};
 $('#wClose').onclick=()=>$('#welcomeFull').classList.remove('on');
 $('#welcomeFull').onclick=e=>{if(e.target.id==='welcomeFull')$('#welcomeFull').classList.remove('on');};
 addEventListener('keydown',e=>{if(e.key==='Escape')$('#welcomeFull').classList.remove('on');});
@@ -485,7 +488,7 @@ document.getElementById('installBtn').onclick=async()=>{
 load();
 {const p=new URLSearchParams(location.search);
  // 'bienvenue' est maintenant géré par le bandeau riche (maybeShowWelcome, appelé après le chargement des données)
- if(p.has('deja'))setTimeout(()=>toast('👋 Vous avez déjà une carte — la voici.'),600);}
+ /* 'deja' / 'scan' : tableau « Re-bonjour » (maybeShowWelcome) */}
 // tenir la carte à jour (le commerçant vient d'ajouter un point / une récompense)
 setInterval(()=>{if(document.visibilityState==='visible')load();},20000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')load();});
