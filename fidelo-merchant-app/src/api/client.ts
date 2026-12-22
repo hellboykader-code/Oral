@@ -220,7 +220,30 @@ export function redeemReward(cid: string, rw: number) {
 
 /* Note sur un client (démo : canal gratuit push/WhatsApp géré ailleurs). */
 export function relance(cid: string) {
-  return apiCall<ApiResult>('relance', { cid });
+  return apiCall<ApiResult & { push?: boolean }>('relance', { cid });
+}
+
+/* ---------------- Relance auto & bilan du mois (relance.php) ---------------- */
+export interface BilanMois {
+  mois: string;
+  visites: number;
+  nouveaux: number;
+  retours: number;
+  avis: number;
+  total: number;
+}
+export interface BilanResult extends ApiResult {
+  cur: BilanMois;
+  prev: BilanMois;
+  wb: { on: boolean; days: number; gift: number; msg: string };
+  wbPending: number;
+  repOn: boolean;
+}
+export function getBilan() {
+  return apiCall<BilanResult>('bilan');
+}
+export function sendBilanMail() {
+  return apiCall<ApiResult & { to?: string }>('bilan_mail');
 }
 
 /* ---------------- Corbeille (suppressions, 30 j) ---------------- */
@@ -260,9 +283,16 @@ export function setSettings(fields: {
   refBonus?: number;
   nfcDayMax?: number;
   proxMsg?: string;
+  wbOn?: boolean;
+  wbDays?: number;
+  wbGift?: number;
+  wbMsg?: string;
+  repOn?: boolean;
 }) {
   const params: Record<string, string | number | undefined> = { ...fields } as never;
   if (fields.birthdayGift !== undefined) params.birthdayGift = fields.birthdayGift ? '1' : '0';
+  if (fields.wbOn !== undefined) params.wbOn = fields.wbOn ? '1' : '0';
+  if (fields.repOn !== undefined) params.repOn = fields.repOn ? '1' : '0';
   return apiCall<ShopResult>('settings_set', params);
 }
 
@@ -458,8 +488,16 @@ export function getAnnouncements() {
 }
 
 /* Statistiques : répartition par segment (sert aux compteurs du message groupé). */
+export interface Sleeper {
+  id: string;
+  name: string;
+  tel: string;
+  points: number;
+  days: number;
+}
 export interface StatsResult extends ApiResult {
   seg: Record<'champions' | 'fideles' | 'nouveaux' | 'endormis', number>;
+  sleepers?: Sleeper[];
   nClients: number;
   active: number;
 }
@@ -509,6 +547,8 @@ export function errorText(r: ApiResult, fallback = 'Une erreur est survenue. Ré
       return 'Trop de tentatives — réessayez dans quelques minutes.';
     case 'auth':
       return 'Session expirée — reconnectez-vous.';
+    case 'deja':
+      return 'Déjà relancé aujourd’hui.';
     default:
       return typeof r.message === 'string' && r.message ? r.message : fallback;
   }

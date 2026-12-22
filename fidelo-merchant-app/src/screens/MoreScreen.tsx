@@ -75,6 +75,7 @@ export default function MoreScreen() {
 
       <Label>Fidélité</Label>
       <Row icon="gift-outline" title="Récompenses" sub="Le catalogue de vos cadeaux" onPress={() => navigation.navigate('Rewards')} />
+      <Row icon="heart-outline" title="Relance auto & bilan" sub="Faire revenir les clients absents · bilan du mois" onPress={() => navigation.navigate('Bilan')} />
       <Row icon="person-add-outline" title="Parrainage" sub="Invitez d’autres commerçants" onPress={() => navigation.navigate('Parrainage')} last />
 
       <Label>Compte</Label>
