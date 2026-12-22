@@ -4,7 +4,7 @@
    Lecture seule côté client : le client ne peut PAS s'ajouter de
    points (anti-fraude). Petite API interne : abonnement Push.
    ================================================================== */
-require __DIR__ . '/lib.php'; require __DIR__ . '/gwallet.php'; require __DIR__ . '/badge.php';
+require __DIR__ . '/lib.php'; require __DIR__ . '/gwallet.php'; require __DIR__ . '/badge.php'; require_once __DIR__ . '/pushlib.php';
 $base = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
 $card = preg_replace('/[^A-Za-z0-9_-]/', '', $_GET['c'] ?? ($_POST['c'] ?? ''));
 
@@ -26,6 +26,12 @@ if ($nfcShop !== '') {
   $join = $shop0['joinToken'] ?? '';
   $fallback = $join !== '' ? ($base . '/rejoindre.php?s=' . rawurlencode($join)) : ($base . '/accueil.php');
   if ($cookieCard === '') { header('Location: ' . $fallback); exit; }
+  /* Ce lien fixe peut être recopié et rejoué depuis chez soi. Dès que le
+     commerce possède un badge « Point » sécurisé, il ne crédite plus rien :
+     il ouvre simplement la carte. */
+  foreach (badges_of($nfcShop) as $bg) if (($bg['kind'] ?? '') === 'point' && !empty($bg['on'])) {
+    header('Location: ' . $base . '/carte.php?c=' . rawurlencode($cookieCard)); exit;
+  }
   /* anti-rafale global sur la puce statique (verrou court, relâché avant le crédit) */
   $RL = db_lock();
   $dbr = db_load();
@@ -36,7 +42,7 @@ if ($nfcShop !== '') {
      points + N points max par jour et par client via NFC */
   $r = nfc_credit($nfcShop, $cookieCard, 'nfc');
   if ($r === 'nocard') { header('Location: ' . $fallback); exit; }
-  header('Location: ' . $base . '/carte.php?c=' . rawurlencode($cookieCard) . ['ok' => '&pt=1', 'recent' => '', 'max' => '&nfcmax=1'][$r]);
+  header('Location: ' . $base . '/carte.php?c=' . rawurlencode($cookieCard) . (['ok' => '&pt=1', 'max' => '&nfcmax=1'][$r] ?? ''));
   exit;
 }
 
@@ -113,8 +119,8 @@ if ($a !== '') {
   }
   if ($a === 'subscribe') {
     // enregistre l'abonnement push du client (gratuit)
-    $sub = json_decode($_POST['sub'] ?? '', true);
-    if (!$sub || empty($sub['endpoint'])) json_out(['ok' => false, 'error' => 'sub'], 400);
+    $sub = push_sub_clean(json_decode((string)($_POST['sub'] ?? ''), true));
+    if (!$sub) json_out(['ok' => false, 'error' => 'sub'], 400);
     $sid = $found['shop']['id'];
     foreach ($db['shops'] as $si => $s) foreach (($s['id'] === $sid ? $s['clients'] : []) as $ci => $c) {
       if (($c['card'] ?? '') === $card || in_array($card, $c['alias'] ?? [], true)) {
@@ -432,7 +438,7 @@ $('#wWallet').onclick=()=>{
   wlDone(1);
   if(gw) $('#gwBtn').click(); else $('#installBtn').click();
 };
-$('#wReview').onclick=()=>{ if(M.shop.googleReview){ wlDone(2); api('avis').catch(()=>{}); window.open(M.shop.googleReview,'_blank','noopener'); } };
+$('#wReview').onclick=()=>{ if(/^https?:\/\//i.test(M.shop.googleReview||'')){ wlDone(2); api('avis').catch(()=>{}); window.open(M.shop.googleReview,'_blank','noopener'); } };
 $('#wMsgToggle').onclick=()=>{$('#wMsgForm').hidden=false;$('#wMsgToggle').hidden=true;$('#wMsgText').focus();};
 $('#wMsgSend').onclick=async()=>{
   const t=$('#wMsgText').value.trim(); if(!t)return;

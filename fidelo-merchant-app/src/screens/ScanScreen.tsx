@@ -34,6 +34,7 @@ export default function ScanScreen() {
   const route = useRoute<RouteProp<RootStackParamList, 'Scan'>>();
   const insets = useSafeAreaInsets();
   const { shop } = useAuth();
+  const shopId = shop?.id ?? '';
   const [permission, requestPermission] = useCameraPermissions();
   const [active, setActive] = useState(true);
   const [torch, setTorch] = useState(false);
@@ -66,14 +67,14 @@ export default function ScanScreen() {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       setOutcome({ kind: 'notfound' });
     } else if (r.error === 'network' && !force) {
-      enqueueScan(card);
+      enqueueScan(card, shopId);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       setOutcome({ kind: 'error', message: 'Hors ligne — le point est mémorisé et sera crédité automatiquement au retour du réseau.' });
     } else {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       setOutcome({ kind: 'error', message: api.errorText(r) });
     }
-  }, []);
+  }, [shopId]);
 
   const onBarcodeScanned = useCallback(
     (result: BarcodeScanningResult) => {

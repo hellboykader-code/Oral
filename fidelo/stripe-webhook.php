@@ -56,7 +56,10 @@ if (in_array($type, ['checkout.session.completed', 'checkout.session.async_payme
     $k = kit_from_session($s, $obj);
     if ($k) $kitMail = [$s['name'] ?? '', $s['email'] ?? '', $k];
   }
-} elseif ($type === 'checkout.session.completed') {
+} elseif (in_array($type, ['checkout.session.completed', 'checkout.session.async_payment_succeeded'], true)
+          && ($obj['payment_status'] ?? '') !== 'unpaid') {
+  /* « completed » arrive aussi quand l'argent n'est PAS encore là (virement,
+     prélèvement) : on attend alors « async_payment_succeeded ». */
   $shopId = $obj['client_reference_id'] ?? ($obj['metadata']['shop_id'] ?? '');
   $plan   = $obj['metadata']['plan'] ?? '';
   if ($shopId !== '' && in_array($plan, ['mensuel', 'annuel', 'avie'], true)) {

@@ -1,6 +1,7 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
+import { clearExports } from '../storage/exports';
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import Svg, { Line, Path, Text as SvgText } from 'react-native-svg';
@@ -87,8 +88,8 @@ export default function StatsScreen() {
     }
     try {
       const safe = String(shop?.name ?? 'fidelo').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'fidelo';
+      clearExports();
       const file = new File(Paths.cache, `clients-${safe}-${new Date().toISOString().slice(0, 10)}.csv`);
-      if (file.exists) file.delete();
       file.create();
       file.write(r.csv);
       if (await Sharing.isAvailableAsync()) {

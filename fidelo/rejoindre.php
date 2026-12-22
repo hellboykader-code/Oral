@@ -49,8 +49,17 @@ if ($shop && $_SERVER['REQUEST_METHOD'] === 'POST') {
       $tel  = mb_substr(trim($_POST['tel'] ?? ''), 0, 30);
       // ANTI-DOUBLON : si cette personne a déjà une carte ici, on la lui rend (pas de 2e carte)
       $dup = client_find_existing($shop, $name, $tel);
+      if ($dup && !same_person($name, (string)($dup['name'] ?? ''))) {
+        /* Connaître le numéro de quelqu'un ne suffit pas pour ouvrir SA carte. */
+        $err = rate_hit($db, 'joindup:' . client_ip(), 5, 3600)
+          ? "Ce numéro a déjà une carte ici. Écrivez le même prénom et le même nom que le jour de l'inscription, ou demandez au commerçant."
+          : 'Trop de demandes, réessayez plus tard.';
+        db_save($db);
+        goto fin_post;
+      }
       if ($dup) { header('Location: ' . ($base ?: '') . '/carte.php?c=' . $dup['card'] . '&deja=1'); exit; }
-      $q = quota_restant($shop, count($shop['clients'] ?? []));
+      if (shop_readonly($db, $shop)) { $err = "Ce commerce n'accepte pas de nouvelle carte pour le moment."; goto fin_post; }
+      $q = quota_restant($shop, count(real_clients($shop['clients'] ?? [])));
       if ($q !== null && $q <= 0) {
         $err = "Ce commerce a atteint le nombre de cartes de son offre. Demandez-lui de vous inscrire directement.";
         goto fin_post;

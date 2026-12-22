@@ -4,7 +4,7 @@
    La clé n'est JAMAIS renvoyée au navigateur ni stockée en clair côté
    client : elle ouvre une session admin, puis on travaille en session.
    ================================================================== */
-require __DIR__ . '/lib.php'; require __DIR__ . '/gwallet.php'; require __DIR__ . '/stripe.php'; require __DIR__ . '/lieu.php'; require __DIR__ . '/badge.php'; require __DIR__ . '/playbilling.php'; require __DIR__ . '/kit.php'; fidelo_session();
+require __DIR__ . '/lib.php'; require __DIR__ . '/gwallet.php'; require __DIR__ . '/stripe.php'; require __DIR__ . '/lieu.php'; require __DIR__ . '/badge.php'; require __DIR__ . '/playbilling.php'; require __DIR__ . '/kit.php'; require __DIR__ . '/compte.php'; fidelo_session();
 $LOCK = db_lock();   // sérialise les écritures concurrentes (lecture-modification-écriture)
 $base = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
 
@@ -14,10 +14,10 @@ $base = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
      2. clé de secours ?k=… (dépannage, si le mot de passe est perdu)
    Les deux sont limitées en tentatives, et la session expire.
    ================================================================== */
-const ADMIN_TTL = 8 * 3600;              // 8 h d'inactivité → reconnexion
-
-function admin_open(string $via = 'key'): void {
+/* Durée de session (ADMIN_TTL) et validité (admin_ok) : lib.php. */
+function admin_open(array $db, string $via = 'key'): void {
   session_regenerate_id(true);
+  $_SESSION['admin_v'] = (int)($db['settings']['admin']['at'] ?? 0);   // mot de passe changé → sessions fermées
   $_SESSION['admin'] = true;
   $_SESSION['admin_at'] = now();
   $_SESSION['admin_via'] = $via;              // 'key' (clé de secours) ou 'pass'
@@ -34,7 +34,7 @@ $hasPass = !empty($adminCfg['passHash']);
 /* clé de secours (redirigée aussitôt : elle ne reste pas dans la barre d'adresse) */
 if (isset($_GET['k'])) {
   if (rate_hit($dbA, 'adminkey:' . client_ip(), 10, 900)
-      && strlen(ADMIN_KEY) >= 16 && hash_equals(ADMIN_KEY, (string)$_GET['k'])) admin_open('key');
+      && strlen(ADMIN_KEY) >= 16 && hash_equals(ADMIN_KEY, (string)$_GET['k'])) admin_open($dbA, 'key');
   db_save($dbA);
   header('Location: ' . ($base ?: '') . '/console.php'); exit;
 }
@@ -43,11 +43,13 @@ if (isset($_GET['k'])) {
 if (($_POST['a'] ?? '') === 'admin_login') {
   $db = $dbA;
   if (!rate_hit($db, 'adminlog:' . client_ip(), 10, 900)) { db_save($db); json_out(['ok'=>false,'error'=>'ratelimit'],429); }
+  /* 60 essais / 15 min toutes adresses IP confondues (la clé de secours reste utilisable) */
+  if (!rate_hit($db, 'adminlog:*', 60, 900)) { db_save($db); json_out(['ok'=>false,'error'=>'ratelimit'],429); }
   $u = mb_strtolower(trim($_POST['user'] ?? ''));
   $pw = (string)($_POST['pass'] ?? '');
   db_save($db);
   if ($hasPass && hash_equals(mb_strtolower((string)($adminCfg['user'] ?? '')), $u)
-      && password_verify($pw, $adminCfg['passHash'])) { admin_open('pass'); json_out(['ok'=>true]); }
+      && password_verify($pw, $adminCfg['passHash'])) { admin_open($dbA, 'pass'); json_out(['ok'=>true]); }
   json_out(['ok'=>false,'error'=>'bad'],401);
 }
 
@@ -55,7 +57,7 @@ if (($_POST['a'] ?? '') === 'admin_login') {
 if (($_POST['a'] ?? '') === 'admin_logout') { admin_close(); json_out(['ok'=>true]); }
 
 /* expiration de session */
-if (!empty($_SESSION['admin']) && (now() - (int)($_SESSION['admin_at'] ?? 0)) > ADMIN_TTL) admin_close();
+if (!empty($_SESSION['admin']) && !admin_ok($dbA)) admin_close();
 if (!empty($_SESSION['admin'])) $_SESSION['admin_at'] = now();   // prolonge tant qu'on travaille
 
 $isAdmin = !empty($_SESSION['admin']);
@@ -67,7 +69,7 @@ if ($a !== '') {
   if (!hash_equals($_SESSION['acsrf'] ?? '', $_POST['_csrf'] ?? '')) json_out(['ok'=>false,'error'=>'csrf'],403);
   $db = db_load();
   if ($a === 'add') {
-    $tmpPass = bin2hex(random_bytes(4)); $tmpPin = (string)random_int(1000, 9999);
+    $tmpPass = bin2hex(random_bytes(4)); do $tmpPin = (string)random_int(1000, 9999); while (pin_weak($tmpPin));
     $r = shop_create($db, ['name'=>$_POST['name']??'','type'=>$_POST['type']??'Commerce',
       'email'=>$_POST['email']??'','pass'=>$tmpPass,'pin'=>$tmpPin]);
     if ($r['ok']) json_out(['ok'=>true,'email'=>mb_strtolower(trim($_POST['email']??'')),'pass'=>$tmpPass,'pin'=>$tmpPin]);
@@ -75,10 +77,11 @@ if ($a !== '') {
   }
   if ($a === 'reset') {
     $s = &shop_ref($db, $_POST['id'] ?? ''); if (!$s) json_out(['ok'=>false,'error'=>'notfound'],404);
-    $np = bin2hex(random_bytes(4)); $npin = (string)random_int(1000, 9999);
+    $np = bin2hex(random_bytes(4)); do $npin = (string)random_int(1000, 9999); while (pin_weak($npin));
     $s['passHash'] = password_hash($np, PASSWORD_DEFAULT);
     $s['pinHash']  = password_hash($npin, PASSWORD_DEFAULT);
     $s['devices']  = []; // révoque les appareils de confiance
+    shop_sessions_kill($s);  // …et ferme toutes les sessions déjà ouvertes
     db_save($db);
     json_out(['ok'=>true,'email'=>$s['email'],'pass'=>$np,'pin'=>$npin]);
   }
@@ -253,7 +256,7 @@ if ($a !== '') {
              . "Supprimez-les d'un clic ci-dessous."];
 
     // 6. sauvegardes
-    $bk = glob(DATA_DIR . '/backups/db-*.json') ?: [];
+    $bk = glob(DATA_DIR . '/backups/db-*.json*') ?: [];
     $out[] = ['k'=>'backup','ok'=>count($bk) > 0,'n'=>count($bk),
       'label'=>"Sauvegardes quotidiennes en place",
       'fix'=>"Aucune sauvegarde trouvée : vérifiez que data/backups est accessible en écriture."];
@@ -288,8 +291,7 @@ if ($a !== '') {
     foreach ($db['shops'] as $sh)
       if (preg_match('/@(exemple|example|demo|test)\.(fr|com|org)$/i', $sh['email'] ?? '')) $del[] = $sh['id'];
     if (!$del) json_out(['ok'=>true,'n'=>0]);
-    $db['shops'] = array_values(array_filter($db['shops'], fn($o)=>!in_array($o['id'], $del, true)));
-    db_save($db);
+    foreach ($del as $did) shop_delete_account($db, $did);
     json_out(['ok'=>true,'n'=>count($del)]);
   }
 
@@ -307,13 +309,14 @@ if ($a !== '') {
     $cur = $db['settings']['admin'] ?? [];
     $u = mb_strtolower(trim($_POST['user'] ?? ''));
     $new = (string)($_POST['new'] ?? '');
-    if (!filter_var($u, FILTER_VALIDATE_EMAIL)) json_out(['ok'=>false,'error'=>'user'],400);
+    if (!email_ok($u)) json_out(['ok'=>false,'error'=>'user'],400);
     if (strlen($new) < 10) json_out(['ok'=>false,'error'=>'short'],400);
     $viaKey = (($_SESSION['admin_via'] ?? '') === 'key');   // entré par clé de secours = réinitialisation autorisée
     if (!$viaKey && !empty($cur['passHash']) && !password_verify((string)($_POST['old'] ?? ''), $cur['passHash']))
       json_out(['ok'=>false,'error'=>'old'],403);
-    $db['settings']['admin'] = ['user'=>$u, 'passHash'=>password_hash($new, PASSWORD_DEFAULT), 'at'=>now()];
+    $db['settings']['admin'] = ['user'=>$u, 'passHash'=>password_hash($new, PASSWORD_DEFAULT), 'at'=>max(now(), (int)($cur['at'] ?? 0) + 1)];
     db_save($db);
+    $_SESSION['admin_v'] = $db['settings']['admin']['at'];   // je reste connecté, les autres non
     json_out(['ok'=>true]);
   }
 
@@ -356,7 +359,7 @@ if ($a !== '') {
     $name = mb_substr(trim($_POST['name'] ?? ''), 0, 60);
     $email = mb_strtolower(trim($_POST['email'] ?? ''));
     if ($name === '') json_out(['ok'=>false,'error'=>'name'],400);
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) json_out(['ok'=>false,'error'=>'email'],400);
+    if (!email_ok($email)) json_out(['ok'=>false,'error'=>'email'],400);
     foreach ($db['shops'] as $o)                       // e-mail unique
       if ($o['id'] !== $sh['id'] && mb_strtolower($o['email']) === $email)
         json_out(['ok'=>false,'error'=>'exists'],400);
@@ -377,9 +380,9 @@ if ($a !== '') {
     if (!$sh) json_out(['ok'=>false,'error'=>'notfound'],404);
     if (trim((string)($_POST['confirm'] ?? '')) !== $sh['name']) json_out(['ok'=>false,'error'=>'confirm'],400);
     $nCli = (int)($sh['nClients'] ?? 0);
-    $db['shops'] = array_values(array_filter($db['shops'], fn($o) => $o['id'] !== $id));
-    foreach (glob(__DIR__ . '/data/brand/' . $id . '-*.png') ?: [] as $f) @unlink($f);
-    db_save($db);
+    /* jamais un abonnement qui continue à prélever un compte supprimé */
+    if (!st_cancel_shop($db, $sh) || !gp_cancel_shop($db, $sh)) json_out(['ok'=>false,'error'=>'billing'],502);
+    shop_delete_account($db, $id);      // fiche, clients, cartes, statistiques, badges, images
     json_out(['ok'=>true,'clients'=>$nCli]);
   }
 
@@ -404,6 +407,7 @@ if ($a !== '') {
     foreach ($db['shops'] as $o) if ($o['id'] === ($_POST['id'] ?? '')) { $sh = $o; break; }
     if (!$sh) json_out(['ok'=>false,'error'=>'notfound'],404);
     $_SESSION['shop_id'] = $sh['id'];
+    $_SESSION['sessV'] = (int)($sh['sessV'] ?? 0); $_SESSION['devT'] = '';
     $_SESSION['csrf'] = tok(24);
     $_SESSION['as_admin'] = true;                      // trace : session ouverte par le propriétaire
     json_out(['ok'=>true,'url'=>($base ?: '') . '/index.php']);
@@ -798,7 +802,7 @@ $('#pushBtn').onclick=async()=>{const r=await fetch(BASE+'/push.php',{method:'PO
 const GRACE=<?= (int)($db['settings']['grace'] ?? 14) ?>;
 const SIGNUP_OPEN=<?= (($db['settings']['signupOpen'] ?? true) !== false)?'true':'false' ?>;
 const GW_LIVE=<?= gw_live($db)?'true':'false' ?>;
-const GW_READY=<?= gw_on($db)?'true':'false' ?>, GW_ISSUER=<?= json_encode($db['settings']['gw']['issuer'] ?? '') ?>, GW_MAIL=<?= json_encode(gw_conf($db)['email']) ?>;
+const GW_READY=<?= gw_on($db)?'true':'false' ?>, GW_ISSUER=<?= json_encode($db['settings']['gw']['issuer'] ?? '') ?>, GW_MAIL=<?= json_encode(gw_conf($db)['email'], JSON_HEX_TAG) ?>;
 $('#gwBtn').onclick=()=>{
   $('#dlg').innerHTML=`<h3>💳 Google Wallet</h3>
     <div class="sub">Les clients Android ajoutent leur carte de fidélité dans Google Wallet en un clic. Les points s'y mettent à jour tout seuls. Gratuit.</div>
@@ -806,7 +810,7 @@ $('#gwBtn').onclick=()=>{
     <input class="inp" id="gwI" inputmode="numeric" placeholder="3388000000022…" value="${GW_ISSUER}">
     <label>Clé du compte de service <span style="font-weight:400;color:var(--muted)">(contenu du fichier JSON)</span></label>
     <textarea class="inp" id="gwS" style="min-height:110px;font-family:monospace;font-size:12px" placeholder='{"type":"service_account", …}'>${GW_READY?'••••••••':''}</textarea>
-    ${GW_MAIL?`<div class="sub" style="margin-top:8px">Compte de service : <b>${GW_MAIL}</b><br>Il doit être invité en rôle <b>Developer</b> dans la console Google Pay Business.</div>`:''}
+    ${GW_MAIL?`<div class="sub" style="margin-top:8px">Compte de service : <b>${escH(GW_MAIL)}</b><br>Il doit être invité en rôle <b>Developer</b> dans la console Google Pay Business.</div>`:''}
     <label style="display:flex;align-items:flex-start;gap:10px;margin-top:14px;cursor:pointer;background:var(--iv);border:1px solid var(--line);border-radius:12px;padding:12px">
       <input type="checkbox" id="gwL" ${GW_LIVE?'checked':''} style="margin-top:3px;width:18px;height:18px">
       <span style="font-size:13px;line-height:1.5"><b>Google a accordé l'accès en publication</b><br>
@@ -824,7 +828,7 @@ $('#gwBtn').onclick=()=>{
   $('#gwT').onclick=async()=>{
     $('#gwMsg').textContent='Test en cours…';
     const r=await api('gw_test');
-    $('#gwMsg').innerHTML=r.ok?'✅ Connexion à Google réussie.':'❌ '+(r.hint||r.error||'échec');};
+    $('#gwMsg').innerHTML=r.ok?'✅ Connexion à Google réussie.':'❌ '+escH(r.hint||r.error||'échec');};
 };
 
 /* ---- Paiement Stripe ---- */
@@ -849,7 +853,7 @@ $('#stBtn').onclick=()=>{
   $('#stP').onclick=async()=>{
     $('#stMsg').textContent='Création des tarifs sur Stripe…';
     const r=await api('stripe_prices');
-    $('#stMsg').innerHTML=r.ok?'✅ 3 tarifs prêts sur Stripe.':'❌ '+(r.error||'échec');
+    $('#stMsg').innerHTML=r.ok?'✅ 3 tarifs prêts sur Stripe.':'❌ '+escH(r.error||'échec');
     if(r.ok)setTimeout(()=>location.reload(),900);};
 };
 
@@ -904,7 +908,7 @@ $('#plBtn').onclick=()=>{
 };
 
 /* ---- Sécurité du compte propriétaire ---- */
-const HAS_PASS=<?= $hasPass?'true':'false' ?>, VIA_KEY=<?= (($_SESSION['admin_via'] ?? '')==='key')?'true':'false' ?>, ADMIN_USER=<?= json_encode($adminCfg['user'] ?? '') ?>;
+const HAS_PASS=<?= $hasPass?'true':'false' ?>, VIA_KEY=<?= (($_SESSION['admin_via'] ?? '')==='key')?'true':'false' ?>, ADMIN_USER=<?= json_encode($adminCfg['user'] ?? '', JSON_HEX_TAG) ?>;
 /* Diagnostic : ce qui protège (ou non) l'installation, avec le correctif. */
 async function openAudit(){
   $('#dlg').innerHTML='<h3>🛡️ Diagnostic de sécurité</h3><div class="sub">Analyse en cours…</div>';
@@ -986,7 +990,7 @@ async function openBackups(){
 function openSecurity(){
   $('#dlg').innerHTML=`<h3>🔐 Sécurité de la console</h3>
     <div class="sub">${VIA_KEY?'Vous êtes entré par la clé de secours : définissez un nouveau mot de passe (aucun ancien requis).':(HAS_PASS?'Changez votre e-mail ou votre mot de passe.':'Définissez un accès par mot de passe : la clé dans l\'URL ne servira plus que de secours.')}</div>
-    <label>Votre e-mail</label><input class="inp" id="asU" type="email" value="${ADMIN_USER}" placeholder="vous@exemple.fr">
+    <label>Votre e-mail</label><input class="inp" id="asU" type="email" value="${escH(ADMIN_USER)}" placeholder="vous@exemple.fr">
     ${(HAS_PASS&&!VIA_KEY)?'<label>Mot de passe actuel</label><input class="inp" id="asO" type="password" autocomplete="current-password">':''}
     <label>Nouveau mot de passe <span style="font-weight:400;color:var(--muted)">(10 caractères minimum)</span></label>
     <input class="inp" id="asN" type="password" autocomplete="new-password">
@@ -1014,7 +1018,7 @@ $('#outBtn').onclick=async()=>{
 
 /* ---- Fiche commerce : tout ce que le propriétaire peut faire ---- */
 const SHOPS=<?= json_encode(array_map(fn($s)=>['id'=>$s['id'],'name'=>$s['name'],'type'=>$s['type']??'Commerce',
-  'email'=>$s['email'],'status'=>$s['status']??'trial','clients'=>(int)($s['nClients'] ?? 0)], $shops), JSON_UNESCAPED_UNICODE) ?>;
+  'email'=>$s['email'],'status'=>$s['status']??'trial','clients'=>(int)($s['nClients'] ?? 0)], $shops), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
 const TYPES=['Café','Restaurant','Boulangerie','Salon','Commerce'];
 /* ---- Badges NFC d'un commerce ----
    « Point » = NTAG 424 DNA en mode SUN (URL signée à chaque lecture, non
@@ -1115,9 +1119,9 @@ function openShop(id){
     if(t===null)return;
     api('shop_del',{id:sh.id,confirm:t}).then(r=>{
       if(r.ok){toast('Commerce supprimé ('+r.clients+' client(s))');setTimeout(()=>location.reload(),800);}
-      else toast(r.error==='confirm'?'Le nom ne correspond pas — rien n\'a été supprimé':'Erreur');});};
+      else toast(r.error==='confirm'?'Le nom ne correspond pas — rien n\'a été supprimé':r.error==='billing'?'Abonnement impossible à résilier (Stripe / Google Play) — rien n\'a été supprimé':'Erreur');});};
 }
-function escH(x){return String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function escH(x){return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 $$('.opn').forEach(b=>b.onclick=()=>openShop(b.dataset.id));
 
 let nt='Café';const TE={'Café':'☕','Restaurant':'🍽️','Boulangerie':'🥐','Salon':'💈','Commerce':'🛍️'};
@@ -1134,9 +1138,9 @@ $('#addBtn').onclick=()=>{nt='Café';
     const r=await api('add',{name,type:nt,email});if(r.ok){showCreds('Compte créé — '+name,r);}else toast(r.error==='exists'?'E-mail déjà utilisé':'Erreur');};};
 /* affiche les identifiants temporaires à transmettre au gérant */
 function showCreds(title,r){
-  $('#dlg').innerHTML=`<h3>${title}</h3><div class="sub">Transmettez ces identifiants au gérant. Il pourra les changer ensuite.</div>
+  $('#dlg').innerHTML=`<h3>${escH(title)}</h3><div class="sub">Transmettez ces identifiants au gérant. Il pourra les changer ensuite.</div>
     <div style="background:var(--iv);border:1px solid var(--line);border-radius:12px;padding:14px;font-family:monospace;font-size:14px;line-height:1.9">
-      E-mail : <b>${r.email}</b><br>Mot de passe : <b>${r.pass}</b><br>Code : <b>${r.pin}</b></div>
+      E-mail : <b>${escH(r.email)}</b><br>Mot de passe : <b>${escH(r.pass)}</b><br>Code : <b>${escH(r.pin)}</b></div>
     <div class="drow"><button class="btn btn-g" id="cc">Copier</button><button class="btn btn-p" id="cok">Terminé</button></div>`;
   $('#mask').classList.add('on');
   $('#cc').onclick=()=>{navigator.clipboard?.writeText(`Fidelo\nE-mail: ${r.email}\nMot de passe: ${r.pass}\nCode: ${r.pin}`).then(()=>toast('🔗 Copié'));};

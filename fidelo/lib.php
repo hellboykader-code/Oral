@@ -8,6 +8,17 @@ declare(strict_types=1);
 mb_internal_encoding('UTF-8');
 if (!headers_sent()) header_remove('X-Powered-By');   // ne pas afficher la version de PHP
 
+/* Entrées : Fidelo n'attend que des TEXTES. « ?c[]=1 » envoie un tableau et
+   faisait planter la page (erreur 500) : on l'ignore dès l'entrée. */
+foreach (['_GET', '_POST', '_COOKIE'] as $g) $GLOBALS[$g] = array_filter($GLOBALS[$g] ?? [], 'is_string');
+unset($g);
+
+/* L'en-tête Host vient du visiteur et sert à construire des liens (retour de
+   paiement Stripe, e-mails, parrainage). Hors liste → adresse officielle. */
+if (isset($_SERVER['HTTP_HOST'])
+    && !preg_match('/^((www\.)?fidelo\.site|localhost|127\.0\.0\.1)(:\d{1,5})?$/i', (string)$_SERVER['HTTP_HOST']))
+  $_SERVER['HTTP_HOST'] = 'fidelo.site';
+
 define('FIDELO_ROOT', __DIR__);
 define('DATA_DIR', __DIR__ . '/data');
 define('DB_FILE',  DATA_DIR . '/db.json');
@@ -15,6 +26,8 @@ define('DB_FILE',  DATA_DIR . '/db.json');
 /* Un appareil de confiance (déverrouillage par code/visage) n'est pas
    éternel : au-delà, il faut repasser par le mot de passe. */
 define('DEVICE_TTL', 120 * 86400);      // 120 jours
+define('ADMIN_TTL', 8 * 3600);          // console : 8 h d'inactivité → reconnexion
+define('SESSION_TTL', 60 * 60 * 24 * 30);
 
 /* Clé de secours de la console propriétaire (?k=…), pour le jour où le mot
    de passe est perdu — la porte normale reste le mot de passe.
@@ -44,7 +57,7 @@ function fidelo_session(): void {
   if (session_status() === PHP_SESSION_ACTIVE) return;
   $secure = is_https();
   session_set_cookie_params([
-    'lifetime' => 60 * 60 * 24 * 30,
+    'lifetime' => SESSION_TTL,
     'path'     => '/',
     'secure'   => $secure,
     'httponly' => true,
@@ -439,6 +452,7 @@ function wa_origin(): string {
 /* Vérifie une assertion WebAuthn (signature de l'authentificateur). Strict :
    type, challenge, origin, rpIdHash, présence utilisateur, puis signature. */
 function wa_verify_assertion(string $authDataB64, string $clientDataB64, string $sigB64, string $pubSpkiB64, string $challengeB64u): bool {
+  if (strlen($challengeB64u) < 32) return false;       // aucun défi émis dans cette session
   $clientData = base64_decode($clientDataB64);
   $cd = json_decode($clientData, true);
   if (!is_array($cd)) return false;
@@ -448,7 +462,8 @@ function wa_verify_assertion(string $authDataB64, string $clientDataB64, string 
   $authData = base64_decode($authDataB64);
   if (strlen($authData) < 37) return false;
   if (!hash_equals(hash('sha256', wa_rpid(), true), substr($authData, 0, 32))) return false;
-  if ((ord($authData[32]) & 0x01) === 0) return false; // User Present requis
+  // présence (0x01) ET identité vérifiée par visage/empreinte/code (0x04)
+  if ((ord($authData[32]) & 0x05) !== 0x05) return false;
   $signed = $authData . hash('sha256', $clientData, true);
   $pem = spki_pem(base64_decode($pubSpkiB64));
   return openssl_verify($signed, base64_decode($sigB64), $pem, OPENSSL_ALGO_SHA256) === 1;
@@ -494,6 +509,38 @@ function rate_reset(array &$db, string $key): void {
   $db['_rl'][sha1($key)] = [];
 }
 
+/* ---------- contrôle des saisies ---------- */
+/* Adresse e-mail simple. ⚠️ FILTER_VALIDATE_EMAIL seul accepte des adresses
+   comme "<img onerror=…>"@x.fr : du code qui s'exécutait ensuite dans la
+   console du propriétaire. */
+function email_ok(string $m): bool {
+  return strlen($m) <= 120 && filter_var($m, FILTER_VALIDATE_EMAIL) !== false
+    && preg_match('/^[a-z0-9_][a-z0-9._%+\-]*@(?:[a-z0-9\-]+\.)+[a-z]{2,24}$/i', $m) === 1;
+}
+const SHOP_TYPES = ['Café', 'Restaurant', 'Boulangerie', 'Salon', 'Commerce'];
+const PASS_MIN = 8;
+/* Codes et mots de passe que tout le monde essaie en premier. */
+function pin_weak(string $pin): bool {
+  return preg_match('/^(\d)\1{3}$/', $pin) === 1
+    || in_array($pin, ['1234', '4321', '1212', '0123', '2580', '1122', '1313', '2468'], true);
+}
+function pass_weak(string $p): bool {
+  $p = mb_strtolower($p);
+  return mb_strlen($p) < PASS_MIN || preg_match('/^(.)\1*$/u', $p) === 1
+    || in_array($p, ['12345678', '123456789', '1234567890', '87654321', 'password', 'password1', 'motdepasse',
+      'azertyui', 'azertyuiop', 'azerty123', 'qwertyui', 'qwerty123', 'demo1234', 'test1234', 'fidelo123', '11223344'], true);
+}
+/* Cellule CSV : Excel exécute un texte qui commence par = + - @. Un client
+   peut choisir son prénom → on neutralise (les numéros +33… restent tels quels). */
+function csv_cell(string $v): string {
+  if (preg_match('/^[=+\-@\t\r]/', $v) && !preg_match('/^\+[\d\s.]+$/', $v)) $v = "'" . $v;
+  return '"' . str_replace('"', '""', $v) . '"';
+}
+/* Lien web saisi par le commerçant : http(s) uniquement (jamais javascript:). */
+function web_url_ok(string $u): bool {
+  return preg_match('#^https?://#i', $u) === 1 && filter_var($u, FILTER_VALIDATE_URL) !== false;
+}
+
 /* ================================================================
    COMMERÇANTS (multi-tenant). Toute opération est cloisonnée par
    l'id du commerce en SESSION — jamais par un id venu de la requête.
@@ -537,6 +584,19 @@ function client_find_existing(array $shop, string $name, string $tel): ?array {
   foreach (($shop['clients'] ?? []) as $c) if (norm_tel($c['tel'] ?? '') === $tn) return $c;
   return null;
 }
+/* Même personne ? Prénom identique, et nom identique si la fiche en a un
+   (sans tenir compte des accents, majuscules, espaces). */
+function same_person(string $a, string $b): bool {
+  $n = function (string $s): array {
+    $s = mb_strtolower($s);
+    $s = strtr($s, ['à'=>'a','â'=>'a','ä'=>'a','á'=>'a','ç'=>'c','é'=>'e','è'=>'e','ê'=>'e','ë'=>'e','î'=>'i','ï'=>'i','í'=>'i',
+                    'ô'=>'o','ö'=>'o','ó'=>'o','ù'=>'u','û'=>'u','ü'=>'u','ú'=>'u','ÿ'=>'y','ñ'=>'n','œ'=>'oe','æ'=>'ae']);
+    return preg_split('/[^\p{L}\p{N}]+/u', $s, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+  };
+  $x = $n($a); $y = $n($b);
+  if (!$x || !$y || $x[0] !== $y[0]) return false;
+  return count($y) === 1 || $x === $y;                 // $b = la fiche enregistrée
+}
 /* Alerte d'abonnement (essai fini / impayé) — n'empêche pas d'utiliser,
    affiche juste un bandeau. Seul 'annule' bloque réellement l'accès. */
 function shop_alert(array $s): string {
@@ -570,12 +630,65 @@ function current_shop_id(): ?string {
   fidelo_session();
   return $_SESSION['shop_id'] ?? null;
 }
-function require_shop(array $db): array {
+/* ---------- sessions révocables ----------
+   Avant : une session ouverte restait valable 30 jours quoi qu'il arrive.
+   Changer le mot de passe ou « couper » un appareil n'expulsait PAS celui qui
+   était déjà entré. Chaque session retient donc la version (sessV) du commerce
+   et l'appareil d'où elle vient : version dépassée ou appareil coupé → dehors. */
+function dev_tag(string $dev): string { return $dev === '' ? '' : substr(sha1($dev), 0, 16); }
+function shop_session_open(array $shop, string $dev = ''): void {
+  fidelo_session();
+  session_regenerate_id(true);
+  $_SESSION['shop_id'] = $shop['id'];
+  $_SESSION['sessV'] = (int)($shop['sessV'] ?? 0);
+  $_SESSION['devT'] = dev_tag($dev);
+  $_SESSION['csrf'] = tok(24);
+  unset($_SESSION['as_admin']);
+}
+/* Expulse toutes les sessions du commerce (sauf celle en cours si $keepMe). */
+function shop_sessions_kill(array &$shop, bool $keepMe = false): void {
+  $shop['sessV'] = (int)($shop['sessV'] ?? 0) + 1;
+  if ($keepMe) $_SESSION['sessV'] = $shop['sessV'];
+}
+/* Expulse les sessions ouvertes depuis UN appareil. */
+function shop_device_kill(array &$shop, string $dev): void {
+  $l = array_filter($shop['devKill'] ?? [], fn($at) => (int)$at > now() - SESSION_TTL);
+  $l[dev_tag($dev)] = now();
+  $shop['devKill'] = array_slice($l, -60, null, true);
+}
+/* Le commerce de la session, seulement si cette session est encore valable. */
+function session_shop(array $db): ?array {
   $id = current_shop_id();
   $s = $id ? shop_ref($db, $id) : null;
+  if (!$s) return null;
+  $t = (string)($_SESSION['devT'] ?? '');
+  if ((int)($_SESSION['sessV'] ?? 0) !== (int)($s['sessV'] ?? 0) || ($t !== '' && isset($s['devKill'][$t]))) {
+    unset($_SESSION['shop_id'], $_SESSION['sessV'], $_SESSION['devT'], $_SESSION['as_admin']);
+    return null;
+  }
+  /* session ouverte avant cette version : on la rattache à son appareil */
+  $dev = $_COOKIE['fidelo_dev'] ?? '';
+  if (!isset($_SESSION['devT']) && $dev !== '' && !empty($s['devices'][$dev])) $_SESSION['devT'] = dev_tag($dev);
+  return $s;
+}
+/* Session de la console encore valable ? (durée + mot de passe inchangé depuis) */
+function admin_ok(array $db): bool {
+  fidelo_session();
+  return !empty($_SESSION['admin']) && now() - (int)($_SESSION['admin_at'] ?? 0) <= ADMIN_TTL
+    && (int)($_SESSION['admin_v'] ?? 0) === (int)($db['settings']['admin']['at'] ?? 0);
+}
+function require_shop(array $db): array {
+  $s = session_shop($db);
   if (!$s) json_out(['ok' => false, 'error' => 'auth'], 401);
   if (($s['status'] ?? '') === 'annule') json_out(['ok' => false, 'error' => 'suspended'], 403);
   return $s;
+}
+
+/* Mot de passe correct ? Le calcul est fait même si le compte n'existe pas :
+   sinon le temps de réponse révélait quels e-mails ont un compte. */
+function shop_pass_ok(array $db, ?array $s, string $pass): bool {
+  $h = $s['passHash'] ?? ($db['shops'][0]['passHash'] ?? '');
+  return password_verify($pass, (string)$h) && $s !== null;
 }
 
 /* Connexion complète (email + mot de passe) → ouvre la session. */
@@ -583,14 +696,17 @@ function auth_login(array &$db, string $email, string $pass): array {
   // limite large (plusieurs employés derrière une même connexion) : 30 essais / 15 min / IP
   if (!rate_hit($db, 'login:' . client_ip(), 30, 900)) return ['ok' => false, 'error' => 'ratelimit'];
   $s = shop_by_email($db, $email);
-  if (!$s || !password_verify($pass, $s['passHash'] ?? '')) {
+  /* + 20 essais / 15 min PAR COMPTE, quelle que soit l'adresse IP (un pirate en
+     change facilement). L'appareil habituel du commerçant n'est jamais bloqué
+     par les essais d'un autre. */
+  $connu = $s && device_valid($s, (string)($_COOKIE['fidelo_dev'] ?? ''));
+  $kAcc = 'loginacc:' . mb_strtolower(trim($email));
+  if (!$connu && !rate_hit($db, $kAcc, 20, 900)) { db_save($db); return ['ok' => false, 'error' => 'ratelimit']; }
+  if (!shop_pass_ok($db, $s, $pass)) {
     db_save($db);
     return ['ok' => false, 'error' => 'bad'];
   }
-  fidelo_session();
-  session_regenerate_id(true);
-  $_SESSION['shop_id'] = $s['id'];
-  $_SESSION['csrf'] = tok(24);
+  if (!$connu) rate_reset($db, $kAcc);
   // appareil de confiance (permet le déverrouillage par code ensuite)
   $dev = tok(24);
   $ref = &shop_ref($db, $s['id']);
@@ -598,6 +714,7 @@ function auth_login(array &$db, string $email, string $pass): array {
   $ref['devices'][$dev] = ['at' => now(), 'ip' => client_ip()];
   if (count($ref['devices']) > 12) $ref['devices'] = array_slice($ref['devices'], -12, null, true);
   $ref['lastLogin'] = now();
+  shop_session_open($ref, $dev);
   db_save($db);
   setcookie('fidelo_dev', $dev, ['expires' => now() + DEVICE_TTL, 'path' => '/',
     'secure' => is_https(), 'httponly' => true, 'samesite' => 'Lax']);
@@ -622,10 +739,7 @@ function auth_pin(array &$db, string $pin): array {
   rate_reset($db, 'pin:' . $dev);
   $ref = &shop_ref($db, $shop['id']);
   if ($ref) $ref['devices'][$dev]['at'] = now();      // appareil encore utilisé → prolongé
-  fidelo_session();
-  session_regenerate_id(true);
-  $_SESSION['shop_id'] = $shop['id'];
-  $_SESSION['csrf'] = tok(24);
+  shop_session_open($shop, $dev);
   db_save($db);
   return ['ok' => true, 'shop' => shop_public($shop)];
 }
@@ -774,16 +888,17 @@ function shop_create(array &$db, array $in): array {
   $pass = (string)($in['pass'] ?? '');
   $pin  = (string)($in['pin'] ?? '');
   if ($name === '') return ['ok' => false, 'error' => 'name'];
-  if (!filter_var($email, FILTER_VALIDATE_EMAIL)) return ['ok' => false, 'error' => 'email'];
-  if (mb_strlen($pass) < 6) return ['ok' => false, 'error' => 'pass'];
+  if (!email_ok($email)) return ['ok' => false, 'error' => 'email'];
+  if (pass_weak($pass)) return ['ok' => false, 'error' => 'pass'];
   if (!preg_match('/^\d{4}$/', $pin)) return ['ok' => false, 'error' => 'pin'];
+  if (pin_weak($pin)) return ['ok' => false, 'error' => 'weak'];
   if (shop_by_email($db, $email)) return ['ok' => false, 'error' => 'exists'];
   $id = 'S' . rid(8);
   $db['shops'][] = [
     'id'       => $id,
     'name'     => $name,
-    'type'     => $in['type'] ?? 'Commerce',
-    'city'     => trim($in['city'] ?? ''),
+    'type'     => in_array($in['type'] ?? '', SHOP_TYPES, true) ? $in['type'] : 'Commerce',
+    'city'     => mb_substr(trim($in['city'] ?? ''), 0, 60),
     'owner'    => mb_substr(trim($in['owner'] ?? ''), 0, 60),
     'email'    => $email,
     'passHash' => password_hash($pass, PASSWORD_DEFAULT),
@@ -829,6 +944,11 @@ function client_by_card(array &$db, string $token): array {
         return ['shop' => $s, 'client' => $c];
   }
   return [];
+}
+/* Cette fiche porte-t-elle cette carte (l'actuelle ou une ancienne, gardée en
+   alias après une fusion de doublons) ? */
+function client_has_card(array $c, string $card): bool {
+  return $card !== '' && (($c['card'] ?? '') === $card || in_array($card, $c['alias'] ?? [], true));
 }
 /* Une carte est-elle déjà utilisée ? (index seul, aucun fichier commerce lu) */
 function card_taken(string $token): bool { $m = cards_load(); return isset($m[$token]); }

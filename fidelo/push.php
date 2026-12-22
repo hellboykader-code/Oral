@@ -14,7 +14,7 @@ $a = $_GET['a'] ?? ($_POST['a'] ?? '');
 $cible = null;
 if ($a === 'peek') { $m = cards_load(); $cible = $m[preg_replace('/[^A-Za-z0-9_-]/','',$_COOKIE['fidelo_card'] ?? '')] ?? null; }
 elseif ($a === 'send') { $m = cards_load(); $cible = $m[preg_replace('/[^A-Za-z0-9_-]/','',$_POST['card'] ?? '')] ?? null; }
-else { $cible = current_shop_id(); }
+else { $cible = current_shop_id(); }   // simple ciblage ; le droit est vérifié plus bas (session_shop)
 $LOCK = db_lock($cible);
 $db = db_load($cible);
 
@@ -22,7 +22,7 @@ if ($a === 'peek') {
   // appelé par le SW du client — identifié par le cookie fidelo_card
   $card = preg_replace('/[^A-Za-z0-9_-]/', '', $_COOKIE['fidelo_card'] ?? '');
   foreach ($db['shops'] as $si => $s) foreach ($s['clients'] as $ci => $c) {
-    if (($c['card'] ?? '') === $card && !empty($c['notif'])) {
+    if (client_has_card($c, $card) && !empty($c['notif'])) {
       $n = $c['notif'];
       unset($db['shops'][$si]['clients'][$ci]['notif']);
       db_save($db);
@@ -40,7 +40,7 @@ function push_csrf_ok(bool $admin): bool {
 }
 
 if ($a === 'keygen') {
-  if (empty($_SESSION['admin'])) json_out(['ok' => false, 'error' => 'auth'], 401);
+  if (!admin_ok($db)) json_out(['ok' => false, 'error' => 'auth'], 401);
   if (!push_csrf_ok(true)) json_out(['ok' => false, 'error' => 'csrf'], 403);
   $pub = vapid_ensure($db);
   json_out($pub ? ['ok' => true, 'pub' => $pub] : ['ok' => false, 'error' => 'openssl']);
@@ -51,11 +51,11 @@ if ($a === 'send') {
   $card = preg_replace('/[^A-Za-z0-9_-]/', '', $_POST['card'] ?? '');
   $title = mb_substr(trim($_POST['title'] ?? 'Fidelo'), 0, 60);
   $body  = mb_substr(trim($_POST['body'] ?? ''), 0, 160);
-  $ok = !empty($_SESSION['admin']) && push_csrf_ok(true);
-  if (!$ok && ($sid = current_shop_id()) && push_csrf_ok(false)) {
+  $ok = admin_ok($db) && push_csrf_ok(true);
+  if (!$ok && ($sid = session_shop($db)['id'] ?? null) && push_csrf_ok(false)) {
     // le commerçant ne peut viser qu'un client de SON commerce
     $s = shop_ref($db, $sid);
-    foreach (($s['clients'] ?? []) as $c) if (($c['card'] ?? '') === $card) { $ok = true; break; }
+    foreach (($s['clients'] ?? []) as $c) if (client_has_card($c, $card)) { $ok = true; break; }
   }
   if (!$ok) json_out(['ok' => false, 'error' => 'auth'], 401);
   if (empty($db['settings']['vapidPem'])) json_out(['ok' => false, 'error' => 'novapid'], 400);
@@ -68,7 +68,7 @@ if ($a === 'send') {
    qui ont activé les notifications (canal gratuit). Session marchand + CSRF. */
 if ($a === 'broadcast') {
   fidelo_session();
-  $sid = current_shop_id();
+  $sid = session_shop($db)['id'] ?? null;
   if (!$sid) json_out(['ok' => false, 'error' => 'auth'], 401);
   $sent = $_SERVER['HTTP_X_CSRF'] ?? ($_POST['_csrf'] ?? '');
   if (empty($_SESSION['csrf']) || !hash_equals($_SESSION['csrf'], (string)$sent)) json_out(['ok' => false, 'error' => 'csrf'], 403);

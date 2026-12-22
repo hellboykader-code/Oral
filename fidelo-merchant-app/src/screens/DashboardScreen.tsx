@@ -38,9 +38,10 @@ export default function DashboardScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
+  const shopId = shop?.id ?? '';
   const load = useCallback(async () => {
-    const credited = await flushQueue();
-    setPending(queueCount());
+    const credited = await flushQueue(shopId);
+    setPending(queueCount(shopId));
     if (credited) setFlushMsg(`${credited} point${credited > 1 ? 's' : ''} en attente crédité${credited > 1 ? 's' : ''} ✓`);
     const r = await api.home();
     if (r.ok) {
@@ -49,8 +50,11 @@ export default function DashboardScreen() {
       // en ligne seulement : relit le commerce (statut du kit, formule…) —
       // hors ligne, refresh() renverrait vers l'écran de connexion.
       void refresh();
+    } else if (r.error === 'auth') {
+      // session coupée à distance (mot de passe changé, appareil retiré)
+      await refresh();
     } else setErr(api.errorText(r));
-  }, [refresh]);
+  }, [refresh, shopId]);
 
   useFocusEffect(
     useCallback(() => {

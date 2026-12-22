@@ -1,5 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import * as api from '../api/client';
+import { clearExports } from '../storage/exports';
+import { clearQueue } from '../storage/queue';
 import { clearCachedPin, getCachedPin } from '../storage/secure';
 
 type AuthStatus = 'loading' | 'needLogin' | 'needSignup' | 'needPin' | 'authed';
@@ -104,6 +106,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const doLogout = useCallback(async () => {
     await api.logout();
     await clearCachedPin();
+    clearExports();
     setShop(null);
     setStatus(deviceKnown ? 'needPin' : 'needLogin');
   }, [deviceKnown]);
@@ -112,11 +115,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
      on oublie tout localement et on revient à l'écran de connexion. */
   const afterAccountDeleted = useCallback(async () => {
     await clearCachedPin();
+    if (shop) clearQueue(shop.id);
+    clearExports();
     setShop(null);
     setDeviceKnown(false);
     setError(null);
     setStatus('needLogin');
-  }, []);
+  }, [shop]);
 
   const switchToPassword = useCallback(() => setStatus('needLogin'), []);
   const switchToSignup = useCallback(() => setStatus('needSignup'), []);

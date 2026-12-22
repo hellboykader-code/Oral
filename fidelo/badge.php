@@ -113,13 +113,14 @@ function nfc_day_bump(array &$c): void {
 }
 
 /* Crédite +1 point au client porteur du cookie, dans le commerce $shopId.
-   Retourne 'ok' | 'recent' | 'max' | 'nocard'. */
+   Retourne 'ok' | 'recent' | 'max' | 'off' | 'nocard'. */
 function nfc_credit(string $shopId, string $cookieCard, string $via): string {
   if ($cookieCard === '') return 'nocard';
   $LOCK = db_lock($shopId);
   $db = db_load($shopId);
   $found = client_by_card($db, $cookieCard);
   if (!$found || $found['shop']['id'] !== $shopId) return 'nocard';
+  if (shop_readonly($db, $found['shop'])) return 'off';     // abonnement arrêté : la carte s'ouvre, sans point
   foreach ($db['shops'] as $si => $s) {
     if ($s['id'] !== $shopId) continue;
     foreach ($s['clients'] as $ci => $cc) {
@@ -189,7 +190,7 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
   /* 2) crédit du point au client du cookie */
   $r = nfc_credit($shopId, $cookieCard, 'badge');
   if ($r === 'nocard') { header('Location: ' . $join); exit; }
-  $q = ['ok' => '&pt=1', 'recent' => '', 'max' => '&nfcmax=1'][$r];
+  $q = ['ok' => '&pt=1', 'max' => '&nfcmax=1'][$r] ?? '';
   header('Location: ' . $base . '/carte.php?c=' . rawurlencode($cookieCard) . $q);
   exit;
 }

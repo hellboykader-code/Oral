@@ -18,6 +18,14 @@ function shop_delete_account(array &$db, string $id): int {
   db_save($db);
   cards_sync($id, []);                                          // retire ses cartes de l'index global
   @unlink(shard_file($id));                                     // clients + historique
+  @unlink(stats_file($id));                                     // compteurs mensuels
+  $BL = db_lock('badges');                                      // badges NFC du commerce (et leurs clés)
+  $bg = jread(DATA_DIR . '/badges.json');
+  if (is_array($bg)) {
+    $reste = array_filter($bg, fn($b) => ($b['shop'] ?? '') !== $id);
+    if (count($reste) !== count($bg)) jwrite(DATA_DIR . '/badges.json', $reste);
+  }
+  if ($BL) flock($BL, LOCK_UN);
   foreach (glob(DATA_DIR . '/brand/' . preg_replace('/[^A-Za-z0-9_-]/', '', $id) . '-*') ?: [] as $f) @unlink($f);
   @unlink(DATA_DIR . '/.lock-' . preg_replace('/[^A-Za-z0-9_-]/', '', $id));
   return $nCli;

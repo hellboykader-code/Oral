@@ -43,8 +43,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         auth_login($db, mb_strtolower(trim($_POST['email'])), $_POST['pass']);
         header('Location: ' . ($base ?: '') . '/index.php'); exit;
       }
-      $map = ['owner'=>'Indiquez votre nom.','name'=>'Indiquez le nom du commerce.','email'=>'E-mail invalide.','pass'=>'Mot de passe : 6 caractères min.',
-        'pin'=>'Le code doit contenir 4 chiffres.','exists'=>'Un compte existe déjà avec cet e-mail.'];
+      $map = ['owner'=>'Indiquez votre nom.','name'=>'Indiquez le nom du commerce.','email'=>'E-mail invalide.','pass'=>'Mot de passe : 8 caractères minimum, et pas une suite facile (12345678, motdepasse…).',
+        'pin'=>'Le code doit contenir 4 chiffres.','weak'=>'Ce code est trop facile à deviner (1234, 0000…). Choisissez-en un autre.','exists'=>'Un compte existe déjà avec cet e-mail.'];
       $err = $map[$r['error']] ?? 'Erreur, vérifiez vos informations.';
     }
   }
@@ -135,7 +135,7 @@ h1{font-size:clamp(26px,5vw,34px);margin:8px 0 6px}.lead{color:var(--muted);font
     </div>
     <div class="sep">🔒 Identifiants de connexion</div>
     <div class="two">
-      <div class="f"><label>Mot de passe <span class="req">*</span></label><input class="inp" name="pass" type="password" placeholder="••••••••" minlength="6" required><div class="hint">6 caractères min.</div></div>
+      <div class="f"><label>Mot de passe <span class="req">*</span></label><input class="inp" name="pass" type="password" placeholder="••••••••" minlength="8" required><div class="hint">8 caractères min.</div></div>
       <div class="f"><label>Confirmer <span class="req">*</span></label><input class="inp" id="pass2" type="password" placeholder="••••••••" required></div>
     </div>
     <div class="f"><label>Code d'accès rapide — 4 chiffres <span class="req">*</span></label>

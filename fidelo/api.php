@@ -39,10 +39,9 @@ function today_reset(array &$shop): void {
 switch ($a) {
 
 case 'me': {
-  $id = current_shop_id();
-  $s = $id ? shop_ref($db, $id) : null;
+  $s = session_shop($db);
   $dev = $_COOKIE['fidelo_dev'] ?? ''; $waReady = false;
-  foreach ($db['shops'] as $sh) if (!empty($sh['devices'][$dev]['creds'])) { $waReady = true; break; }
+  foreach ($db['shops'] as $sh) if (!empty($sh['devices'][$dev]['creds']) && device_valid($sh, $dev)) { $waReady = true; break; }
   json_out([
     'ok'=>true,
     'auth'=> (bool)$s,
@@ -56,7 +55,7 @@ case 'me': {
 /* WebAuthn — options d'authentification (visage/empreinte) sur un appareil connu. */
 case 'wa_aopts': {
   $dev = $_COOKIE['fidelo_dev'] ?? '';
-  $shop = null; foreach ($db['shops'] as $sh) if (!empty($sh['devices'][$dev]['creds'])) { $shop = $sh; break; }
+  $shop = null; foreach ($db['shops'] as $sh) if (!empty($sh['devices'][$dev]['creds']) && device_valid($sh, $dev)) { $shop = $sh; break; }
   if (!$shop) json_out(['ok'=>false,'error'=>'nocred'],400);
   $chal = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
   $_SESSION['wa_chal'] = $chal;
@@ -67,7 +66,7 @@ case 'wa_aopts': {
 /* WebAuthn — vérification de l'assertion → ouvre la session. */
 case 'wa_auth': {
   $dev = $_COOKIE['fidelo_dev'] ?? '';
-  $shop = null; foreach ($db['shops'] as $sh) if (!empty($sh['devices'][$dev]['creds'])) { $shop = $sh; break; }
+  $shop = null; foreach ($db['shops'] as $sh) if (!empty($sh['devices'][$dev]['creds']) && device_valid($sh, $dev)) { $shop = $sh; break; }
   if (!$shop) json_out(['ok'=>false,'error'=>'nocred'],400);
   if (!rate_hit($db, 'wa:' . $dev, 8, 900)) { db_save($db); json_out(['ok'=>false,'error'=>'locked'],429); }
   $cid  = (string)($_POST['id'] ?? '');
@@ -80,8 +79,7 @@ case 'wa_auth': {
   unset($_SESSION['wa_chal']);
   if (!$ok) { db_save($db); json_out(['ok'=>false,'error'=>'verify'],401); }
   rate_reset($db, 'wa:' . $dev);
-  fidelo_session(); session_regenerate_id(true);
-  $_SESSION['shop_id'] = $shop['id']; $_SESSION['csrf'] = tok(24);
+  shop_session_open($shop, $dev);
   db_save($db);
   json_out(['ok'=>true,'shop'=>shop_public($shop),'csrf'=>csrf_token()]);
 }
@@ -104,6 +102,7 @@ case 'pin': {
    mais réponse JSON propre — ouvre la session directement, comme login). */
 case 'signup': {
   if (!rate_hit($db, 'signup:' . client_ip(), 8, 3600)) { db_save($db); json_out(['ok'=>false,'error'=>'ratelimit'],429); }
+  if (($db['settings']['signupOpen'] ?? true) === false) { db_save($db); json_out(['ok'=>false,'error'=>'closed'],403); }
   $codePromo = promo_norm((string)($_POST['promo'] ?? ''));
   $codeParr  = promo_norm((string)($_POST['p'] ?? ''));
   /* owner/placeId facultatifs ici (les anciennes versions de l'app ne les
@@ -137,7 +136,7 @@ $ref  = &shop_ref($db, $sid);   // référence modifiable, cloisonnée
    Il ne perd RIEN, il ne peut simplement plus travailler avec l'outil. */
 if (shop_readonly($db, $ref)
     && in_array($a, ['add_point','adjust','redeem','client_add','client_edit','client_del',
-                     'dedup','rewards_set','trash_restore','relance'], true)) {
+                     'dedup','rewards_set','trash_restore','relance','blank_batch','blank_activate'], true)) {
   json_out(['ok'=>false,'error'=>'expired',
     'message'=>"Votre abonnement Fidelo est arrêté. Vos clients et leurs points sont conservés — réactivez pour reprendre."], 402);
 }
@@ -357,7 +356,7 @@ case 'dedup': {
       $base['points'] += (int)$g[$i]['points'];
       $base['visits'] += (int)$g[$i]['visits'];
       $base['last']    = max($base['last'], $g[$i]['last']);
-      if (!empty($g[$i]['push'])) $base['push'] = array_merge($base['push'] ?? [], $g[$i]['push']);
+      if (!empty($g[$i]['push'])) $base['push'] = array_slice(array_merge($base['push'] ?? [], $g[$i]['push']), -3);
       // ⭐ on GARDE l'ancienne carte comme alias : le QR déjà imprimé, ajouté
       //    au Wallet ou à l'écran d'accueil du client continue de fonctionner.
       if (!empty($g[$i]['card'])) {
@@ -381,7 +380,7 @@ case 'add_point': {
   $cid  = trim($_POST['cid'] ?? '');
   $c = null;
   foreach ($ref['clients'] as $i=>$cc) {
-    if (($cid!=='' && $cc['id']===$cid) || ($card!=='' && ($cc['card']??'')===$card)) { $c=&$ref['clients'][$i]; break; }
+    if (($cid!=='' && $cc['id']===$cid) || ($card!=='' && client_has_card($cc, $card))) { $c=&$ref['clients'][$i]; break; }
   }
   if (!$c) json_out(['ok'=>false,'error'=>'notfound'],404);
   /* Carte vierge pas encore remise à un client : on ne crédite rien tant
@@ -524,6 +523,9 @@ case 'trash': {
 case 'trash_restore': {
   $cid = (string)($_POST['cid'] ?? '');
   $rest = null;
+  $q = quota_restant($ref, count(real_clients($ref['clients'])));
+  if ($q !== null && $q <= 0) json_out(['ok'=>false,'error'=>'quota','max'=>PLAN_FREE_MAX,
+    'message'=>"Votre formule Découverte est complète (".PLAN_FREE_MAX." clients). Passez en illimité pour restaurer ce client."], 402);
   foreach (($ref['corbeille'] ?? []) as $i => $c) if ($c['id'] === $cid) { $rest = $c; unset($ref['corbeille'][$i]); break; }
   if (!$rest) json_out(['ok'=>false,'error'=>'notfound'],404);
   $ref['corbeille'] = array_values($ref['corbeille']);
@@ -555,14 +557,14 @@ case 'pass_set': {
   $old = (string)($_POST['old'] ?? '');
   $new = (string)($_POST['new'] ?? '');
   if (!password_verify($old, $ref['passHash'] ?? '')) { db_save($db); json_out(['ok'=>false,'error'=>'old'],403); }
-  if (mb_strlen($new) < 8) json_out(['ok'=>false,'error'=>'short'],400);
   if ($new === $old) json_out(['ok'=>false,'error'=>'same'],400);
+  if (pass_weak($new)) json_out(['ok'=>false,'error'=>'short'],400);
   $ref['passHash'] = password_hash($new, PASSWORD_DEFAULT);
   rate_reset($db, 'passset:' . $sid);
   /* Si le commerçant pense avoir été piraté, il coupe tous les autres accès :
      appareils de confiance révoqués → seul le nouveau mot de passe ouvre. */
   $revoked = 0;
-  if (!empty($_POST['revoke'])) { $revoked = count($ref['devices'] ?? []); $ref['devices'] = []; }
+  if (!empty($_POST['revoke'])) { $revoked = count($ref['devices'] ?? []); $ref['devices'] = []; shop_sessions_kill($ref, true); }
   db_save($db);
   session_regenerate_id(true);                      // l'ancien identifiant de session ne vaut plus rien
   json_out(['ok'=>true,'revoked'=>$revoked]);
@@ -590,8 +592,9 @@ case 'device_revoke': {
   foreach (array_keys($ref['devices'] ?? []) as $key) {
     // « all » = tous les AUTRES : on ne se déconnecte pas soi-même par surprise
     if ($k === 'all' && hash_equals((string)$key, (string)$mine)) continue;
-    if ($k === 'all' || substr(sha1((string)$key), 0, 10) === $k) { unset($ref['devices'][$key]); $n++; }
+    if ($k === 'all' || substr(sha1((string)$key), 0, 10) === $k) { shop_device_kill($ref, (string)$key); unset($ref['devices'][$key]); $n++; }
   }
+  if ($k === 'all') shop_sessions_kill($ref, true);   // y compris les sessions sans appareil connu
   db_save($db);
   json_out(['ok'=>true,'revoked'=>$n]);
 }
@@ -603,7 +606,7 @@ case 'pin_set': {
   $pin  = preg_replace('/\D/', '', (string)($_POST['pin'] ?? ''));
   if (!password_verify($pass, $ref['passHash'] ?? '')) { db_save($db); json_out(['ok'=>false,'error'=>'pass'],403); }
   if (strlen($pin) !== 4) json_out(['ok'=>false,'error'=>'pin'],400);
-  if (in_array($pin, ['0000','1111','1234','1212','2222','9999','4321'], true)) json_out(['ok'=>false,'error'=>'weak'],400);
+  if (pin_weak($pin)) json_out(['ok'=>false,'error'=>'weak'],400);
   $ref['pinHash'] = password_hash($pin, PASSWORD_DEFAULT);
   db_save($db);
   json_out(['ok'=>true]);
@@ -613,9 +616,10 @@ case 'rewards_set': {
   $rw = json_decode($_POST['rewards'] ?? '[]', true);
   if (!is_array($rw) || !$rw) json_out(['ok'=>false,'error'=>'empty'],400);
   $clean=[];
-  foreach ($rw as $r) {
-    $pts=max(1,(int)($r['pts']??1)); $t=trim((string)($r['t']??''));
-    if ($t!=='') $clean[]=['pts'=>$pts,'t'=>mb_substr($t,0,60),'d'=>mb_substr(trim((string)($r['d']??'')),0,80)];
+  foreach (array_slice($rw, 0, 20) as $r) {
+    if (!is_array($r)) continue;
+    $pts=max(1,min(9999,(int)($r['pts']??1))); $t=is_string($r['t']??null)?trim($r['t']):'';
+    if ($t!=='') $clean[]=['pts'=>$pts,'t'=>mb_substr($t,0,60),'d'=>is_string($r['d']??null)?mb_substr(trim($r['d']),0,80):''];
   }
   if (!$clean) json_out(['ok'=>false,'error'=>'empty'],400);
   $ref['rewards']=$clean; db_save($db);
@@ -624,12 +628,12 @@ case 'rewards_set': {
 
 case 'settings_set': {
   if (isset($_POST['name'])) { $n=trim($_POST['name']); if($n!=='') $ref['name']=mb_substr($n,0,60); }
-  if (isset($_POST['goal'])) $ref['goal']=max(1,(int)$_POST['goal']);
+  if (isset($_POST['goal'])) $ref['goal']=max(1,min(100000,(int)$_POST['goal']));
   if (isset($_POST['city'])) $ref['city']=mb_substr(trim($_POST['city']),0,60);
   if (isset($_POST['googleReview'])) {
     $gr = trim($_POST['googleReview']);
-    if ($gr !== '' && !filter_var($gr, FILTER_VALIDATE_URL)) json_out(['ok'=>false,'error'=>'googleReview'],400);
-    $ref['googleReview'] = mb_substr($gr, 0, 300);
+    if ($gr !== '' && (strlen($gr) > 300 || !web_url_ok($gr))) json_out(['ok'=>false,'error'=>'googleReview'],400);
+    $ref['googleReview'] = $gr;
   }
   if (isset($_POST['birthdayGift'])) $ref['birthdayGift'] = $_POST['birthdayGift'] === '1';
   if (isset($_POST['owner'])) $ref['owner'] = mb_substr(trim($_POST['owner']), 0, 60);
@@ -783,8 +787,7 @@ case 'export': {
     $c['card'] ?? '', !empty($c['created']) ? date('d/m/Y', (int)$c['created']) : '',
   ];
   $out = "\xEF\xBB\xBF";                       // BOM : Excel lit les accents correctement
-  foreach ($rows as $r) $out .= implode(';', array_map(
-    fn($v) => '"' . str_replace('"', '""', (string)$v) . '"', $r)) . "\r\n";
+  foreach ($rows as $r) $out .= implode(';', array_map(fn($v) => csv_cell((string)$v), $r)) . "\r\n";
   header('Content-Type: text/csv; charset=utf-8');
   header('Content-Disposition: attachment; filename="clients-' . preg_replace('/[^A-Za-z0-9]+/','-', $ref['name']) . '-' . date('Y-m-d') . '.csv"');
   echo $out; exit;

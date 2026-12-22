@@ -12,8 +12,10 @@ const ERROR_LABELS: Record<string, string> = {
   owner: 'Indiquez votre nom.',
   name: 'Indiquez le nom du commerce.',
   email: 'E-mail invalide.',
-  pass: 'Mot de passe : 6 caractères minimum.',
+  pass: 'Mot de passe : 8 caractères minimum, et pas une suite facile (12345678…).',
   pin: 'Le code doit contenir 4 chiffres.',
+  weak: 'Ce code est trop facile à deviner (1234, 0000…).',
+  closed: 'Les inscriptions sont momentanément fermées.',
   exists: 'Un compte existe déjà avec cet e-mail.',
   ratelimit: 'Trop de tentatives — réessayez dans quelques minutes.',
   network: 'Connexion impossible. Vérifiez votre réseau.',
@@ -84,7 +86,7 @@ export default function SignupScreen() {
         autoComplete="email"
         placeholder="vous@commerce.fr"
       />
-      <Field label="Mot de passe" value={pass} onChangeText={setPass} secureTextEntry autoComplete="new-password" placeholder="6 caractères minimum" />
+      <Field label="Mot de passe" value={pass} onChangeText={setPass} secureTextEntry autoComplete="new-password" placeholder="8 caractères minimum" />
       <Field
         label="Code à 4 chiffres"
         hint="Pour déverrouiller l’app rapidement sur ce téléphone."

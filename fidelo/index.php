@@ -253,7 +253,7 @@ const PLACES_ON=<?= places_on(db_load()) ? 'true' : 'false' ?>;
 const PLAN_MAX=<?= (int)PLAN_FREE_MAX ?>;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 let SHOP=null;
-const initials=n=>(n||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
+const initials=n=>(n||'?').trim().split(/\s+/).map(w=>(w.match(/[\p{L}\p{N}]/u)||[''])[0]).join('').slice(0,2).toUpperCase()||'?';   // lettres/chiffres seulement : sûr dans du HTML
 let tT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),2400);}
 
 async function api(a,data={}){
@@ -263,6 +263,8 @@ async function api(a,data={}){
   if(j&&j.error==='expired'){toast(j.message||'Abonnement arrêté');}
   if(j.csrf)CSRF=j.csrf;
   if(j.error==='suspended'){showSuspended();}
+  /* session coupée à distance (mot de passe changé, appareil retiré) → écran de connexion */
+  if(j.error==='auth'&&SHOP){SHOP=null;location.reload();}
   return j;
 }
 function showSuspended(){
@@ -667,14 +669,16 @@ function qSet(a){try{localStorage.setItem('fidelo_q',JSON.stringify(a));}catch(e
 function qBadge(){const n=qGet().length;const b=$('#qBadge');if(b)b.textContent=n?('⏳ '+n+' en attente'):'';}
 async function flushQueue(){
   let Q=qGet();if(!Q.length)return;const rest=[];let done=0;
-  for(const it of Q){const r=await api('add_point',it);if(r&&r.error==='net')rest.push(it);else if(r&&r.ok)done++;}
+  for(const it of Q){
+    if(it.sid&&SHOP&&it.sid!==SHOP.id){rest.push(it);continue;}      // scan d'un AUTRE commerce sur ce poste
+    const {sid,...d}=it;const r=await api('add_point',d);if(r&&['net','auth','csrf','ratelimit'].includes(r.error))rest.push(it);else if(r&&r.ok)done++;}
   qSet(rest);qBadge();
   if(done){toast('✓ '+done+' point(s) en attente crédité(s)');loadHome();}
 }
 addEventListener('online',flushQueue);
 async function addPoint(q){
   const r=await api('add_point',q);
-  if(r.error==='net'){const Q=qGet();Q.push(q);qSet(Q);qBadge();toast('⏳ Hors ligne — sera crédité au retour du réseau');return;}
+  if(r.error==='net'){const Q=qGet();Q.push({...q,sid:SHOP?SHOP.id:''});qSet(Q);qBadge();toast('⏳ Hors ligne — sera crédité au retour du réseau');return;}
   /* Le même client vient d'être crédité il y a quelques secondes : on demande
      confirmation plutôt que de doubler son point sans rien dire. */
   if(r.error==='recent'){

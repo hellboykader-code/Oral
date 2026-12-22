@@ -899,3 +899,41 @@ Comparaison action par action (`api.php` ↔ `index.php` ↔ `src/api/client.ts`
 - Vérifié : tsc, eslint, expo-doctor 20/20, `expo export` Android OK ; serveur
   isolé : bilan/settings wb/export CSV/stats/join testés, modèles web testés
   Playwright (0 erreur JS). Écrans app jamais vus sur un vrai téléphone.
+
+## 🕵️ Test d'intrusion du 22 déc. 2026 (site + app) — 21 attaques, toutes bloquées
+
+Attaques jouées sur une copie isolée AVANT (21/21 réussies) puis APRÈS
+correctif (0/21), + non-régression navigateur (inscription, scan, PIN,
+visage/empreinte, NFC, console, suppression de compte). Jamais joué sur le live.
+- **E-mail piégé → prise de contrôle de la console** : `FILTER_VALIDATE_EMAIL`
+  accepte `"<img…onerror=…>"@x.fr`. → `email_ok()` partout (jamais le filtre PHP
+  seul) + `escH()` sur TOUT ce qui entre dans `innerHTML` de console.php +
+  `JSON_HEX_TAG` pour tout `json_encode` placé dans un `<script>` (un commerce
+  nommé `<!--<script>` rendait la console inutilisable).
+- **Sessions révocables** : `sessV` (version par commerce) + `devKill`
+  (appareils coupés) vérifiés par `session_shop($db)`. ⚠️ Toujours passer par
+  `session_shop()`/`require_shop()` pour un DROIT ; `current_shop_id()` ne sert
+  qu'à choisir le verrou/shard. Ouvrir une session = `shop_session_open()`.
+  Console : `admin_ok($db)` (durée + mot de passe inchangé).
+- **SSRF push** : `push_sub_clean()`/`push_endpoint_ok()` (liste des services
+  des navigateurs), revérifié dans `push_one()`.
+- **Carte d'autrui par téléphone** (rejoindre.php) : il faut aussi le même
+  prénom + nom (`same_person()`), 5 échecs/h/IP.
+- **Stripe** : `payment_status=unpaid` n'active plus la formule ; elle l'est à
+  `checkout.session.async_payment_succeeded` (évènement à cocher côté Stripe).
+- **Force brute par compte** : 20 essais/15 min par e-mail toutes IP confondues,
+  sauf appareil de confiance ; temps de réponse identique si l'e-mail n'existe pas.
+- NFC statique : ne crédite plus dès que le commerce a un badge « Point »
+  sécurisé actif (sinon inchangé, choix du propriétaire → rejouable à distance).
+- Mots de passe ≥ 8 + liste noire (`pass_weak`), codes faciles refusés
+  (`pin_weak`) ; les anciens mots de passe de 6 caractères marchent toujours.
+- Divers : `googleReview` http(s) seulement, CSV neutralisé (`csv_cell`),
+  inscription fermée respectée par l'API, champs bornés, tableaux `?c[]=`
+  ignorés à l'entrée, Host hors liste → fidelo.site, WebAuthn exige l'identité
+  vérifiée, suppression complète (stats, badges, abonnement résilié d'abord),
+  quota sur la corbeille, abonnement arrêté = plus de point NFC ni nouvelle
+  carte, cartes fusionnées (alias) de nouveau scannables.
+- App : file hors-ligne liée au commerce, `allowBackup:false`, exports CSV
+  effacés, retour à la connexion si la session est coupée.
+- Reste ouvert : codes promo par défaut `PARRAIN`/`QUARTIER` illimités et
+  visibles dans ce dépôt public ; `npm audit` = outils de build Expo seulement.

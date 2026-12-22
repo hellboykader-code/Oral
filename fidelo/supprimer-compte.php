@@ -3,7 +3,7 @@
    Exigence Google Play : un lien public permettant de demander la
    suppression du compte créé dans l'application, sans devoir la réinstaller.
    Même logique que l'action API account_delete (lib.php / stripe.php). */
-require __DIR__ . '/lib.php'; require __DIR__ . '/stripe.php'; require __DIR__ . '/compte.php';
+require __DIR__ . '/lib.php'; require __DIR__ . '/stripe.php'; require __DIR__ . '/compte.php'; require __DIR__ . '/playbilling.php';
 fidelo_session();
 header('Cache-Control: no-store, private');
 $LOCK = db_lock();
@@ -26,10 +26,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     db_save($db);
   } else {
     $s = shop_by_email($db, (string)($_POST['email'] ?? ''));
-    if (!$s || !password_verify((string)($_POST['pass'] ?? ''), $s['passHash'] ?? '')) {
+    if (!rate_hit($db, 'loginacc:' . mb_strtolower(trim((string)($_POST['email'] ?? ''))), 20, 900)) {
+      $err = 'Trop de tentatives, réessayez dans un quart d\'heure.';
+      db_save($db);
+    } elseif (!shop_pass_ok($db, $s, (string)($_POST['pass'] ?? ''))) {
       $err = 'E-mail ou mot de passe incorrect.';
       db_save($db);
-    } elseif (!st_cancel_shop($db, $s)) {
+    } elseif (!st_cancel_shop($db, $s) || !gp_cancel_shop($db, $s)) {
       $err = "Impossible de résilier votre abonnement automatiquement. Écrivez-nous à contact@fidelo.site : rien n'a été supprimé.";
       db_save($db);
     } else {

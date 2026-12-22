@@ -17,6 +17,9 @@ require __DIR__ . '/relance.php';
 $cli = PHP_SAPI === 'cli';
 if (!$cli) {
   $k = (string)($_GET['k'] ?? '');
+  $dbk = db_load();
+  $okk = rate_hit($dbk, 'cronkey:' . client_ip(), 20, 900); db_save($dbk);
+  if (!$okk) { http_response_code(429); exit('429'); }
   if (ADMIN_KEY === '' || $k === '' || !hash_equals(ADMIN_KEY, $k)) { http_response_code(403); exit('403'); }
   header('Content-Type: text/plain; charset=utf-8');
 }
