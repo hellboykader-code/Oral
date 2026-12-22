@@ -960,3 +960,24 @@ fois → « mot de passe incorrect » au login depuis un autre appareil.
   l'indicateur UV (0x05) côté serveur → bloquait des passkeys réels (Chrome/
   iCloud sur Mac). Revenu à « présence requise » (0x01) ; l'identité reste exigée
   côté navigateur (userVerification:'required').
+
+## 👑 Logo automatique « Écusson premium » (22 déc. 2026)
+
+Le logo auto (quand le commerçant n'a pas téléversé le sien) était un simple
+monogramme sur un disque dégradé — jugé peu pro par le propriétaire. Remplacé par
+un **écusson/blason** (choix du propriétaire parmi 5 styles présentés) :
+- `brand.php` (branche sans logo téléversé) dessine en GD : bouclier (2 cubiques
+  de Bézier échantillonnées + masque), dégradé vertical clair→foncé par type de
+  commerce (`brand_colors`), liseré intérieur, **monogramme serif**
+  (`fonts/brand-serif.ttf` = Libre Baskerville Bold, OFL, lu côté serveur donc le
+  blocage .ttf du .htaccess HTTP ne gêne pas), arc « laurier » + point.
+  Rendu **2× puis réduit** (anti-crénelage). Helpers : `poly_fill`/`poly_line`
+  (compat PHP 7/≥8.1), `bez_cubic`.
+- Cache versionné : `BRAND_VER='e2'` dans le nom de fichier → changer la constante
+  régénère tous les logos. `$stamp` forcé ≥ 1 (aligne sur le `v=1` de la carte →
+  le cache est réutilisé au lieu de redessiner à chaque affichage).
+- Utilisé partout automatiquement : carte client (`#ic` + `#brandMark`), aperçu
+  Réglages, image de classe Google Wallet. Logo téléversé par le commerçant =
+  prioritaire (branche inchangée). Hero (bandeau) inchangé.
+- Livré en zip : `brand.php` + `fonts/brand-serif.ttf` (à mettre dans
+  `public_html/` et `public_html/fonts/`).
