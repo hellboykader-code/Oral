@@ -937,3 +937,26 @@ visage/empreinte, NFC, console, suppression de compte). Jamais joué sur le live
   effacés, retour à la connexion si la session est coupée.
 - Reste ouvert : codes promo par défaut `PARRAIN`/`QUARTIER` illimités et
   visibles dans ce dépôt public ; `npm audit` = outils de build Expo seulement.
+
+## 🔑 « Le mot de passe changé ne marche pas » — doublons d'e-mail (22 déc. 2026)
+
+Symptôme du propriétaire : mot de passe commerçant (et console) changé plusieurs
+fois → « mot de passe incorrect » au login depuis un autre appareil.
+- **Cause RÉELLE (reproduite en isolation)** : plusieurs commerces portaient le
+  MÊME e-mail (doublons créés avant le contrôle d'unicité à l'inscription).
+  `shop_by_email()` renvoyait LE PREMIER de la liste → la réinitialisation
+  console modifiait le bon commerce, mais `auth_login` matchait toujours le
+  doublon (ancien mot de passe) → échec à chaque essai.
+- **Correctif** : `shops_by_email()` (tous les homonymes) ; `auth_login` choisit
+  celui dont le mot de passe correspond (pas le premier), avec une vérification
+  « à blanc » pour garder un temps de réponse constant (anti-énumération, testé
+  59 ms vs 54 ms). Fichier : `lib.php` uniquement.
+- **Le propriétaire doit aussi** : dans la console, supprimer le commerce EN
+  DOUBLON (garder celui qui a les vrais clients), sinon deux fiches coexistent.
+- **Admin console** : `admin_set`/`admin_login` testés OK (changement + login
+  depuis un autre appareil). Entrer par `?k=` puis « Redéfinir mon accès » reste
+  la voie sûre si le mot de passe admin semble refusé.
+- **Bonus même correctif** : WebAuthn (déverrouillage visage/empreinte) exigeait
+  l'indicateur UV (0x05) côté serveur → bloquait des passkeys réels (Chrome/
+  iCloud sur Mac). Revenu à « présence requise » (0x01) ; l'identité reste exigée
+  côté navigateur (userVerification:'required').

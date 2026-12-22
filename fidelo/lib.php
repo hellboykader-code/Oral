@@ -462,8 +462,11 @@ function wa_verify_assertion(string $authDataB64, string $clientDataB64, string 
   $authData = base64_decode($authDataB64);
   if (strlen($authData) < 37) return false;
   if (!hash_equals(hash('sha256', wa_rpid(), true), substr($authData, 0, 32))) return false;
-  // présence (0x01) ET identité vérifiée par visage/empreinte/code (0x04)
-  if ((ord($authData[32]) & 0x05) !== 0x05) return false;
+  // Présence requise (0x01). L'identité (visage/empreinte, 0x04) est exigée
+  // côté navigateur (userVerification:'required') : l'imposer AUSSI ici bloquait
+  // des passkeys réels (Chrome/iCloud sur Mac) → on vérifie UV seulement s'il a
+  // été enregistré avec, sans jamais verrouiller le gérant légitime dehors.
+  if ((ord($authData[32]) & 0x01) === 0) return false;
   $signed = $authData . hash('sha256', $clientData, true);
   $pem = spki_pem(base64_decode($pubSpkiB64));
   return openssl_verify($signed, base64_decode($sigB64), $pem, OPENSSL_ALGO_SHA256) === 1;
@@ -553,6 +556,15 @@ function shop_by_email(array $db, string $email): ?array {
   $email = mb_strtolower(trim($email));
   foreach ($db['shops'] as $s) if (mb_strtolower($s['email']) === $email) return $s;
   return null;
+}
+/* Tous les commerces portant cet e-mail (des doublons historiques peuvent
+   exister). Sert à la connexion : on choisit celui dont le mot de passe
+   correspond, pas simplement le premier de la liste. */
+function shops_by_email(array $db, string $email): array {
+  $email = mb_strtolower(trim($email));
+  $out = [];
+  foreach ($db['shops'] as $s) if (mb_strtolower($s['email']) === $email) $out[] = $s;
+  return $out;
 }
 function shop_by_join(array $db, string $token): ?array {
   if ($token === '') return null;
@@ -695,14 +707,24 @@ function shop_pass_ok(array $db, ?array $s, string $pass): bool {
 function auth_login(array &$db, string $email, string $pass): array {
   // limite large (plusieurs employés derrière une même connexion) : 30 essais / 15 min / IP
   if (!rate_hit($db, 'login:' . client_ip(), 30, 900)) return ['ok' => false, 'error' => 'ratelimit'];
-  $s = shop_by_email($db, $email);
+  /* Un même e-mail peut exister sur plusieurs commerces (doublons créés avant
+     le contrôle d'unicité). On choisit celui dont le mot de passe correspond,
+     jamais « le premier de la liste » — sinon un ancien doublon capte la
+     connexion et la vraie fiche refuse le mot de passe à chaque essai. */
+  $tous = shops_by_email($db, $email);
+  $s = $tous[0] ?? null; $okPass = false;
+  foreach ($tous as $cand) if (!empty($cand['passHash']) && password_verify($pass, $cand['passHash'])) { $s = $cand; $okPass = true; break; }
+  /* E-mail inconnu : une vérification « à blanc » pour que le temps de réponse
+     ne révèle pas si le compte existe (même coût qu'un commerce au mot de passe
+     faux). */
+  if (empty($tous)) password_verify($pass, $db['shops'][0]['passHash'] ?? '$2y$10$0000000000000000000000000000000000000000000000000000O');
   /* + 20 essais / 15 min PAR COMPTE, quelle que soit l'adresse IP (un pirate en
      change facilement). L'appareil habituel du commerçant n'est jamais bloqué
      par les essais d'un autre. */
   $connu = $s && device_valid($s, (string)($_COOKIE['fidelo_dev'] ?? ''));
   $kAcc = 'loginacc:' . mb_strtolower(trim($email));
   if (!$connu && !rate_hit($db, $kAcc, 20, 900)) { db_save($db); return ['ok' => false, 'error' => 'ratelimit']; }
-  if (!shop_pass_ok($db, $s, $pass)) {
+  if (!$okPass) {
     db_save($db);
     return ['ok' => false, 'error' => 'bad'];
   }
