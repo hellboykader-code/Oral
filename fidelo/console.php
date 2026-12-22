@@ -298,9 +298,10 @@ if ($a !== '') {
   /* Inscription publique ouverte ou fermée. */
   if ($a === 'signup_set') {
     $db['settings']['signupOpen'] = !empty($_POST['open']);
+    if (isset($_POST['quotaJours'])) $db['settings']['quotaJours'] = max(0, min(365, (int)$_POST['quotaJours']));
     if (isset($_POST['grace'])) $db['settings']['grace'] = max(0, min(365, (int)$_POST['grace']));
     db_save($db);
-    json_out(['ok'=>true,'open'=>$db['settings']['signupOpen'],'grace'=>$db['settings']['grace'] ?? 14]);
+    json_out(['ok'=>true,'open'=>$db['settings']['signupOpen'],'grace'=>$db['settings']['grace'] ?? 14,'quotaJours'=>$db['settings']['quotaJours'] ?? QUOTA_JOURS]);
   }
 
   /* Identifiants du propriétaire. Si un mot de passe existe déjà,
@@ -380,8 +381,9 @@ if ($a !== '') {
     if (!$sh) json_out(['ok'=>false,'error'=>'notfound'],404);
     if (trim((string)($_POST['confirm'] ?? '')) !== $sh['name']) json_out(['ok'=>false,'error'=>'confirm'],400);
     $nCli = (int)($sh['nClients'] ?? 0);
-    /* jamais un abonnement qui continue à prélever un compte supprimé */
-    if (!st_cancel_shop($db, $sh) || !gp_cancel_shop($db, $sh)) json_out(['ok'=>false,'error'=>'billing'],502);
+    /* jamais un abonnement qui continue à prélever un compte supprimé — sauf si
+       le propriétaire force (il résilie alors lui-même chez Stripe / Google Play) */
+    if (empty($_POST['force']) && (!st_cancel_shop($db, $sh) || !gp_cancel_shop($db, $sh))) json_out(['ok'=>false,'error'=>'billing'],502);
     shop_delete_account($db, $id);      // fiche, clients, cartes, statistiques, badges, images
     json_out(['ok'=>true,'clients'=>$nCli]);
   }
@@ -607,7 +609,7 @@ $mrr = 0; foreach ($actifs as $s) $mrr += shop_mrr($s);
 $avieTotal = $planActifs['avie'] * TARIFS['avie'];
 $te = ['Café'=>'☕','Restaurant'=>'🍽️','Boulangerie'=>'🥐','Salon'=>'💈','Commerce'=>'🛍️'];
 $stl = ['active'=>'Actif','trial'=>'Essai','impaye'=>'Impayé','annule'=>'Annulé'];
-$pll = ['decouverte'=>'Découverte (30 max)','mensuel'=>'Mensuel','annuel'=>'Annuel','avie'=>'À vie'];
+$pll = ['decouverte'=>'Découverte ('.PLAN_FREE_MAX.' max)','mensuel'=>'Mensuel','annuel'=>'Annuel','avie'=>'À vie'];
 function ini2($n){return strtoupper(mb_substr(preg_replace('/\s+/','',$n),0,2));}
 
 /* Dernière activité réelle d'un commerce : connexion mot de passe OU
@@ -776,7 +778,9 @@ select.st{padding:7px 10px;border-radius:9px;border:1.5px solid var(--line);back
         <td><div class="mrow"><span class="av"><?= e(ini2($s['name'])) ?></span><div><div class="nm"><button class="opn" data-id="<?= e($s['id']) ?>" style="background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left"><?= e($s['name']) ?></button></div><div class="tp"><?= ($te[$s['type']??'Commerce']??'🛍️') ?> <?= e($s['type']??'Commerce') ?> · <?= e($s['email']) ?></div></div></div></td>
         <td><select class="st" data-id="<?= e($s['id']) ?>">
           <?php foreach($stl as $k=>$v): ?><option value="<?= $k ?>" <?= $k===$st?'selected':'' ?>><?= $v ?></option><?php endforeach; ?>
-        </select> <button class="rst" data-id="<?= e($s['id']) ?>" data-nm="<?= e($s['name']) ?>" title="Réinitialiser l'accès" style="padding:6px 9px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);cursor:pointer">🔑</button></td>
+        </select> <button class="rst" data-id="<?= e($s['id']) ?>" data-nm="<?= e($s['name']) ?>" title="Réinitialiser l'accès" style="padding:6px 9px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);cursor:pointer">🔑</button>
+          <button class="del" data-id="<?= e($s['id']) ?>" title="Supprimer définitivement ce commerce" aria-label="Supprimer définitivement <?= e($s['name']) ?>" style="padding:6px 9px;border-radius:8px;border:1.5px solid #5a2a25;background:var(--card);cursor:pointer">🗑</button>
+          <?php if ($qf = quota_fin($s)): $qj = (int)ceil(($qf - now()) / 86400); ?><div style="font-size:12px;margin-top:5px;color:<?= $qj <= 0 ? '#ff5a4f' : '#ffb020' ?>"><?= $qj <= 0 ? '⛔ Suspendu — '.PLAN_FREE_MAX.' clients, non payé' : '⏳ '.PLAN_FREE_MAX.' clients — suspension dans '.$qj.' j' ?></div><?php endif; ?></td>
         <td><select class="pl" data-id="<?= e($s['id']) ?>">
           <?php foreach($pll as $k=>$v): ?><option value="<?= $k ?>" <?= $k===$pl?'selected':'' ?>><?= $v ?></option><?php endforeach; ?>
         </select></td>
@@ -799,7 +803,7 @@ $$('.pl').forEach(sel=>sel.onchange=async()=>{const r=await api('plan',{id:sel.d
 $('#pushBtn').onclick=async()=>{const r=await fetch(BASE+'/push.php',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'a=keygen&_csrf='+encodeURIComponent(ACSRF)}).then(x=>x.json());
   toast(r.ok?'🔔 Notifications push activées (clés VAPID générées)':'Erreur : '+(r.error||''));if(r.ok)setTimeout(()=>location.reload(),900);};
 /* ---- Google Wallet : réglages propriétaire ---- */
-const GRACE=<?= (int)($db['settings']['grace'] ?? 14) ?>;
+const GRACE=<?= (int)($db['settings']['grace'] ?? 14) ?>, QUOTA_J=<?= quota_jours() ?>;
 const SIGNUP_OPEN=<?= (($db['settings']['signupOpen'] ?? true) !== false)?'true':'false' ?>;
 const GW_LIVE=<?= gw_live($db)?'true':'false' ?>;
 const GW_READY=<?= gw_on($db)?'true':'false' ?>, GW_ISSUER=<?= json_encode($db['settings']['gw']['issuer'] ?? '') ?>, GW_MAIL=<?= json_encode(gw_conf($db)['email'], JSON_HEX_TAG) ?>;
@@ -933,7 +937,13 @@ async function openAudit(){
     <div style="margin-top:10px;max-height:52vh;overflow:auto">${rows}</div>
     ${demo&&demo.n?`<button class="btn btn-p" id="dcl" style="width:100%;margin-top:14px;background:#ff5a4f">🗑 Supprimer les ${demo.n} comptes de démonstration</button>`:''}
     <div style="margin-top:14px;background:var(--iv);border:1px solid var(--line);border-radius:12px;padding:12px">
-      <div style="font-size:13px;font-weight:600">Délai de grâce après la fin d'abonnement</div>
+      <div style="font-size:13px;font-weight:600">Formule gratuite complète (<?= PLAN_FREE_MAX ?> clients)</div>
+      <div style="font-size:12.5px;color:var(--muted);margin:4px 0 8px">Jours laissés au commerçant pour s'abonner avant la suspension de son compte. Il est prévenu par e-mail et dans son espace. 0 = jamais suspendre. Statut « Actif » = jamais suspendu.</div>
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:14px">
+        <input class="inp" id="auQuota" type="number" min="0" max="365" value="${QUOTA_J}" style="width:90px;margin:0">
+        <span style="font-size:13px;color:var(--muted)">jours</span>
+      </div>
+      <div style="font-size:13px;font-weight:600">Délai de grâce des comptes « Impayé »</div>
       <div style="font-size:12.5px;color:var(--muted);margin:4px 0 8px">Passé ce délai, le commerçant consulte encore ses clients mais ne peut plus ajouter de points. 0 = jamais bloquer.</div>
       <div style="display:flex;gap:8px;align-items:center">
         <input class="inp" id="auGrace" type="number" min="0" max="365" value="${GRACE}" style="width:90px;margin:0">
@@ -948,10 +958,10 @@ async function openAudit(){
     </label>
     <div class="drow"><button class="btn btn-g" id="auX">Fermer</button><button class="btn btn-g" id="auB">💾 Sauvegardes</button><button class="btn btn-g" id="auS">🔐 Mot de passe</button></div>`;
   $('#auGraceOk').onclick=async()=>{
-    const x=await api('signup_set',{open:$('#auSignup').checked?'1':'',grace:$('#auGrace').value});
+    const x=await api('signup_set',{open:$('#auSignup').checked?'1':'',grace:$('#auGrace').value,quotaJours:$('#auQuota').value});
     toast(x.ok?'✓ Délai enregistré':'Erreur');};
   $('#auSignup').onchange=async e=>{
-    const x=await api('signup_set',{open:e.target.checked?'1':'',grace:$('#auGrace').value});
+    const x=await api('signup_set',{open:e.target.checked?'1':'',grace:$('#auGrace').value,quotaJours:$('#auQuota').value});
     toast(x.ok?(e.target.checked?'Inscription ouverte':'Inscription fermée'):'Erreur');};
   $('#auX').onclick=()=>$('#mask').classList.remove('on');
   $('#auS').onclick=openSecurity;
@@ -1114,13 +1124,29 @@ function openShop(id){
         <tbody>${rows}</tbody></table></div>
       <div class="drow"><button class="btn btn-g" id="bk">← Retour</button></div>`;
     $('#bk').onclick=()=>openShop(sh.id);};
-  $('#seDel').onclick=()=>{
-    const t=prompt('Suppression définitive.\n\nTapez le nom exact du commerce pour confirmer :\n'+sh.name);
-    if(t===null)return;
-    api('shop_del',{id:sh.id,confirm:t}).then(r=>{
-      if(r.ok){toast('Commerce supprimé ('+r.clients+' client(s))');setTimeout(()=>location.reload(),800);}
-      else toast(r.error==='confirm'?'Le nom ne correspond pas — rien n\'a été supprimé':r.error==='billing'?'Abonnement impossible à résilier (Stripe / Google Play) — rien n\'a été supprimé':'Erreur');});};
+  $('#seDel').onclick=()=>delShop(sh);
 }
+/* Suppression définitive : nom exact à taper (liste + fiche). */
+function delShop(sh){
+  $('#dlg').innerHTML=`<h3>🗑 Supprimer définitivement</h3>
+    <div class="sub"><b>${escH(sh.name)}</b> · ${sh.clients} client(s) · ${escH(sh.email)}</div>
+    <p style="font-size:13.5px;line-height:1.55;margin:12px 0;color:#ff5a4f">Le compte, ses clients, leurs points, leurs cartes, son logo et ses badges seront effacés. Impossible à annuler depuis la console.</p>
+    <label>Tapez le nom exact du commerce pour confirmer</label><input class="inp" id="dlN" autocomplete="off" placeholder="${escH(sh.name)}">
+    <div id="dlMsg" class="sub" style="margin-top:10px"></div>
+    <div class="drow"><button class="btn btn-g" id="dlX">Annuler</button><button class="btn btn-p" id="dlOk" style="background:#ff5a4f">Supprimer</button></div>`;
+  $('#mask').classList.add('on');
+  $('#dlX').onclick=()=>$('#mask').classList.remove('on');
+  let force='';
+  $('#dlOk').onclick=async()=>{
+    $('#dlOk').disabled=true;$('#dlMsg').textContent='Suppression…';
+    const r=await api('shop_del',{id:sh.id,confirm:$('#dlN').value.trim(),force}).catch(()=>({}));
+    if(r.ok){toast('Commerce supprimé ('+r.clients+' client(s))');setTimeout(()=>location.reload(),800);return;}
+    $('#dlOk').disabled=false;
+    if(r.error==='billing'){force='1';$('#dlOk').textContent='Supprimer quand même';
+      $('#dlMsg').innerHTML='⚠️ Son abonnement n\'a pas pu être résilié automatiquement (Stripe / Google Play). Rien n\'a été supprimé. Si vous continuez, <b>résiliez-le vous-même</b> chez Stripe ou Google Play, sinon il continuera d\'être prélevé.';}
+    else $('#dlMsg').textContent=r.error==='confirm'?'Le nom ne correspond pas — rien n\'a été supprimé.':'Erreur — rien n\'a été supprimé.';};
+}
+$$('.del').forEach(b=>b.onclick=()=>{const sh=SHOPS.find(x=>x.id===b.dataset.id);if(sh)delShop(sh);});
 function escH(x){return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 $$('.opn').forEach(b=>b.onclick=()=>openShop(b.dataset.id));
 

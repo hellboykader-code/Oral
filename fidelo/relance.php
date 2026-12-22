@@ -196,6 +196,38 @@ function report_due(array &$db, string $sid, int $t): bool {
   return report_send($ref, $prev);
 }
 
+/* Formule gratuite complète : 3 e-mails au commerçant, chacun une seule fois —
+   dès le 20e client, 3 jours avant la suspension, puis le jour même. */
+function quota_rappel(array &$db, string $sid, int $t): int {
+  $ref = &shop_ref($db, $sid);
+  if (!$ref) return 0;
+  quota_stamp($ref, count(real_clients($ref['clients'] ?? [])));
+  $fin = quota_fin($ref);
+  if ($fin <= 0) return 0;
+  $etape = $t >= $fin ? 3 : ($t >= $fin - 3 * 86400 ? 2 : 1);
+  if ((int)($ref['quotaMail'] ?? 0) >= $etape) return 0;
+  $ref['quotaMail'] = $etape;                    // posé AVANT l'envoi : jamais deux e-mails
+  db_save($db);
+  $j = max(1, (int)ceil(($fin - $t) / 86400));
+  $sujet = [1 => 'Bravo, déjà ' . PLAN_FREE_MAX . ' clients ! Votre formule gratuite est complète',
+            2 => 'Votre compte Fidelo sera suspendu dans ' . $j . ' jour' . ($j > 1 ? 's' : ''),
+            3 => 'Votre compte Fidelo est suspendu'][$etape];
+  $corps = $etape === 3
+    ? "Votre formule gratuite est complète (" . PLAN_FREE_MAX . " clients) et aucun abonnement n'a été choisi : votre compte est suspendu.\n\nVous ne pouvez plus ajouter de points ni de clients. Rien n'est effacé : vos clients et leurs points sont conservés, et tout repart dès le paiement."
+    : "Votre commerce a atteint les " . PLAN_FREE_MAX . " clients de la formule gratuite.\n\nPour continuer, choisissez un abonnement avant le " . date('d/m/Y', $fin) . " (encore $j jour" . ($j > 1 ? 's' : '') . "). Sans abonnement à cette date, votre compte sera suspendu : plus d'ajout de points ni de clients. Vos clients et leurs points seront conservés.";
+  mail_texte((string)($ref['email'] ?? ''), $sujet, "Bonjour,\n\n$corps\n\nMensuel : " . TARIFS['mensuel'] . " €/mois — Annuel : " . TARIFS['annuel'] . " €/an — À vie : " . TARIFS['avie'] . " € une seule fois.\n"
+    . "Choisir ma formule : " . EDITEUR['site'] . "/index.php (bouton étoile « Nos offres »)\n\n"
+    . "Une question ? Répondez à cet e-mail ou appelez le " . EDITEUR['tel'] . ".\n\n— L'équipe " . EDITEUR['marque'] . "\n");
+  return $etape;
+}
+/* e-mail texte (cron.php ne charge pas kit.php) */
+function mail_texte(string $to, string $sujet, string $texte): bool {
+  if (!filter_var($to, FILTER_VALIDATE_EMAIL)) return false;
+  $from = EDITEUR['email'];
+  return (bool)@mail($to, '=?UTF-8?B?' . base64_encode($sujet) . '?=', $texte,
+    "From: Fidelo <$from>\r\nReply-To: $from\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\n", '-f' . $from);
+}
+
 /* Passage quotidien pour un commerce (api.php home + cron.php). */
 function daily_auto(array &$db, string $sid, int $t, bool $force = false): array {
   $n = 0; $rep = false;
@@ -205,6 +237,9 @@ function daily_auto(array &$db, string $sid, int $t, bool $force = false): array
   if (!$force && ($ref['autoDay'] ?? '') === $day) return ['relances' => 0, 'rapport' => false, 'deja' => true];
   $ref['autoDay'] = $day; unset($ref);
   db_save($db);
+  try { quota_rappel($db, $sid, $t); } catch (Throwable $e) { error_log('Fidelo quota : ' . $e->getMessage()); }
+  $s0 = shop_ref($db, $sid);
+  if ($s0 && shop_readonly($db, $s0)) return ['relances' => 0, 'rapport' => false];   // compte suspendu : plus de cadeaux automatiques
   try { $n = winback_process($db, $sid, $t); } catch (Throwable $e) { error_log('Fidelo relance : ' . $e->getMessage()); }
   try { $rep = report_due($db, $sid, $t); } catch (Throwable $e) { error_log('Fidelo rapport : ' . $e->getMessage()); }
   return ['relances' => $n, 'rapport' => $rep];

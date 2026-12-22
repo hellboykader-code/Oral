@@ -260,7 +260,7 @@ async function api(a,data={}){
   const b=new URLSearchParams({a,...data});
   const r=await fetch(BASE+'/api.php',{method:'POST',headers:{'X-CSRF':CSRF,'Content-Type':'application/x-www-form-urlencoded'},body:b});
   const j=await r.json().catch(()=>({ok:false,error:'net'}));
-  if(j&&j.error==='expired'){toast(j.message||'Abonnement arrêté');}
+  if(j&&j.error==='expired'){toast(j.message||'Abonnement arrêté');if(SHOP&&SHOP.alert==='quota_off')openOffers(j.message);}
   if(j.csrf)CSRF=j.csrf;
   if(j.error==='suspended'){showSuspended();}
   /* session coupée à distance (mot de passe changé, appareil retiré) → écran de connexion */
@@ -364,6 +364,7 @@ function enterApp(){
   $('#app').classList.add('on');
   $('#hShop').textContent=SHOP.name;$('#hIc').textContent=initials(SHOP.name);
   if(SHOP.alert)showAlertBanner(SHOP.alert);
+  if(SHOP.alert==='quota_off')openOffers(QUOTA_OFF);
   loadHome();renderRewards();qBadge();flushQueue();renderKit();kitReturn();
 }
 /* ---- Kit comptoir (badges NFC + carte de comptoir), 19 € — indispensable pour démarrer ---- */
@@ -431,16 +432,21 @@ function showQuota(q,max){
     <div style="height:7px;border-radius:99px;background:var(--me);margin-top:8px;overflow:hidden">
       <div style="height:100%;width:${pct}%;border-radius:99px;background:${plein?'#ff5a4f':'var(--em)'}"></div></div>
     <div style="font-size:12px;color:var(--muted);margin-top:8px">${plein
-      ? 'Vos '+max+' clients restent actifs. Passez en illimité pour en inscrire d\'autres.'
+      ? 'Passez en illimité pour inscrire d\'autres clients'+(SHOP.quotaFin?' et éviter la suspension de votre compte'+(SHOP.quotaFin*1000>Date.now()?' le '+new Date(SHOP.quotaFin*1000).toLocaleDateString('fr-FR'):''):'')+'.'
       : 'Il vous reste <b>'+q+' place'+(q>1?'s':'')+'</b> dans l\'offre gratuite.'}</div>`;
   const home=$('.screen[data-s=home]');
   if(home)home.insertBefore(b,home.firstChild);
 }
+const QUOTA_OFF='Compte suspendu : votre formule gratuite est complète ('+PLAN_MAX+' clients). Vos clients et leurs points sont conservés — choisissez une formule pour reprendre tout de suite.';
 function showAlertBanner(kind){
   if($('#alertBanner'))return;
   let msg,couleur='#ffb020';
   if(kind==='impaye'){msg='⚠️ Paiement en attente — régularisez pour continuer sans interruption.';couleur='#ff5a4f';}
-  else if(kind==='trial_over'){msg='⏳ Votre essai gratuit est terminé — contactez-nous pour vous abonner.';couleur='#ff5a4f';}
+  else if(kind==='trial_over'){msg='⏳ Vos 10 jours en illimité sont terminés — formule gratuite, jusqu\'à '+PLAN_MAX+' clients.';couleur='#8a5a00';}
+  else if(kind==='quota_off'){msg='⛔ Compte suspendu — touchez ici pour vous abonner et reprendre.';couleur='#d43c31';}
+  else if(kind.startsWith('quota_')){
+    const j=parseInt(kind.slice(6),10);
+    msg='⚠️ '+PLAN_MAX+' clients atteints — abonnez-vous sous '+j+' jour'+(j>1?'s':'')+', sinon votre compte sera suspendu. Touchez ici.';couleur=j<=3?'#d43c31':'#8a5a00';}
   else if(kind.startsWith('trial_')){
     const j=parseInt(kind.slice(6),10);
     msg=j<=0?'⏳ Dernier jour d\'essai gratuit.'
@@ -449,6 +455,7 @@ function showAlertBanner(kind){
   const b=document.createElement('div');b.id='alertBanner';
   b.style.cssText='background:'+couleur+';color:#fff;font-size:13px;font-weight:600;text-align:center;padding:9px 14px';
   b.textContent=msg;
+  if(kind.startsWith('quota_')){b.style.cursor='pointer';b.setAttribute('role','button');b.onclick=()=>openOffers(kind==='quota_off'?QUOTA_OFF:'');}
   $('#app').insertBefore(b,$('#app').firstChild);
 }
 function nav(s){$$('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.nav===s));
@@ -1222,7 +1229,7 @@ function openBroadcast(){
       let t='📣 Message affiché sur '+r.clients+' carte'+(r.clients>1?'s':'');
       if(r.sent)t+=' · '+r.sent+' notification'+(r.sent>1?'s':'')+' envoyée'+(r.sent>1?'s':'');
       toast(t);closeSheet();
-    } else {toast(r.error==='net'?'Pas de connexion — réessayez':(r.error==='empty'?'Écrivez un message':'Erreur d\'envoi'));$('#bcOk').disabled=false;$('#bcOk').textContent='Envoyer';}
+    } else {toast(r.error==='net'?'Pas de connexion — réessayez':(r.error==='empty'?'Écrivez un message':r.error==='expired'?r.message:'Erreur d\'envoi'));$('#bcOk').disabled=false;$('#bcOk').textContent='Envoyer';}
   };
   $('#bcHist').onclick=openBroadcastHistory;
 }

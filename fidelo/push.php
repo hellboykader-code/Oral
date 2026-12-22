@@ -80,6 +80,7 @@ if ($a === 'broadcast') {
   if (!in_array($segment, ['all', 'champions', 'fideles', 'nouveaux', 'endormis'], true)) $segment = 'all';
   $ref = &shop_ref($db, $sid);
   if (!$ref) json_out(['ok' => false, 'error' => 'auth'], 401);
+  if (shop_readonly($db, $ref)) json_out(['ok' => false, 'error' => 'expired', 'message' => 'Compte suspendu : abonnez-vous pour envoyer des messages.'], 402);
   $base = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
   $t = now();
   /* Ciblage optionnel par segment (mêmes règles que l'onglet Statistiques). */

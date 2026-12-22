@@ -981,3 +981,32 @@ un **écusson/blason** (choix du propriétaire parmi 5 styles présentés) :
   prioritaire (branche inchangée). Hero (bandeau) inchangé.
 - Livré en zip : `brand.php` + `fonts/brand-serif.ttf` (à mettre dans
   `public_html/` et `public_html/fonts/`).
+
+## ⏳ Formule gratuite complète → suspension à 15 jours + suppression d'un commerce (22 déc. 2026)
+
+Demande du propriétaire : un commerçant qui atteint 20 clients et ne paie pas est
+suspendu après 15 jours ; et pouvoir supprimer un commerce définitivement.
+- **Règle** (`lib.php` : `quota_concerne/quota_stamp/quota_fin/quota_suspendu`) :
+  statut `trial` + formule Découverte + essai de 10 j terminé + ≥ `PLAN_FREE_MAX`
+  clients → `quotaDepuis` posé par `db_save`. Repasser sous 20 = PAUSE
+  (`quotaPris`), pas remise à zéro. Payé ou statut « Actif » (console) = jamais
+  suspendu, compteurs effacés. Délai = `settings.quotaJours` (défaut 15, 0 =
+  jamais ; console → 🛡️ Sécurité). Le compte de démo Google Play doit être « Actif ».
+- **Changement assumé** : l'ancien délai de grâce bloquait TOUT commerce gratuit
+  14 j après l'essai, même avec 3 clients (contraire à « gratuit sans limite de
+  durée »). `settings.grace` ne concerne plus que les « Impayé ».
+- **Suspendu = `shop_readonly`** : connexion, consultation et PAIEMENT restent
+  possibles ; plus de points, clients, messages groupés, cadeaux automatiques.
+  `shop_alert` → `quota_<jours>` / `quota_off` (bandeau cliquable + « Nos offres »).
+- **3 e-mails** (`relance.php quota_rappel`, via `daily_auto`) : au 20e client,
+  à J-3, à la suspension (`quotaMail` = dernière étape envoyée).
+- **Console** : 🗑 sur chaque ligne ET dans la fiche → `delShop()` (nom exact à
+  taper) ; si Stripe/Google Play refuse la résiliation → « Supprimer quand même »
+  (`shop_del` + `force=1`, le propriétaire résilie lui-même).
+- **⭐ Bug ancien corrigé dans `db_save`** : `$ref = &shop_ref(...)` laisse une
+  référence dans `$db['shops']` ; la copie `$index = $db` la partageait, donc le
+  `unset(clients)` vidait aussi les clients de l'appelant. Conséquence : relance
+  auto et bilan mensuel lancés depuis `home` tournaient sur 0 client (seul
+  `cron.php` marchait). Corrigé par recopie `array_map`.
+- `tarifs.php` (zip uniquement, base `site5` → `site6`) : FAQ « 20 clients » réécrite.
+- Testé en isolation : 15 cas unitaires + 18 vérifications Playwright, 0 erreur JS.

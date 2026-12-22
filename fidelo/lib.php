@@ -234,6 +234,7 @@ function db_load(?string $hydrate = null): array {
     $db['settings']['promos'] = promos_defaut();
     jwrite(DB_FILE, $db);
   }
+  $GLOBALS['FIDELO_QUOTA_JOURS'] = $db['settings']['quotaJours'] ?? QUOTA_JOURS;
   db_base_mark($db);
   if ($hydrate !== null && $hydrate !== '') shop_hydrate($db, $hydrate);
   return $db;
@@ -325,10 +326,15 @@ function shop_hydrate(array &$db, string $id): bool {
 function db_save(array $db): bool {
   if (!isset($db['shops'])) { error_log('Fidelo : db_save refusé (structure invalide)'); return false; }
   $index = $db;
+  /* ⚠️ Une référence vivante (`$ref = &shop_ref(...)`) survit à la copie du
+     tableau : sans cette recopie, le unset() ci-dessous vidait aussi les
+     clients de l'appelant (relance auto et bilan lancés sur 0 client). */
+  $index['shops'] = array_map(fn($s) => $s, $db['shops']);
   foreach ($index['shops'] as $i => $sh) {
     if (!empty($sh['_h'])) {
       if (!shard_write($sh['id'], $sh['clients'] ?? [], $sh['events'] ?? [])) return false;
       $index['shops'][$i]['nClients'] = count(real_clients($sh['clients'] ?? []));
+      quota_stamp($index['shops'][$i], $index['shops'][$i]['nClients']);
     }
     unset($index['shops'][$i]['clients'], $index['shops'][$i]['events'], $index['shops'][$i]['_h']);
   }
@@ -609,11 +615,43 @@ function same_person(string $a, string $b): bool {
   if (!$x || !$y || $x[0] !== $y[0]) return false;
   return count($y) === 1 || $x === $y;                 // $b = la fiche enregistrée
 }
-/* Alerte d'abonnement (essai fini / impayé) — n'empêche pas d'utiliser,
-   affiche juste un bandeau. Seul 'annule' bloque réellement l'accès. */
+/* ---------- formule gratuite complète → 15 jours pour s'abonner ----------
+   Le gratuit est sans limite de durée TANT QUE le commerce reste sous
+   PLAN_FREE_MAX clients. Au 20e client, un compte à rebours démarre
+   (quotaDepuis) ; sans abonnement au bout de QUOTA_JOURS, l'espace est
+   suspendu (lecture seule) jusqu'au paiement. Rien n'est jamais effacé.
+   Statut « Actif » posé dans la console = jamais suspendu. */
+define('QUOTA_JOURS', 15);
+function quota_jours(): int { return max(0, (int)($GLOBALS['FIDELO_QUOTA_JOURS'] ?? QUOTA_JOURS)); }
+function quota_concerne(array $s): bool {
+  return ($s['status'] ?? 'trial') === 'trial' && !plan_illimite($s) && !essai_actif($s);
+}
+/* Appelé à chaque enregistrement du commerce. Repasser sous 20 clients met le
+   compte à rebours en PAUSE (quotaPris = secondes déjà écoulées) : supprimer
+   puis restaurer un client ne redonne pas 15 jours. */
+function quota_stamp(array &$s, int $nClients): void {
+  if (!quota_concerne($s)) { unset($s['quotaDepuis'], $s['quotaPris'], $s['quotaMail']); return; }
+  $depuis = (int)($s['quotaDepuis'] ?? 0);
+  if ($nClients >= PLAN_FREE_MAX) {
+    if ($depuis <= 0) { $s['quotaDepuis'] = now() - (int)($s['quotaPris'] ?? 0); unset($s['quotaPris']); }
+  } elseif ($depuis > 0) {
+    $s['quotaPris'] = max(0, now() - $depuis); unset($s['quotaDepuis']);
+  }
+}
+/* Date de suspension (0 = pas concerné). */
+function quota_fin(array $s): int {
+  $j = quota_jours();
+  if ($j <= 0 || empty($s['quotaDepuis']) || !quota_concerne($s)) return 0;
+  return (int)$s['quotaDepuis'] + $j * 86400;
+}
+function quota_suspendu(array $s): bool { $f = quota_fin($s); return $f > 0 && now() >= $f; }
+
+/* Alerte d'abonnement (essai fini / impayé / formule gratuite complète) :
+   bandeau dans l'espace commerçant. */
 function shop_alert(array $s): string {
   $st = $s['status'] ?? 'trial';
   if ($st === 'impaye') return 'impaye';
+  if ($qf = quota_fin($s)) return now() >= $qf ? 'quota_off' : 'quota_' . (int)ceil(($qf - now()) / 86400);
   if ($st === 'trial' && ($s['trialEnds'] ?? 0) > 0 && $s['trialEnds'] < now()) return 'trial_over';
   if ($st === 'trial' && ($s['trialEnds'] ?? 0) > 0) {
     $j = (int)ceil(($s['trialEnds'] - now()) / 86400);
@@ -627,14 +665,16 @@ function trial_days(array $s): ?int {
   return (int)ceil(($s['trialEnds'] - now()) / 86400);
 }
 /* Lecture seule : l'espace reste consultable mais on ne crédite plus de points.
-   Déclenché après un délai de grâce configurable (0 = jamais, défaut 14 jours). */
+   Formule gratuite : seulement 15 jours après le 20e client (quota_fin).
+   Impayé : après un délai de grâce configurable (0 = jamais, défaut 14 jours). */
 function shop_readonly(array $db, array $s): bool {
+  if (($s['status'] ?? 'trial') === 'trial') return quota_suspendu($s);
   $grace = (int)($db['settings']['grace'] ?? 14);
   if ($grace <= 0) return false;
-  $st = $s['status'] ?? 'trial';
+  $st = $s['status'];
   if ($st === 'active') return false;
   if ($st === 'annule') return true;
-  $fin = $st === 'trial' ? (int)($s['trialEnds'] ?? 0) : (int)($s['impayeDepuis'] ?? 0);
+  $fin = (int)($s['impayeDepuis'] ?? 0);
   if ($fin <= 0) return false;
   return now() > $fin + $grace * 86400;
 }
@@ -799,6 +839,7 @@ function shop_public(array $s): array {
     'join'    => $s['joinToken'] ?? '',
     'short'   => $s['shortCode'] ?? '',
     'alert'   => shop_alert($s),
+    'quotaFin'=> quota_fin($s),
     'trialDays' => trial_days($s),
     'plan'    => plan_of($s),
     'essai'   => essai_actif($s),
@@ -1122,7 +1163,8 @@ function monogram(string $name): string {
 /* ==================================================================
    FORMULES, CODES PROMO ET PARRAINAGE
    ------------------------------------------------------------------
-   decouverte : gratuit à vie, 20 clients maximum
+   decouverte : gratuit, sans limite de durée sous 20 clients ; au 20e, 15 jours
+                pour s'abonner puis suspension (voir quota_fin)
    mensuel / annuel / avie : tout illimité
    Un nouveau commerce reçoit 10 jours de Fidelo complet, puis bascule
    automatiquement en Découverte — il ne perd JAMAIS ses clients.

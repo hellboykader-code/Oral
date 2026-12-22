@@ -138,7 +138,9 @@ if (shop_readonly($db, $ref)
     && in_array($a, ['add_point','adjust','redeem','client_add','client_edit','client_del',
                      'dedup','rewards_set','trash_restore','relance','blank_batch','blank_activate'], true)) {
   json_out(['ok'=>false,'error'=>'expired',
-    'message'=>"Votre abonnement Fidelo est arrêté. Vos clients et leurs points sont conservés — réactivez pour reprendre."], 402);
+    'message'=>quota_suspendu($ref)
+      ? "Compte suspendu : votre formule gratuite est complète (".PLAN_FREE_MAX." clients). Vos clients et leurs points sont conservés — abonnez-vous pour reprendre."
+      : "Votre abonnement Fidelo est arrêté. Vos clients et leurs points sont conservés — réactivez pour reprendre."], 402);
 }
 
 switch ($a) {
@@ -174,7 +176,7 @@ case 'home': {
   $before = $ref['today']['day'] ?? '';
   today_reset($ref);
   $dayChanged = $before !== ($ref['today']['day'] ?? '');
-  if ($dayChanged) bday_gifts_process($ref, now());   // cadeaux anniversaire, au plus une fois/jour
+  if ($dayChanged && !shop_readonly($db, $ref)) bday_gifts_process($ref, now());   // cadeaux anniversaire, au plus une fois/jour
   $clients = real_clients($ref['clients']);
   usort($clients, fn($x,$y)=>$y['last']-$x['last']);
   $feed = array_map(fn($c)=>client_view($c,$ref['rewards']), array_slice($clients,0,5));
