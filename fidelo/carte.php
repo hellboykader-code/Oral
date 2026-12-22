@@ -325,6 +325,7 @@ h1,h2,h3{font-family:var(--disp);font-weight:600;letter-spacing:-.02em;margin:0}
     <div class="wl-sh"><div class="wl-num" id="wN2">2</div><div><div class="wl-st">Dites-nous ce que vous en pensez</div><div class="wl-stars" aria-hidden="true">★★★★★</div></div></div>
     <button class="wl-btn wl-o" id="wReview">Laisser un avis Google</button>
   </div>
+  <a class="wl-btn wl-o wl-menu" id="wMenu" hidden style="text-decoration:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7M8 11h7"/></svg>Voir le menu</a>
   <div class="wl-inv" id="wInvite" hidden><div><b>👥 Invitez un ami</b><div class="d" id="wInvD"></div></div><button class="wl-share" id="wShare">Inviter</button></div>
   <button class="wl-link" id="wMsgToggle">✉️ Envoyer un message au commerçant</button>
   <div id="wMsgForm" hidden class="wl-msg">
@@ -419,6 +420,9 @@ function maybeShowWelcome(){
   const nSteps=(show1?1:0)+(show2?1:0);
   $('#wSub').textContent=nSteps===2?'2 petites choses et c\'est fini :':nSteps===1?'Une petite chose et c\'est fini :':(isNew?'Votre carte de fidélité est prête.':'Merci de votre visite, à très vite.');
   // parrainage client
+  // menu du commerce (restaurant) : visible seulement si le commerçant l'a activé
+  { const wm=$('#wMenu'); wm.hidden=!s.hasMenu;
+    if(s.hasMenu) wm.href=BASE+'/menu.php?s='+encodeURIComponent(s.id)+'&r='+encodeURIComponent('/carte.php?c='+c.card); }
   const rb=s.refBonus||0, canInv=rb>0&&s.join&&c.rc; $('#wInvite').hidden=!canInv;
   if(canInv)$('#wInvD').textContent='+'+rb+' point'+(rb>1?'s':'')+' pour vous deux à sa 1re visite';
   $('#wMsgForm').hidden=true; $('#wMsgToggle').hidden=false; $('#wMsgText').value=''; $('#wMsgNote').textContent='';
