@@ -5,7 +5,7 @@ import { ActivityIndicator, Alert, Linking, Text, View } from 'react-native';
 import * as api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { Avatar, BigNumber, Button, Field, Label, Message, NavBar, Pill, Progress, RoundButton, Row, Screen, Sub, Title } from '../components/ui';
-import type { RootStackParamList } from '../navigation/types';
+import type { RootStackNavigation, RootStackParamList } from '../navigation/types';
 import { colors, fonts, spacing } from '../theme/theme';
 
 type Route = RouteProp<RootStackParamList, 'ClientDetail'>;
@@ -35,7 +35,7 @@ function bdayLabel(b?: string): string {
 
 export default function ClientDetailScreen() {
   const route = useRoute<Route>();
-  const navigation = useNavigation();
+  const navigation = useNavigation<RootStackNavigation>();
   const { shop } = useAuth();
   const isCreate = route.params.mode === 'create';
   const cid = route.params.mode === 'view' ? route.params.cid : null;
@@ -95,7 +95,17 @@ export default function ClientDetailScreen() {
     setSaving(false);
     if (r.ok) {
       if (isCreate) {
-        navigation.goBack();
+        const created = r.client;
+        navigation.replace('ClientDetail', { mode: 'view', cid: created.id });
+        navigation.navigate('QrShare', {
+          title: (r as { existing?: boolean }).existing ? `${created.name} a déjà une carte` : `Carte de ${created.name}`,
+          sub: 'Le client scanne ce code avec son téléphone : sa carte de fidélité s’ouvre, il peut l’ajouter à Google Wallet.',
+          url: `${api.BASE_URL}/carte.php?c=${created.card}`,
+          caption: `fidelo.site/carte.php?c=${created.card}`,
+          printUrl: `${api.BASE_URL}/carteimp.php?c=${created.card}`,
+          printLabel: 'Imprimer sa carte',
+          shareText: 'Votre carte de fidélité :',
+        });
         return;
       }
       fill(r.client);
@@ -154,8 +164,22 @@ export default function ClientDetailScreen() {
     ]);
   };
 
+  const showCard = () => {
+    if (!client) return;
+    navigation.navigate('QrShare', {
+      title: `Carte de ${client.name}`,
+      sub: 'Le client scanne pour ouvrir SA carte sur son téléphone (utile s’il l’a perdue, ou pour l’imprimer sur une carte physique).',
+      url: `${api.BASE_URL}/carte.php?c=${client.card}`,
+      caption: `fidelo.site/carte.php?c=${client.card}`,
+      printUrl: `${api.BASE_URL}/carteimp.php?c=${client.card}`,
+      printLabel: 'Imprimer sa carte',
+      shareText: 'Votre carte de fidélité :',
+    });
+  };
+
   const more = () =>
     Alert.alert(client?.name ?? 'Client', undefined, [
+      { text: 'Sa carte (QR)', onPress: showCard },
       { text: 'Modifier la fiche', onPress: () => setEditing(true) },
       { text: 'Supprimer le client', style: 'destructive', onPress: remove },
       { text: 'Annuler', style: 'cancel' },
@@ -259,7 +283,8 @@ export default function ClientDetailScreen() {
         onPress={hasTel ? () => Linking.openURL(`tel:${client.tel.replace(/\s/g, '')}`) : () => setEditing(true)}
       />
       <Row icon="calendar-outline" title="Dernière visite" sub={new Date(client.last * 1000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })} />
-      <Row icon="gift-outline" title="Anniversaire" sub={bdayLabel(client.bday)} last onPress={() => setEditing(true)} />
+      <Row icon="gift-outline" title="Anniversaire" sub={bdayLabel(client.bday)} onPress={() => setEditing(true)} />
+      <Row icon="qr-code-outline" title="Sa carte" sub="QR à scanner, lien ou impression" last onPress={showCard} />
     </Screen>
   );
 }

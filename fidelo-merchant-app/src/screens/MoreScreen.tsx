@@ -7,6 +7,7 @@ import { Label, Row, Screen } from '../components/ui';
 import { Logo } from '../components/Logo';
 import { APP_VERSION } from '../config/app';
 import { SupportSheet } from '../components/Support';
+import { joinQrParams } from '../config/links';
 import type { RootStackNavigation } from '../navigation/types';
 import { colors, fonts, radius, spacing } from '../theme/theme';
 
@@ -70,11 +71,13 @@ export default function MoreScreen() {
       <Row icon="storefront-outline" title="Infos du commerce" sub="Nom, ville, objectif, avis Google" onPress={() => navigation.navigate('ShopInfo')} />
       <Row icon="image-outline" title="Logo" sub="Affiché sur la carte de vos clients" onPress={() => navigation.navigate('Logo')} />
       <Row icon="book-outline" title="Mon menu" sub="Facultatif — photos ou carte écrite" onPress={() => navigation.navigate('Menu')} />
+      <Row icon="scan-circle-outline" title="QR d’inscription" sub="Vos clients scannent et reçoivent leur carte" onPress={() => { const p = joinQrParams(shop); if (p) navigation.navigate('QrShare', p); }} />
       <Row icon="qr-code-outline" title="Cartes vierges" sub="Préparer des cartes à remettre" onPress={() => navigation.navigate('BlankCards')} />
       <Row icon="trash-outline" title="Corbeille" sub="Clients supprimés (30 jours)" onPress={() => navigation.navigate('Trash')} last />
 
       <Label>Fidélité</Label>
       <Row icon="gift-outline" title="Récompenses" sub="Le catalogue de vos cadeaux" onPress={() => navigation.navigate('Rewards')} />
+      <Row icon="stats-chart-outline" title="Statistiques" sub="Passages, segments, meilleurs clients, export" onPress={() => navigation.navigate('Stats')} />
       <Row icon="heart-outline" title="Relance auto & bilan" sub="Faire revenir les clients absents · bilan du mois" onPress={() => navigation.navigate('Bilan')} />
       <Row icon="person-add-outline" title="Parrainage" sub="Invitez d’autres commerçants" onPress={() => navigation.navigate('Parrainage')} last />
 

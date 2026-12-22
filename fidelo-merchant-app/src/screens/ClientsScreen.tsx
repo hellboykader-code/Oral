@@ -7,6 +7,8 @@ import { Avatar, Chip, Empty, Icon, RoundButton, Row } from '../components/ui';
 import type { RootStackNavigation } from '../navigation/types';
 import { colors, fonts, spacing } from '../theme/theme';
 import { timeAgo } from './DashboardScreen';
+import { useAuth } from '../context/AuthContext';
+import { joinQrParams } from '../config/links';
 
 type Filter = 'all' | 'reward' | 'fideles' | 'nouveaux' | 'endormis';
 const FILTERS: { v: Filter; label: string }[] = [
@@ -69,6 +71,8 @@ export default function ClientsScreen() {
     timer.current = setTimeout(() => void load(v), 250);
   };
 
+  const { shop } = useAuth();
+  const joinQr = joinQrParams(shop);
   const list = useMemo(() => clients.filter((c) => match(c, filter)), [clients, filter]);
 
   return (
@@ -80,7 +84,10 @@ export default function ClientsScreen() {
             {loaded ? `${clients.length} client${clients.length > 1 ? 's' : ''}${q ? ' trouvés' : ''}` : ' '}
           </Text>
         </View>
-        <RoundButton icon="add" label="Nouveau client" variant="accent" size={52} onPress={() => navigation.navigate('ClientDetail', { mode: 'create' })} />
+        <View style={{ flexDirection: 'row', gap: spacing(2.5) }}>
+          {joinQr ? <RoundButton icon="qr-code-outline" label="QR d’inscription" size={52} onPress={() => navigation.navigate('QrShare', joinQr)} /> : null}
+          <RoundButton icon="add" label="Nouveau client" variant="accent" size={52} onPress={() => navigation.navigate('ClientDetail', { mode: 'create' })} />
+        </View>
       </View>
 
       <View style={{ marginHorizontal: spacing(6), marginTop: spacing(4.5), height: 56, borderRadius: 28, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing(5), gap: spacing(2.5) }}>

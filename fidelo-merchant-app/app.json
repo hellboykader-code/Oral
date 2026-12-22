@@ -75,7 +75,8 @@
             "store": "play"
           }
         }
-      ]
+      ],
+      "expo-sharing"
     ]
   }
 }

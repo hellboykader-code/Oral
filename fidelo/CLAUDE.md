@@ -868,3 +868,34 @@ mot de passe qu'il venait de définir.
 - Vérifié OK en live : data/, config.ini, lib.php, .git, sauvegardes, error_log
   → 403 ; HTTPS forcé ; HSTS, CSP, nosniff, X-Frame-Options présents ; cookies
   de session Secure + HttpOnly + SameSite=Lax.
+
+## 📱 Parité app ↔ espace web — audit complet du 22 déc. 2026
+
+Comparaison action par action (`api.php` ↔ `index.php` ↔ `src/api/client.ts`)
++ libellé par libellé de l'espace web. Ajouté dans l'app (`fidelo-merchant-app`) :
+- **Relance auto & bilan** (`settings/BilanScreen`) : bilan du mois (`bilan`),
+  réglages `wbOn/wbDays/wbGift/wbMsg/repOn`, `bilan_mail`, clients endormis + Relancer.
+- **QR d'inscription** (`QrShareScreen` générique + `config/links.ts`) :
+  `rejoindre.php?s=<join>`, `/j/<short>`, `affiche.php` (public) ; bouton dans
+  Clients + Réglages. QR dessiné en SVG (`components/QrCode`, lib `qrcode-generator`
+  = même que le web).
+- **Carte du client** (fiche client « Sa carte » + menu) : `carte.php?c=`,
+  `carteimp.php` ; affichée automatiquement après la création d'un client.
+- **Statistiques** (`StatsScreen`) : actifs 30 j, courbe 8 j, segments, top 5,
+  **export CSV** (`api.php a=export`, fichier via `expo-file-system` + `expo-sharing`).
+- **Objectif du jour** (barre) + **bandeau kit 19 €** sur l'accueil (le kit est
+  obligatoire) ; relecture du commerce seulement si en ligne.
+- **File hors-ligne des scans** (`storage/queue.ts`) : erreur réseau au scan →
+  mémorisé, crédité au prochain chargement de l'accueil (comme `flushQueue` web).
+- **Cartes vierges** : ouvre `cartesvierges.php?ids=` (public) pour imprimer.
+- **Modèles de messages groupés** (feuille de route n° 3, jamais construit
+  avant) : 5 modèles (« Il me reste… -50 % jusqu'à 19 h », nouveauté, offre du
+  jour, horaires, vous nous manquez) — app (`BroadcastScreen`) ET web (`BC_TPL`).
+- Volontairement web-only : paiement Stripe des abonnements (règles Play),
+  passkeys WebAuthn (`wa_*`, l'app a le code + empreinte), PWA « écran d'accueil ».
+- **Site marketing (zip only)** : « sans carte bancaire » remplacé par le kit
+  19 € (accueil/tarifs), FAQ « Dois-je acheter du matériel ? » corrigée (disait
+  « Non »), ligne « Kit comptoir » ajoutée au tableau des tarifs. Base : `scratchpad/site4` → `site5`.
+- Vérifié : tsc, eslint, expo-doctor 20/20, `expo export` Android OK ; serveur
+  isolé : bilan/settings wb/export CSV/stats/join testés, modèles web testés
+  Playwright (0 erreur JS). Écrans app jamais vus sur un vrai téléphone.

@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Linking, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as api from '../api/client';
+import { enqueueScan } from '../storage/queue';
 import { useAuth } from '../context/AuthContext';
 import { BigNumber, Button, Field, Icon, Message, NavBar, Progress, RoundButton, Screen, Sub, Title } from '../components/ui';
 import type { RootStackNavigation, RootStackParamList } from '../navigation/types';
@@ -64,6 +65,10 @@ export default function ScanScreen() {
     } else if (r.error === 'notfound') {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       setOutcome({ kind: 'notfound' });
+    } else if (r.error === 'network' && !force) {
+      enqueueScan(card);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      setOutcome({ kind: 'error', message: 'Hors ligne — le point est mémorisé et sera crédité automatiquement au retour du réseau.' });
     } else {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       setOutcome({ kind: 'error', message: api.errorText(r) });

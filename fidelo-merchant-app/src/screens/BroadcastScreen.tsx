@@ -17,6 +17,15 @@ const SEGMENTS: { v: api.Segment; label: string }[] = [
 ];
 const MAX = 160;
 
+/* Modèles prêts (feuille de route : « il me reste de la marchandise »…). */
+const TEMPLATES: { label: string; title: string; body: string }[] = [
+  { label: "📦 Il me reste…", title: "Il me reste de la marchandise !", body: "Il me reste quelques produits du jour : -50 % jusqu’à 19 h. Premiers arrivés, premiers servis !" },
+  { label: "✨ Nouveauté", title: "Nouveau chez nous", body: "Découvrez notre nouveauté cette semaine — venez la goûter / l’essayer en boutique !" },
+  { label: "🎁 Offre du jour", title: "Offre du jour", body: "Aujourd’hui seulement : 1 point en double sur votre carte. On vous attend !" },
+  { label: "⏰ Horaires", title: "Information horaires", body: "Attention : nous serons fermés exceptionnellement ce jour. Merci de votre fidélité !" },
+  { label: "💚 Vous nous manquez", title: "Vous nous manquez !", body: "Ça fait un moment ! Repassez nous voir cette semaine, une petite surprise vous attend." },
+];
+
 export default function BroadcastScreen() {
   const navigation = useNavigation<RootStackNavigation>();
   const { shop } = useAuth();
@@ -71,6 +80,20 @@ export default function BroadcastScreen() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing(2), paddingHorizontal: spacing(6) }}>
         {SEGMENTS.map((s) => (
           <Chip key={s.v} label={s.label} count={counts[s.v]} selected={segment === s.v} onPress={() => setSegment(s.v)} />
+        ))}
+      </View>
+
+      <Label style={{ marginTop: spacing(5) }}>Modèles prêts</Label>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing(2), paddingHorizontal: spacing(6) }}>
+        {TEMPLATES.map((t) => (
+          <Chip
+            key={t.label}
+            label={t.label}
+            onPress={() => {
+              setTitle(t.title);
+              setBody(t.body.slice(0, MAX));
+            }}
+          />
         ))}
       </View>
 

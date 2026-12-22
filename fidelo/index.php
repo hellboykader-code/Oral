@@ -1188,6 +1188,8 @@ $('#btnSet').onclick=()=>{sheet(`<h3 style="font-size:18px">Réglages</h3>
   $('#sInstall').onclick=doInstall;};
 
 /* Message groupé — accessible depuis l'onglet Clients */
+/* Modèles prêts (feuille de route : « il me reste de la marchandise »…) */
+const BC_TPL=[["📦 Il me reste…", "Il me reste de la marchandise !", "Il me reste quelques produits du jour : -50 % jusqu’à 19 h. Premiers arrivés, premiers servis !"], ["✨ Nouveauté", "Nouveau chez nous", "Découvrez notre nouveauté cette semaine — venez la goûter / l’essayer en boutique !"], ["🎁 Offre du jour", "Offre du jour", "Aujourd’hui seulement : 1 point en double sur votre carte. On vous attend !"], ["⏰ Horaires", "Information horaires", "Attention : nous serons fermés exceptionnellement ce jour. Merci de votre fidélité !"], ["💚 Vous nous manquez", "Vous nous manquez !", "Ça fait un moment ! Repassez nous voir cette semaine, une petite surprise vous attend."]];
 const BC_SEG_LABEL={all:'Tous les clients',champions:'🏆 Champions',fideles:'❤️ Fidèles',nouveaux:'🌱 Nouveaux',endormis:'💤 Endormis'};
 function openBroadcast(){
   sheet(`<h3 style="font-size:18px">📣 Message groupé</h3>
@@ -1200,10 +1202,12 @@ function openBroadcast(){
       <option value="nouveaux">🌱 Nouveaux (moins de 10 pts)</option>
       <option value="endormis">💤 Endormis (inactifs 14 j et +)</option>
     </select>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">${BC_TPL.map((t,i)=>`<button type="button" class="btn btn-g" data-tpl="${i}" style="padding:7px 11px;font-size:12.5px;min-height:0">${t[0]}</button>`).join('')}</div>
     <input class="field" id="bcT" placeholder="Titre (ex. Offre du jour)" maxlength="60" style="margin-top:8px">
     <textarea class="field" id="bcB" placeholder="Votre message…" maxlength="160" style="min-height:80px;margin-top:8px;resize:vertical"></textarea>
     <button class="btn btn-p" id="bcOk" style="width:100%;margin-top:12px">Envoyer</button>
     <button class="btn btn-g" id="bcHist" style="width:100%;margin-top:8px">🕓 Historique des messages envoyés</button>`);
+  $$('[data-tpl]').forEach(b=>b.onclick=()=>{const t=BC_TPL[+b.dataset.tpl];$('#bcT').value=t[1];$('#bcB').value=t[2].slice(0,160);});
   $('#bcOk').onclick=async()=>{
     const title=$('#bcT').value.trim(),body=$('#bcB').value.trim(),segment=$('#bcSeg').value;
     if(!body){$('#bcB').focus();return;}

@@ -16,6 +16,8 @@ export type RootStackParamList = {
   Offers: undefined;
   Kit: undefined;
   Bilan: undefined;
+  Stats: undefined;
+  QrShare: { title: string; sub: string; url: string; caption?: string; printUrl?: string; printLabel?: string; shareText?: string };
   Parrainage: undefined;
   BlankCards: undefined;
   DeleteAccount: undefined;

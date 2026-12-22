@@ -498,11 +498,30 @@ export interface Sleeper {
 export interface StatsResult extends ApiResult {
   seg: Record<'champions' | 'fideles' | 'nouveaux' | 'endormis', number>;
   sleepers?: Sleeper[];
+  top?: { name: string; visits: number; points: number }[];
+  series?: { pts: number[]; xl: string[] };
   nClients: number;
   active: number;
 }
 export function getStats() {
   return apiCall<StatsResult>('stats');
+}
+
+/* Export CSV des clients (même action que le bouton « Exporter » du web).
+   Réponse = fichier texte (pas du JSON) → appel direct. */
+export async function exportCsv(): Promise<{ ok: true; csv: string } | { ok: false }> {
+  try {
+    const res = await fetch(`${BASE_URL}/api.php`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF': csrfToken },
+      body: 'a=export',
+    });
+    const type = res.headers.get('content-type') ?? '';
+    if (!res.ok || !type.includes('text/csv')) return { ok: false };
+    return { ok: true, csv: await res.text() };
+  } catch {
+    return { ok: false };
+  }
 }
 
 /* ---------------- Parrainage entre commerçants ---------------- */

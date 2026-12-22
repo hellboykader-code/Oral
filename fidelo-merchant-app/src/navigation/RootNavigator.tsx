@@ -29,6 +29,8 @@ import MenuScreen from '../screens/settings/MenuScreen';
 import OffersScreen from '../screens/settings/OffersScreen';
 import KitScreen from '../screens/settings/KitScreen';
 import BilanScreen from '../screens/settings/BilanScreen';
+import StatsScreen from '../screens/StatsScreen';
+import QrShareScreen from '../screens/QrShareScreen';
 import DeleteAccountScreen from '../screens/settings/DeleteAccountScreen';
 import { colors } from '../theme/theme';
 import type { RootStackParamList, TabParamList } from './types';
@@ -118,6 +120,8 @@ function AuthedStack() {
       <Stack.Screen name="Offers" component={OffersScreen} />
       <Stack.Screen name="Kit" component={KitScreen} />
       <Stack.Screen name="Bilan" component={BilanScreen} />
+      <Stack.Screen name="Stats" component={StatsScreen} />
+      <Stack.Screen name="QrShare" component={QrShareScreen} options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
       <Stack.Screen name="Parrainage" component={ParrainageScreen} />
       <Stack.Screen name="BlankCards" component={BlankCardsScreen} />
       <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} />

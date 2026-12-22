@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Share, Text, View } from 'react-native';
+import { Linking, Share, Text, View } from 'react-native';
 import * as api from '../api/client';
 import { Button, Field, Label, Message, NavBar, Screen, Sub, Title } from '../components/ui';
 import { colors, fonts, spacing } from '../theme/theme';
@@ -16,9 +16,14 @@ export default function BlankCardsScreen() {
     setErr(null);
     const r = await api.createBlankBatch(count);
     setLoading(false);
-    if (r.ok) setCards(r.cards);
+    if (r.ok) {
+      setCards(r.cards);
+      if (r.cards.length) void Linking.openURL(`${api.BASE_URL}/cartesvierges.php?ids=${encodeURIComponent(r.cards.map((c) => c.card).join(','))}`);
+    }
     else setErr(api.errorText(r));
   };
+
+  const printSheet = () => Linking.openURL(`${api.BASE_URL}/cartesvierges.php?ids=${encodeURIComponent(cards.map((c) => c.card).join(','))}`);
 
   const shareList = async () => {
     await Share.share({ message: cards.map((c) => `FIDELO:${c.card}`).join('\n') });
@@ -30,7 +35,8 @@ export default function BlankCardsScreen() {
       dock={
         <>
           <Button title="Générer les cartes" onPress={generate} loading={loading} />
-          {cards.length > 0 && <Button title="Partager les codes" icon="share-outline" variant="secondary" onPress={shareList} />}
+          {cards.length > 0 && <Button title="Imprimer la planche" icon="print-outline" variant="secondary" onPress={printSheet} />}
+          {cards.length > 0 && <Button title="Partager les codes" icon="share-outline" variant="ghost" onPress={shareList} />}
         </>
       }
     >
@@ -40,7 +46,7 @@ export default function BlankCardsScreen() {
       <View style={{ marginTop: spacing(6) }}>
         <Field
           label="Nombre de cartes"
-          hint="Entre 1 et 200. L’impression des QR se fait depuis votre espace sur fidelo.site."
+          hint="Entre 1 et 200. La planche à imprimer (format carte bancaire) s’ouvre automatiquement."
           value={n}
           onChangeText={(v) => setN(v.replace(/\D/g, '').slice(0, 3))}
           keyboardType="number-pad"
