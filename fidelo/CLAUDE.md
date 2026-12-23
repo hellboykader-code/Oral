@@ -1010,3 +1010,17 @@ suspendu après 15 jours ; et pouvoir supprimer un commerce définitivement.
   `cron.php` marchait). Corrigé par recopie `array_map`.
 - `tarifs.php` (zip uniquement, base `site5` → `site6`) : FAQ « 20 clients » réécrite.
 - Testé en isolation : 15 cas unitaires + 18 vérifications Playwright, 0 erreur JS.
+
+### Conservation des données (23 déc. 2026)
+- `backups_purge()` (lib.php, appelée par `db_backup()`) : archives effacées au
+  bout de **30 jours** (`BACKUP_JOURS`), copies « avant-restauration » et
+  « db.corrompu » comprises. Avant : 14 quotidiennes + une par mois pendant un
+  an, ce qui contredisait la politique de confidentialité, la page de
+  suppression et l'application. Ne pas rallonger sans corriger ces 4 textes.
+- Corbeille des clients : purgée à 30 jours au premier `home` de la journée.
+- `confidentialite.php` (version en ligne, livrée en zip, jamais commitée) :
+  complétée (anniversaire, photos du menu, messages, appareils/IP, Stripe,
+  Google, notifications) ; la mention d'un envoi de SMS, qui n'existe pas dans
+  le code, est retirée. Toute nouvelle donnée collectée doit y être ajoutée,
+  ainsi que dans « Sécurité des données » de la Play Console.
+- Fiche Play Store (textes, captures) : `fidelo-merchant-app/store/`.

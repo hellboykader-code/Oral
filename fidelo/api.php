@@ -176,6 +176,8 @@ case 'home': {
   $before = $ref['today']['day'] ?? '';
   today_reset($ref);
   $dayChanged = $before !== ($ref['today']['day'] ?? '');
+  if ($dayChanged && !empty($ref['corbeille']))      // corbeille : 30 jours, même sans nouvelle suppression
+    $ref['corbeille'] = array_values(array_filter($ref['corbeille'], fn($x) => (now() - (int)($x['_supprime'] ?? 0)) < 30 * 86400));
   if ($dayChanged && !shop_readonly($db, $ref)) bday_gifts_process($ref, now());   // cadeaux anniversaire, au plus une fois/jour
   $clients = real_clients($ref['clients']);
   usort($clients, fn($x,$y)=>$y['last']-$x['last']);

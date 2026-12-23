@@ -380,17 +380,24 @@ function db_backup(): void {
   $age = is_file($today) ? (now() - filemtime($today)) : PHP_INT_MAX;
   if ($age < 4 * 3600) return;                 // au plus une archive toutes les 4 h
   backup_write($today);
-  /* rotation : 14 quotidiennes, puis une seule par mois */
-  $files = glob($dir . '/db-*.json.gz') ?: [];
-  rsort($files);
-  $moisVus = [];
-  foreach ($files as $i => $f) {
-    if ($i < 14) continue;
-    $mois = substr(basename($f), 3, 7);
-    if (!isset($moisVus[$mois])) { $moisVus[$mois] = true; if (count($moisVus) <= 12) continue; }
-    @unlink($f);
+  backups_purge();
+}
+
+/* Durée promise aux commerçants (politique de confidentialité, page de
+   suppression, application) : une archive disparaît au bout de 30 jours.
+   Avant, une archive par mois était gardée un an : les données d'un compte
+   supprimé y restaient. L'archive du jour n'est jamais effacée. */
+const BACKUP_JOURS = 30;
+function backups_purge(): int {
+  $dir = DATA_DIR . '/backups'; $n = 0;
+  $limite = date('Y-m-d', now() - BACKUP_JOURS * 86400);
+  foreach (glob($dir . '/db-*.json*') ?: [] as $f) {
+    if (!preg_match('/^db-(\d{4}-\d{2}-\d{2})\.json(\.gz)?$/', basename($f), $m)) continue;
+    if (($m[1] < $limite || empty($m[2])) && @unlink($f)) $n++;      // trop ancienne, ou ancien format non compressé
   }
-  foreach (glob($dir . '/db-*.json') ?: [] as $vieux) @unlink($vieux);   // anciennes non compressées
+  foreach (array_merge(glob($dir . '/avant-restauration-*') ?: [], glob(DATA_DIR . '/db.corrompu-*') ?: []) as $f)
+    if ((int)@filemtime($f) < now() - BACKUP_JOURS * 86400 && @unlink($f)) $n++;
+  return $n;
 }
 
 /* ---------- helpers ---------- */
