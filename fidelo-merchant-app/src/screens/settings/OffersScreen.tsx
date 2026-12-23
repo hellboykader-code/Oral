@@ -35,7 +35,11 @@ export default function OffersScreen() {
   const { shop, refresh } = useAuth();
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  /* load = on attend Google Play ; fin = réponse reçue (ou délai dépassé) */
+  const [charge, setCharge] = useState<'load' | 'fin'>('load');
+  const [essai, setEssai] = useState(0);
   const finishRef = useRef<((p: Purchase) => Promise<void>) | null>(null);
+  const repris = useRef(new Set<string>());
 
   const plan = (shop?.plan as string) || 'decouverte';
   const billing = (shop?.billing as string) || '';
@@ -44,16 +48,18 @@ export default function OffersScreen() {
   const abo = plan === 'mensuel' || plan === 'annuel';
 
   const onPurchase = useCallback(
-    async (p: Purchase) => {
+    async (p: Purchase, reprise = false) => {
       const token = p.purchaseToken;
       if (!token) return;
+      repris.current.add(token);
       setBusy(p.productId);
       const r = await api.gplayVerify(p.productId, token);
       if (r.ok) {
         await finishRef.current?.(p).catch(() => undefined);
         await refresh();
         setMsg({ ok: true, text: 'Merci ! Votre formule ' + (OFFRES.find((o) => o.id === p.productId)?.title ?? '') + ' est active. 💚' });
-      } else {
+      } else if (!reprise || r.error === 'pending') {
+        // à la reprise, l'achat d'un autre commerce du même compte Google reste silencieux
         setMsg({ ok: false, text: ERREURS[r.error ?? ''] ?? api.errorText(r) });
       }
       setBusy(null);
@@ -61,7 +67,7 @@ export default function OffersScreen() {
     [refresh]
   );
 
-  const { connected, products, subscriptions, fetchProducts, requestPurchase, finishTransaction } = useIAP({
+  const { connected, products, subscriptions, availablePurchases, fetchProducts, getAvailablePurchases, reconnect, requestPurchase, finishTransaction } = useIAP({
     onPurchaseSuccess: (p) => {
       void onPurchase(p);
     },
@@ -76,10 +82,40 @@ export default function OffersScreen() {
   }, [finishTransaction]);
 
   useEffect(() => {
-    if (!connected || Platform.OS !== 'android') return;
-    fetchProducts({ skus: SUBS, type: 'subs' }).catch(() => undefined);
-    fetchProducts({ skus: ONE, type: 'in-app' }).catch(() => undefined);
-  }, [connected, fetchProducts]);
+    if (Platform.OS !== 'android') return;
+    let vivant = true;
+    // Play Store absent ou muet : on ne laisse pas tourner l'attente sans fin
+    const t = setTimeout(() => vivant && setCharge('fin'), 12000);
+    if (connected) {
+      void Promise.allSettled([fetchProducts({ skus: SUBS, type: 'subs' }), fetchProducts({ skus: ONE, type: 'in-app' })]).then(() => {
+        if (vivant) setCharge('fin');
+      });
+      getAvailablePurchases().catch(() => undefined);
+    }
+    return () => {
+      vivant = false;
+      clearTimeout(t);
+    };
+  }, [connected, essai, fetchProducts, getAvailablePurchases]);
+
+  const reessayer = () => {
+    setCharge('load');
+    setEssai((n) => n + 1);
+    if (!connected) void reconnect();
+  };
+
+  /* Achat payé mais jamais confirmé (réseau coupé, app fermée, paiement validé
+     plus tard) : on le renvoie au serveur, une fois par ouverture. Sinon Google
+     le rembourserait sous 3 jours et la formule ne s'activerait pas. */
+  useEffect(() => {
+    if (viaStripe || plan === 'avie' || busy) return;
+    const p = availablePurchases.find(
+      (x) => !!x.purchaseToken && !repris.current.has(x.purchaseToken) && (abo ? ONE : [...SUBS, ...ONE]).includes(x.productId)
+    );
+    if (!p?.purchaseToken) return;
+    repris.current.add(p.purchaseToken);
+    void onPurchase(p, true);
+  }, [availablePurchases, viaStripe, plan, abo, busy, onPurchase]);
 
   const prix = (id: string): string | null => {
     const s = subscriptions.find((x) => x.id === id);
@@ -151,8 +187,10 @@ export default function OffersScreen() {
               <View style={{ flexDirection: 'row', alignItems: 'baseline', marginTop: 6 }}>
                 {p ? (
                   <Text style={{ color: colors.text, fontFamily: fonts.bold, fontSize: 28 }}>{p}</Text>
-                ) : (
+                ) : charge === 'load' ? (
                   <ActivityIndicator color={colors.muted} />
+                ) : (
+                  <Text style={{ color: colors.muted, fontFamily: fonts.medium, fontSize: 16 }}>Prix indisponible</Text>
                 )}
                 <Text style={{ color: colors.muted, fontFamily: fonts.regular, fontSize: 14, marginLeft: 6 }}>{o.unit}</Text>
               </View>
@@ -173,6 +211,12 @@ export default function OffersScreen() {
         })
       )}
 
+      {Platform.OS === 'android' && charge === 'fin' && OFFRES.some((o) => !prix(o.id)) ? (
+        <>
+          <Sub style={{ marginTop: spacing(5) }}>Google Play n’a pas encore communiqué tous les prix.</Sub>
+          <Button title="Réessayer" variant="secondary" style={{ marginHorizontal: spacing(6), marginTop: spacing(3) }} onPress={reessayer} />
+        </>
+      ) : null}
       {viaPlay && Platform.OS === 'android' ? (
         <Button
           title="Gérer sur Google Play"

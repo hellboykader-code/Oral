@@ -1036,3 +1036,14 @@ redémarrage de l'app. Le web n'était pas touché (la page se recharge).
 - App (1.0.1) : tous les POST passent par `postForm()` (`src/api/client.ts`),
   qui rejoue UNE fois après un refus `csrf`. Ne plus appeler `fetch` en POST
   directement.
+
+## App 1.0.2 — écran « Nos offres » (23 déc. 2026)
+
+Produits créés et actifs sur la Play Console (France, prix TTC 29 / 250 /
+525 €, forfaits de base `mensuel` / `annuel`). Écran `OffersScreen` :
+- prix absents (produits tout neufs, Play Store muet) → « Prix indisponible »
+  + « Réessayer » au lieu d'une attente sans fin (délai 12 s) ;
+- reprise d'un achat payé mais jamais confirmé au serveur (`getAvailablePurchases`
+  → `gplay_verify`), une fois par ouverture ; jamais pour un abonné Stripe,
+  silencieux si l'achat appartient à un autre commerce.
+Testé avec un Google Play simulé (11 cas) ; vrai achat test encore à faire.
