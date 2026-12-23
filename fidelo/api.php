@@ -122,7 +122,10 @@ case 'signup': {
   json_out($login);
 }
 
-case 'logout': { auth_logout(); json_out(['ok'=>true]); }
+case 'logout': {
+  auth_logout();
+  json_out(['ok'=>true, 'csrf'=>csrf_token()]);   // jeton de la nouvelle session : on peut se reconnecter ou s'inscrire aussitôt
+}
 
 /* ------------- à partir d'ici : connexion obligatoire ------------- */
 }
@@ -553,7 +556,7 @@ case 'account_delete': {
   $n = shop_delete_account($db, $sid);
   auth_logout();
   setcookie('fidelo_dev', '', ['expires'=>1,'path'=>'/','secure'=>is_https(),'httponly'=>true,'samesite'=>'Lax']);
-  json_out(['ok'=>true,'clients'=>$n]);
+  json_out(['ok'=>true,'clients'=>$n,'csrf'=>csrf_token()]);
 }
 
 case 'pass_set': {

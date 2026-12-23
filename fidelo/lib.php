@@ -495,7 +495,10 @@ function csrf_check(): void {
   fidelo_session();
   $sent = $_SERVER['HTTP_X_CSRF'] ?? ($_POST['_csrf'] ?? '');
   if (empty($_SESSION['csrf']) || !hash_equals($_SESSION['csrf'], (string)$sent)) {
-    json_out(['ok' => false, 'error' => 'csrf'], 403);
+    /* On joint un jeton neuf : l'app garde le sien en mémoire et resterait
+       bloquée après une déconnexion ou une session expirée. Sans risque : un
+       autre site ne peut pas lire cette réponse (comme celle de `me`). */
+    json_out(['ok' => false, 'error' => 'csrf', 'csrf' => csrf_token()], 403);
   }
 }
 
@@ -815,7 +818,7 @@ function auth_pin(array &$db, string $pin): array {
 function auth_logout(): void {
   fidelo_session();
   $_SESSION = [];
-  session_destroy();
+  session_regenerate_id(true);   // session vide et neuve : l'ancien identifiant ne vaut plus rien
 }
 /* Un appareil de confiance existe-t-il (→ proposer visage/code au lieu du mot de passe) ? */
 function device_known(array $db): bool {

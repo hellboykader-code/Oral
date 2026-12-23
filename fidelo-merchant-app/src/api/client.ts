@@ -58,6 +58,34 @@ export function getCsrf() {
   return csrfToken;
 }
 
+/* POST form-urlencoded avec jeton CSRF. Si le serveur le refuse (session
+   expirée, déconnexion), il renvoie un jeton neuf : on rejoue UNE fois. Sans
+   danger : une requête refusée pour ce motif n'a rien exécuté. */
+type FormReply = Pick<Response, 'ok' | 'status' | 'headers' | 'json' | 'text'>;
+async function postForm(path: string, body: string): Promise<FormReply> {
+  const send = () =>
+    fetch(`${BASE_URL}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF': csrfToken },
+      body,
+    });
+  const res = await send();
+  if (res.status !== 403) return res;
+  // corps lu une seule fois (Response.clone n'est pas fiable sur tous les moteurs natifs)
+  const text = await res.text();
+  let j: { error?: string; csrf?: string } | null = null;
+  try {
+    j = JSON.parse(text);
+  } catch {
+    /* pas du JSON : réponse rendue telle quelle */
+  }
+  if (j?.error === 'csrf' && j.csrf) {
+    setCsrf(j.csrf);
+    return send();
+  }
+  return { ok: false, status: 403, headers: res.headers, text: async () => text, json: async () => JSON.parse(text) };
+}
+
 /* Appel générique : POST form-urlencoded vers /api.php?a=<action>.
    Le cookie de session part automatiquement avec chaque requête (même
    origine) — le moteur réseau natif se comporte comme un navigateur. */
@@ -71,16 +99,9 @@ export async function apiCall<T extends ApiResult = ApiResult>(
     if (v !== undefined) body.set(k, String(v));
   }
 
-  let res: Response;
+  let res: FormReply;
   try {
-    res = await fetch(`${BASE_URL}/api.php`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        'X-CSRF': csrfToken,
-      },
-      body: body.toString(),
-    });
+    res = await postForm('/api.php', body.toString());
   } catch {
     return { ok: false, error: 'network' } as T;
   }
@@ -315,11 +336,7 @@ export async function placesStatus(): Promise<boolean> {
 }
 export async function placesSearch(q: string): Promise<ApiResult & { places?: Place[] }> {
   try {
-    const res = await fetch(`${BASE_URL}/lieu.php?a=search`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF': csrfToken },
-      body: new URLSearchParams({ q }).toString(),
-    });
+    const res = await postForm('/lieu.php?a=search', new URLSearchParams({ q }).toString());
     return (await res.json()) as ApiResult & { places?: Place[] };
   } catch {
     return { ok: false, error: 'network' };
@@ -466,11 +483,7 @@ export async function sendBroadcast(title: string, body: string, segment: Segmen
   params.set('segment', segment);
   type R = ApiResult & { clients: number; targets: number; sent: number };
   try {
-    const res = await fetch(`${BASE_URL}/push.php`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF': csrfToken },
-      body: params.toString(),
-    });
+    const res = await postForm('/push.php', params.toString());
     return (await res.json()) as R;
   } catch {
     return { ok: false, error: 'network', clients: 0, targets: 0, sent: 0 } as R;
@@ -511,11 +524,7 @@ export function getStats() {
    Réponse = fichier texte (pas du JSON) → appel direct. */
 export async function exportCsv(): Promise<{ ok: true; csv: string } | { ok: false }> {
   try {
-    const res = await fetch(`${BASE_URL}/api.php`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF': csrfToken },
-      body: 'a=export',
-    });
+    const res = await postForm('/api.php', 'a=export');
     const type = res.headers.get('content-type') ?? '';
     if (!res.ok || !type.includes('text/csv')) return { ok: false };
     return { ok: true, csv: await res.text() };

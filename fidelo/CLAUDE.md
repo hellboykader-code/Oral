@@ -1024,3 +1024,15 @@ suspendu après 15 jours ; et pouvoir supprimer un commerce définitivement.
   le code, est retirée. Toute nouvelle donnée collectée doit y être ajoutée,
   ainsi que dans « Sécurité des données » de la Play Console.
 - Fiche Play Store (textes, captures) : `fidelo-merchant-app/store/`.
+
+## Jeton CSRF périmé après déconnexion (23 déc. 2026)
+
+Trouvé sur le premier test réel Android : après « Se déconnecter », l'app
+gardait en mémoire l'ancien jeton → TOUTES les actions suivantes échouaient
+(« Recherche indisponible », « Erreur — vérifiez vos informations ») jusqu'au
+redémarrage de l'app. Le web n'était pas touché (la page se recharge).
+- Serveur : `logout`, `account_delete` et tout refus `csrf` (403) renvoient un
+  jeton neuf dans `csrf` ; `auth_logout()` change d'identifiant de session.
+- App (1.0.1) : tous les POST passent par `postForm()` (`src/api/client.ts`),
+  qui rejoue UNE fois après un refus `csrf`. Ne plus appeler `fetch` en POST
+  directement.

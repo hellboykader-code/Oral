@@ -71,7 +71,7 @@ if ($a === 'broadcast') {
   $sid = session_shop($db)['id'] ?? null;
   if (!$sid) json_out(['ok' => false, 'error' => 'auth'], 401);
   $sent = $_SERVER['HTTP_X_CSRF'] ?? ($_POST['_csrf'] ?? '');
-  if (empty($_SESSION['csrf']) || !hash_equals($_SESSION['csrf'], (string)$sent)) json_out(['ok' => false, 'error' => 'csrf'], 403);
+  if (empty($_SESSION['csrf']) || !hash_equals($_SESSION['csrf'], (string)$sent)) json_out(['ok' => false, 'error' => 'csrf', 'csrf' => csrf_token()], 403);
   vapid_ensure($db);                         // clés créées automatiquement si absentes
   $title = mb_substr(trim($_POST['title'] ?? ''), 0, 60) ?: 'Fidelo';
   $body  = mb_substr(trim($_POST['body'] ?? ''), 0, 160);
