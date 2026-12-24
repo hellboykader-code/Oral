@@ -1060,3 +1060,12 @@ Testé avec un Google Play simulé (11 cas), puis en réel (voir ci-dessous).
 - « À vie » affiché 437,50 € dans l'app : choix du propriétaire pour un mois
   environ, puis retour à 525 € (prix du site, inchangé).
 - Release de production 1.0.2 (versionCode 3) enregistrée, France visée.
+
+## Console « 🎟️ Codes promo » + tâche planifiée (24 déc. 2026)
+
+- `console.php` : bouton « 🎟️ Codes promo » (`openPromos`) — plafond
+  d'utilisations (0 = illimité) et activation de chaque code. Les actions
+  serveur `promos`/`promo_set` existaient déjà, sans aucun écran.
+  PARRAIN et QUARTIER sont illimités par défaut : à plafonner par le propriétaire.
+- Cron cPanel en place et vérifié (`cron.php`, 13 commerces, journal
+  `cron-fidelo.log` hors de `public_html`). L'heure du journal est en UTC.

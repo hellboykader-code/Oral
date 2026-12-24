@@ -736,6 +736,7 @@ select.st{padding:7px 10px;border-radius:9px;border:1.5px solid var(--line);back
     <button class="btn btn-g" id="gpBtn" style="background:var(--card);border:1.5px solid var(--line);color:var(--text)"><?= gp_on($db)?'▶️ Google Play actif':'▶️ Google Play' ?></button>
     <button class="btn btn-g" id="plBtn" style="background:var(--card);border:1.5px solid var(--line);color:var(--text)"><?= places_on($db)?'📍 Google Places actif':'📍 Google Places' ?></button>
     <button class="btn btn-p" id="addBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg> Ajouter un commerce</button>
+    <button class="btn btn-g" id="prBtn" style="background:var(--card);border:1.5px solid var(--line);color:var(--text)">🎟️ Codes promo</button>
     <button class="btn btn-g" id="annBtn" style="background:var(--card);border:1.5px solid var(--line);color:var(--text)">📣 Annonce à tous les commerçants</button>
     <?php $kAtraiter = 0; foreach ($db['shops'] as $o0) foreach ($o0['kits'] ?? [] as $k0) if (($k0['st'] ?? '') === 'paye') $kAtraiter++; ?>
     <button class="btn btn-g" id="kitBtn" style="background:var(--card);border:1.5px solid <?= $kAtraiter ? 'var(--em)' : 'var(--line)' ?>;color:var(--text)">📦 Kits<?= $kAtraiter ? ' · ' . $kAtraiter . ' à traiter' : '' ?></button>
@@ -997,6 +998,45 @@ async function openBackups(){
     if(x.ok){toast('✓ Restauré : '+x.commerces+' commerce(s), '+x.clients+' client(s)');setTimeout(()=>location.reload(),1200);}
     else toast('Erreur : '+(x.error||''));});
 }
+/* Codes promo : plafond d'utilisations et activation. Un plafond à 0 = illimité. */
+async function openPromos(){
+  const r=await api('promos');
+  if(!r.ok){toast('Erreur');return;}
+  const rows=r.promos.map((p,i)=>`
+    <div style="padding:12px 0;border-bottom:1px solid var(--line)">
+      <div style="font-weight:700;font-size:14px">${escH(p.code)}</div>
+      <div style="font-size:12px;color:var(--muted);margin:2px 0 9px">${escH(p.label)}</div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px">
+        <span>Utilisé <b>${p.utilise}</b> fois ${p.max?'sur '+p.max:'· <b style="color:#ff5a4f">illimité</b>'}</span>
+        <span style="margin-left:auto">Maximum</span>
+        <input class="inp prMax" data-i="${i}" type="number" min="0" max="100000" value="${p.max}" aria-label="Maximum d'utilisations de ${escH(p.code)}" style="width:86px;margin:0;padding:8px 10px">
+        <label style="display:flex;align-items:center;gap:6px;margin:0"><input type="checkbox" class="prOn" data-i="${i}" ${p.actif?'checked':''}> Actif</label>
+      </div>
+    </div>`).join('')||'<div class="sub" style="padding:12px 0">Aucun code promo.</div>';
+  $('#dlg').innerHTML=`<h3>🎟️ Codes promo</h3>
+    <div class="sub">Limitez le nombre d'utilisations de chaque code (0 = illimité). Décochez « Actif » pour le couper tout de suite. Les commerces qui l'ont déjà utilisé gardent leur avantage.</div>
+    <div style="max-height:52vh;overflow:auto;margin-top:10px">${rows}</div>
+    <div class="drow"><button class="btn btn-g" id="prX">Fermer</button><button class="btn btn-p" id="prOk">Enregistrer</button></div>`;
+  $('#mask').classList.add('on');
+  $('#prX').onclick=()=>$('#mask').classList.remove('on');
+  $('#prOk').onclick=async()=>{
+    const maj=[];
+    for(const [i,p] of r.promos.entries()){
+      const v=$(`.prMax[data-i="${i}"]`).value.trim(),on=$(`.prOn[data-i="${i}"]`).checked;
+      if(!/^\d{1,6}$/.test(v)){toast('Maximum invalide pour '+p.code);return;}
+      if(+v!==p.max||on!==p.actif)maj.push({...p,max:+v,actif:on});
+    }
+    $('#prOk').disabled=true;
+    let ok=true;
+    for(const p of maj){
+      const x=await api('promo_set',{code:p.code,type:p.type,valeur:p.valeur,label:p.label,max:p.max,
+        actif:p.actif?'1':'',jusqu:p.jusqu?new Date(p.jusqu*1000).toISOString().slice(0,10):''}).catch(()=>({ok:false}));
+      if(!x.ok)ok=false;
+    }
+    toast(!ok?'Erreur : réessayez':maj.length?'✓ Codes promo enregistrés':'Aucun changement');
+    openPromos();};
+}
+$('#prBtn').onclick=openPromos;
 function openSecurity(){
   $('#dlg').innerHTML=`<h3>🔐 Sécurité de la console</h3>
     <div class="sub">${VIA_KEY?'Vous êtes entré par la clé de secours : définissez un nouveau mot de passe (aucun ancien requis).':(HAS_PASS?'Changez votre e-mail ou votre mot de passe.':'Définissez un accès par mot de passe : la clé dans l\'URL ne servira plus que de secours.')}</div>
