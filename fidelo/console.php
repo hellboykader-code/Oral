@@ -24,7 +24,51 @@ function admin_open(array $db, string $via = 'key'): void {
   $_SESSION['acsrf'] = tok(24);
 }
 function admin_close(): void {
-  unset($_SESSION['admin'], $_SESSION['admin_at'], $_SESSION['acsrf']);
+  unset($_SESSION['admin'], $_SESSION['admin_at'], $_SESSION['acsrf'], $_SESSION['k_ok']);
+}
+
+/* ---------- double authentification (TOTP, RFC 6238) ----------
+   Facultative : activée par le propriétaire depuis « Sécurité ». Dépannage si
+   le téléphone ET les codes de secours sont perdus : ajouter la ligne
+   ADMIN_2FA_OFF = "1" dans config.ini, sur le serveur. */
+function admin_2fa_on(array $cfg): bool {
+  if (empty($cfg['totp']['sec'])) return false;
+  $ini = is_file(__DIR__ . '/config.ini') ? (@parse_ini_file(__DIR__ . '/config.ini') ?: []) : [];
+  return empty($ini['ADMIN_2FA_OFF']);
+}
+const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+function b32_random(int $n = 32): string {
+  $o = ''; for ($i = 0; $i < $n; $i++) $o .= B32[random_int(0, 31)];
+  return $o;
+}
+/* Numéro de la tranche de 30 s à laquelle correspond le code, ou 0. */
+function totp_step(string $secret, string $code): int {
+  if (!preg_match('/^\d{6}$/', $code)) return 0;
+  $bits = ''; foreach (str_split($secret) as $c) $bits .= str_pad(decbin((int)strpos(B32, $c)), 5, '0', STR_PAD_LEFT);
+  $key = ''; foreach (str_split($bits, 8) as $b) if (strlen($b) === 8) $key .= chr(bindec($b));
+  $now = intdiv(time(), 30);
+  foreach ([$now - 1, $now, $now + 1] as $t) {
+    $h = hash_hmac('sha1', pack('J', $t), $key, true);
+    $o = ord($h[19]) & 0xf;
+    $v = (unpack('N', substr($h, $o, 4))[1] & 0x7fffffff) % 1000000;
+    if (hash_equals(sprintf('%06d', $v), $code)) return $t;
+  }
+  return 0;
+}
+/* Code de l'application OU code de secours. Chacun ne sert qu'une fois ;
+   $db est mis à jour (à enregistrer par l'appelant). */
+function admin_2fa_check(array &$db, string $code): bool {
+  $code = strtolower(preg_replace('/[^A-Za-z0-9]/', '', $code));
+  $tp = $db['settings']['admin']['totp'] ?? null;
+  if (!$tp || $code === '') return false;
+  $step = totp_step((string)$tp['sec'], $code);
+  if ($step > (int)($tp['last'] ?? 0)) { $db['settings']['admin']['totp']['last'] = $step; return true; }
+  $h = hash('sha256', $code);
+  foreach ($tp['rec'] ?? [] as $i => $r) if (hash_equals($r, $h)) {
+    array_splice($db['settings']['admin']['totp']['rec'], $i, 1);
+    return true;
+  }
+  return false;
 }
 
 $dbA = db_load();
@@ -34,22 +78,41 @@ $hasPass = !empty($adminCfg['passHash']);
 /* clé de secours (redirigée aussitôt : elle ne reste pas dans la barre d'adresse) */
 if (isset($_GET['k'])) {
   if (rate_hit($dbA, 'adminkey:' . client_ip(), 10, 900)
-      && strlen(ADMIN_KEY) >= 16 && hash_equals(ADMIN_KEY, (string)$_GET['k'])) admin_open($dbA, 'key');
+      && strlen(ADMIN_KEY) >= 16 && hash_equals(ADMIN_KEY, (string)$_GET['k'])) {
+    /* 2FA active : la clé seule n'ouvre plus, le code est demandé ensuite. */
+    if (admin_2fa_on($adminCfg)) { session_regenerate_id(true); $_SESSION['k_ok'] = now(); }
+    else admin_open($dbA, 'key');
+  }
   db_save($dbA);
   header('Location: ' . ($base ?: '') . '/console.php'); exit;
 }
 
-/* connexion par mot de passe */
+/* connexion par mot de passe (+ code 2FA s'il est activé) */
 if (($_POST['a'] ?? '') === 'admin_login') {
   $db = $dbA;
-  if (!rate_hit($db, 'adminlog:' . client_ip(), 10, 900)) { db_save($db); json_out(['ok'=>false,'error'=>'ratelimit'],429); }
+  $kIp = 'adminlog:' . client_ip();
+  if (!rate_hit($db, $kIp, 5, 900)) { db_save($db); json_out(['ok'=>false,'error'=>'ratelimit'],429); }
   /* 60 essais / 15 min toutes adresses IP confondues (la clé de secours reste utilisable) */
   if (!rate_hit($db, 'adminlog:*', 60, 900)) { db_save($db); json_out(['ok'=>false,'error'=>'ratelimit'],429); }
   $u = mb_strtolower(trim($_POST['user'] ?? ''));
   $pw = (string)($_POST['pass'] ?? '');
+  $ok = $hasPass && hash_equals(mb_strtolower((string)($adminCfg['user'] ?? '')), $u)
+      && password_verify($pw, $adminCfg['passHash']);
+  if ($ok && admin_2fa_on($adminCfg)) $ok = admin_2fa_check($db, (string)($_POST['code'] ?? ''));
+  if ($ok) rate_reset($db, $kIp);
   db_save($db);
-  if ($hasPass && hash_equals(mb_strtolower((string)($adminCfg['user'] ?? '')), $u)
-      && password_verify($pw, $adminCfg['passHash'])) { admin_open($dbA, 'pass'); json_out(['ok'=>true]); }
+  if ($ok) { admin_open($db, 'pass'); json_out(['ok'=>true]); }
+  json_out(['ok'=>false,'error'=>'bad'],401);
+}
+
+/* clé de secours : second facteur */
+if (($_POST['a'] ?? '') === 'admin_key2fa') {
+  $db = $dbA;
+  if (now() - (int)($_SESSION['k_ok'] ?? 0) > 300) json_out(['ok'=>false,'error'=>'expired'],401);
+  if (!rate_hit($db, 'admin2fa:' . client_ip(), 5, 900)) { db_save($db); json_out(['ok'=>false,'error'=>'ratelimit'],429); }
+  $ok = admin_2fa_check($db, (string)($_POST['code'] ?? ''));
+  db_save($db);
+  if ($ok) { unset($_SESSION['k_ok']); admin_open($db, 'key'); json_out(['ok'=>true]); }
   json_out(['ok'=>false,'error'=>'bad'],401);
 }
 
@@ -232,6 +295,9 @@ if ($a !== '') {
     $out[] = ['k'=>'pass','ok'=>!empty($db['settings']['admin']['passHash']),
       'label'=>"Console protégée par mot de passe",
       'fix'=>"Cliquez sur « 🔐 Sécurité » et définissez un mot de passe : la clé dans l'URL ne suffit pas."];
+    $out[] = ['k'=>'2fa','ok'=>admin_2fa_on($db['settings']['admin'] ?? []),
+      'label'=>"Double authentification de la console",
+      'fix'=>"« 🛡️ Sécurité » → « Changer mon e-mail / mot de passe » → « Activer la double authentification »."];
 
     // 4. clé de secours configurée (vide par défaut depuis le correctif de sécurité :
     //    aucune chaîne de contournement n'est plus codée en dur dans lib.php)
@@ -315,10 +381,42 @@ if ($a !== '') {
     $viaKey = (($_SESSION['admin_via'] ?? '') === 'key');   // entré par clé de secours = réinitialisation autorisée
     if (!$viaKey && !empty($cur['passHash']) && !password_verify((string)($_POST['old'] ?? ''), $cur['passHash']))
       json_out(['ok'=>false,'error'=>'old'],403);
-    $db['settings']['admin'] = ['user'=>$u, 'passHash'=>password_hash($new, PASSWORD_DEFAULT), 'at'=>max(now(), (int)($cur['at'] ?? 0) + 1)];
+    $db['settings']['admin'] = ['user'=>$u, 'passHash'=>password_hash($new, PASSWORD_DEFAULT), 'at'=>max(now(), (int)($cur['at'] ?? 0) + 1)]
+      + (isset($cur['totp']) ? ['totp'=>$cur['totp']] : []);   // changer le mot de passe ne désactive pas la 2FA
     db_save($db);
     $_SESSION['admin_v'] = $db['settings']['admin']['at'];   // je reste connecté, les autres non
     json_out(['ok'=>true]);
+  }
+
+  /* ---- Double authentification ---- */
+  if ($a === 'totp_new' || $a === 'totp_on' || $a === 'totp_off') {
+    $cur = $db['settings']['admin'] ?? [];
+    if (empty($cur['passHash'])) json_out(['ok'=>false,'error'=>'nopass'],400);
+    if (!rate_hit($db, 'totpset:' . client_ip(), 20, 900)) { db_save($db); json_out(['ok'=>false,'error'=>'ratelimit'],429); }
+    if ($a === 'totp_new') {
+      $_SESSION['totp_new'] = b32_random();
+      db_save($db);
+      json_out(['ok'=>true,'secret'=>$_SESSION['totp_new'],
+        'uri'=>'otpauth://totp/Fidelo:console?secret=' . $_SESSION['totp_new'] . '&issuer=Fidelo']);
+    }
+    $code = preg_replace('/\s+/', '', (string)($_POST['code'] ?? ''));
+    $rec = [];
+    if ($a === 'totp_on') {
+      $sec = (string)($_SESSION['totp_new'] ?? '');
+      $step = $sec !== '' ? totp_step($sec, $code) : 0;
+      if (!$step) { db_save($db); json_out(['ok'=>false,'error'=>'code'],403); }
+      for ($i = 0; $i < 8; $i++) $rec[] = bin2hex(random_bytes(5));
+      $db['settings']['admin']['totp'] = ['sec'=>$sec, 'last'=>$step, 'rec'=>array_map(fn($r) => hash('sha256', $r), $rec)];
+      unset($_SESSION['totp_new']);
+    } else {
+      if (!admin_2fa_check($db, $code)) { db_save($db); json_out(['ok'=>false,'error'=>'code'],403); }
+      unset($db['settings']['admin']['totp']);
+    }
+    /* les AUTRES sessions de console sont fermées */
+    $db['settings']['admin']['at'] = max(now(), (int)($cur['at'] ?? 0) + 1);
+    db_save($db);
+    $_SESSION['admin_v'] = $db['settings']['admin']['at'];
+    json_out(['ok'=>true,'recovery'=>$rec]);
   }
 
   /* ---- Kits comptoir (commandes payées par Stripe, cf. kit.php) ---- */
@@ -687,10 +785,26 @@ select.st{padding:7px 10px;border-radius:9px;border:1.5px solid var(--line);back
   <?php if (strlen(ADMIN_KEY) < 16 && !$hasPass): ?>
   <p style="color:#ff5a4f;font-size:13px;margin-top:10px;font-weight:600">⚠️ Aucun accès valide n'est configuré — la console reste fermée.</p>
   <?php endif; ?>
-  <?php if ($hasPass): ?>
+  <?php if (now() - (int)($_SESSION['k_ok'] ?? 0) <= 300): ?>
+  <div style="margin-top:16px;text-align:left">
+    <input class="inp" id="k2C" inputmode="numeric" autocomplete="one-time-code" placeholder="Code à 6 chiffres (ou code de secours)" autofocus style="width:100%">
+    <button class="btn btn-p" id="k2Ok" style="width:100%;margin-top:12px">Valider</button>
+    <div id="k2Msg" style="color:#ff5a4f;font-size:13px;margin-top:10px;min-height:18px"></div>
+  </div>
+  <script>
+  document.getElementById('k2Ok').onclick=async()=>{
+    const b=new URLSearchParams({a:'admin_key2fa',code:document.getElementById('k2C').value.trim()});
+    const r=await fetch(location.pathname,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:b}).then(x=>x.json()).catch(()=>({ok:false}));
+    if(r.ok)location.reload();
+    else document.getElementById('k2Msg').textContent=r.error==='ratelimit'?'Trop de tentatives. Réessayez dans 15 minutes.'
+      :r.error==='expired'?'Délai dépassé : rouvrez le lien avec la clé.':'Code incorrect.';};
+  document.getElementById('k2C').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('k2Ok').click();});
+  </script>
+  <?php elseif ($hasPass): ?>
   <div style="margin-top:16px;text-align:left">
     <input class="inp" id="alU" type="email" placeholder="Votre e-mail" autocomplete="username" autofocus style="width:100%">
     <input class="inp" id="alP" type="password" placeholder="Mot de passe" autocomplete="current-password" style="width:100%;margin-top:8px">
+    <?php if (admin_2fa_on($adminCfg)): ?><input class="inp" id="alC" inputmode="numeric" autocomplete="one-time-code" placeholder="Code 2FA (ou code de secours)" style="width:100%;margin-top:8px"><?php endif; ?>
     <button class="btn btn-p" id="alOk" style="width:100%;margin-top:12px">Entrer</button>
     <div id="alMsg" style="color:#ff5a4f;font-size:13px;margin-top:10px;min-height:18px"></div>
     <details style="margin-top:12px"><summary style="font-size:12.5px;color:var(--muted);cursor:pointer">Mot de passe perdu ?</summary>
@@ -699,11 +813,11 @@ select.st{padding:7px 10px;border-radius:9px;border:1.5px solid var(--line);back
   </div>
   <script>
   document.getElementById('alOk').onclick=async()=>{
-    const b=new URLSearchParams({a:'admin_login',user:document.getElementById('alU').value.trim(),pass:document.getElementById('alP').value});
+    const b=new URLSearchParams({a:'admin_login',user:document.getElementById('alU').value.trim(),pass:document.getElementById('alP').value,code:(document.getElementById('alC')||{}).value||''});
     const r=await fetch(location.pathname,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:b}).then(x=>x.json()).catch(()=>({ok:false}));
     if(r.ok)location.reload();
     else document.getElementById('alMsg').textContent=r.error==='ratelimit'
-      ? 'Trop de tentatives. Réessayez dans 15 minutes.' : 'E-mail ou mot de passe incorrect.';};
+      ? 'Trop de tentatives. Réessayez dans 15 minutes.' : 'E-mail, mot de passe ou code incorrect.';};
   document.getElementById('alP').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('alOk').click();});
   </script>
   <?php else: ?>
@@ -794,6 +908,7 @@ select.st{padding:7px 10px;border-radius:9px;border:1.5px solid var(--line);back
 </div>
 <div class="mask" id="mask"><div class="dlg" id="dlg"></div></div>
 <div class="toast" id="toast"></div>
+<script src="qrcode.min.js"></script>
 <script>
 const BASE=<?= json_encode($base) ?>, ACSRF=<?= json_encode($acsrf) ?>;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -913,7 +1028,7 @@ $('#plBtn').onclick=()=>{
 };
 
 /* ---- Sécurité du compte propriétaire ---- */
-const HAS_PASS=<?= $hasPass?'true':'false' ?>, VIA_KEY=<?= (($_SESSION['admin_via'] ?? '')==='key')?'true':'false' ?>, ADMIN_USER=<?= json_encode($adminCfg['user'] ?? '', JSON_HEX_TAG) ?>;
+const HAS_PASS=<?= $hasPass?'true':'false' ?>, VIA_KEY=<?= (($_SESSION['admin_via'] ?? '')==='key')?'true':'false' ?>, ADMIN_USER=<?= json_encode($adminCfg['user'] ?? '', JSON_HEX_TAG) ?>, TOTP_ON=<?= !empty($adminCfg['totp']['sec'])?'true':'false' ?>;
 /* Diagnostic : ce qui protège (ou non) l'installation, avec le correctif. */
 async function openAudit(){
   $('#dlg').innerHTML='<h3>🛡️ Diagnostic de sécurité</h3><div class="sub">Analyse en cours…</div>';
@@ -1046,9 +1161,11 @@ function openSecurity(){
     <input class="inp" id="asN" type="password" autocomplete="new-password">
     <label>Confirmer</label><input class="inp" id="asN2" type="password" autocomplete="new-password">
     <div id="asMsg" class="sub" style="color:#ff5a4f;margin-top:10px;min-height:18px"></div>
+    ${HAS_PASS?`<button class="btn btn-g" id="as2fa" style="width:100%;justify-content:center">${TOTP_ON?'🛡️ Double authentification : activée':'🛡️ Activer la double authentification'}</button>`:''}
     <div class="drow"><button class="btn btn-g" id="asX">Annuler</button><button class="btn btn-p" id="asOk">Enregistrer</button></div>`;
   $('#mask').classList.add('on');
   $('#asX').onclick=()=>$('#mask').classList.remove('on');
+  if($('#as2fa'))$('#as2fa').onclick=open2fa;
   $('#asOk').onclick=async()=>{
     const n=$('#asN').value;
     if(n.length<10){$('#asMsg').textContent='10 caractères minimum.';return;}
@@ -1058,6 +1175,33 @@ function openSecurity(){
     if(r.ok){toast('✓ Accès sécurisé');setTimeout(()=>location.reload(),900);}
     else $('#asMsg').textContent=r.error==='old'?'Mot de passe actuel incorrect.'
       :r.error==='user'?'E-mail invalide.':r.error==='short'?'10 caractères minimum.':'Erreur.';};
+}
+/* ---- Double authentification ---- */
+async function open2fa(){
+  const fermer='<button class="btn btn-g" onclick="document.getElementById(\'mask\').classList.remove(\'on\')">Fermer</button>';
+  const champ='<input class="inp" id="tfC" inputmode="numeric" autocomplete="one-time-code" placeholder="Code à 6 chiffres"><div id="tfMsg" class="sub" style="color:#ff5a4f;margin-top:8px;min-height:18px"></div>';
+  const erreur=r=>$('#tfMsg').textContent=r.error==='code'?'Code incorrect.':r.error==='ratelimit'?'Trop de tentatives.':'Erreur.';
+  if(TOTP_ON){
+    $('#dlg').innerHTML=`<h3>🛡️ Double authentification</h3><div class="sub">Activée. Pour la désactiver, saisissez un code de votre application (ou un code de secours).</div>${champ}
+      <div class="drow">${fermer}<button class="btn btn-p" id="tfOff">Désactiver</button></div>`;
+    $('#tfOff').onclick=async()=>{const r=await api('totp_off',{code:$('#tfC').value.trim()});
+      if(r.ok){toast('2FA désactivée');setTimeout(()=>location.reload(),900);}else erreur(r);};
+    return;
+  }
+  const n=await api('totp_new');if(!n.ok){toast('Définissez d\'abord un mot de passe.');return;}
+  const q=qrcode(0,'M');q.addData(n.uri);q.make();
+  $('#dlg').innerHTML=`<h3>🛡️ Activer la double authentification</h3>
+    <div class="sub">1. Ouvrez Google Authenticator (ou Microsoft Authenticator) et scannez ce code.<br>2. Tapez le code à 6 chiffres affiché.</div>
+    <div style="text-align:center"><img alt="QR code" src="${q.createDataURL(5,8)}" style="background:#fff;border-radius:12px;max-width:220px;width:100%"></div>
+    <div class="sub" style="word-break:break-all;margin-top:8px">Saisie manuelle : <code>${escH(n.secret)}</code></div>${champ}
+    <div class="drow">${fermer}<button class="btn btn-p" id="tfOn">Activer</button></div>`;
+  $('#mask').classList.add('on');
+  $('#tfOn').onclick=async()=>{const r=await api('totp_on',{code:$('#tfC').value.trim()});
+    if(!r.ok){erreur(r);return;}
+    $('#dlg').innerHTML=`<h3>✅ 2FA activée</h3><div class="sub"><b>Notez ces 8 codes de secours</b> et gardez-les hors de votre téléphone. Chacun sert une seule fois. Ils ne seront plus jamais affichés.</div>
+      <pre style="font-size:15px;line-height:1.7;text-align:center">${r.recovery.map(escH).join('\n')}</pre>
+      <div class="drow"><button class="btn btn-p" id="tfOk">J'ai noté mes codes</button></div>`;
+    $('#tfOk').onclick=()=>location.reload();};
 }
 $('#secBtn').onclick=openAudit;
 document.addEventListener('click',e=>{if(e.target&&e.target.id==='auPw')openSecurity();});
@@ -1091,7 +1235,7 @@ function renderBadges(sh,list,newKey){
         <button class="btn btn-g bgOn" data-b="${b.id}" style="padding:6px 10px;font-size:12px">${b.on?'Désactiver':'Activer'}</button>
         <button class="btn btn-g bgDel" data-b="${b.id}" style="padding:6px 10px;font-size:12px;color:#ff5a4f">Supprimer</button></div></div>`;
   $('#dlg').innerHTML=`<h3>🏷️ Badges NFC — ${escH(sh.name)}</h3>
-    <div class="sub">Kit conseillé : 1 badge <b>Inscription</b> (posé sur le comptoir, toute puce NFC) + 1 badge <b>Point</b> (NTAG 424 DNA, gardé par le commerçant). Le badge Point produit une URL signée à chaque lecture : copiée et rejouée, elle est refusée.</div>
+    <div class="sub">Kit : 1 carte de comptoir NFC, type <b>Inscription</b> (posée sur le comptoir, toute puce NFC) + 1 badge <b>Point</b> (NTAG 424 DNA, gardé par le commerçant). Le badge Point produit une URL signée à chaque lecture : copiée et rejouée, elle est refusée.</div>
     ${newKey?`<div style="margin-top:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--em)"><b>Clé AES du nouveau badge</b> (à écrire dans la puce comme clé « SDM Meta Read » ET « SDM File Read ») :<div class="mono" style="font-size:13px;word-break:break-all;margin-top:4px">${escH(newKey)}</div></div>`:''}
     ${list.length?list.map(row).join(''):'<div class="sub" style="margin-top:10px">Aucun badge pour ce commerce.</div>'}
     <label style="margin-top:14px">Nouveau badge</label>

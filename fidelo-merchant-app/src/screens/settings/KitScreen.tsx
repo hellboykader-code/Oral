@@ -21,7 +21,7 @@ const ST: Record<string, string> = {
   remis: 'Reçu',
 };
 
-/* Kit comptoir (badges NFC + carte de comptoir), 19 €. Bien PHYSIQUE :
+/* Kit comptoir (1 badge NFC + 1 carte de comptoir NFC), 19 €. Bien PHYSIQUE :
    payé par carte sur la page Stripe (navigateur), hors facturation Google
    Play — autorisé pour les biens physiques. La commande n'est enregistrée
    qu'après confirmation du paiement par le serveur (webhook). */
@@ -159,7 +159,7 @@ export default function KitScreen() {
       <NavBar />
       <Title>Votre kit comptoir</Title>
       <Sub>
-        Tout pour démarrer : badges NFC (inscription d’un geste + point à chaque achat) et carte de comptoir avec votre QR code, préparés pour votre commerce.
+        Tout pour démarrer : 1 badge NFC (un point à chaque achat) et 1 carte de comptoir NFC avec votre QR code (inscription d’un geste), préparés pour votre commerce.
       </Sub>
       <Text
         style={{

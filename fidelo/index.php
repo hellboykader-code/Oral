@@ -169,7 +169,7 @@ background:radial-gradient(70% 45% at 78% 8%,rgba(0,214,79,.18),transparent 60%)
     <button class="big-btn" id="passBtn">Se connecter</button>
     <div class="attempts" id="passMsg"></div>
     <a class="link" href="<?= e($BASE) ?>/inscription.php">Créer un compte commerçant</a>
-    <div style="margin-top:10px;font-size:12px;color:rgba(238,247,242,.5)">Mot de passe oublié ? Contactez votre fournisseur Fidelo.</div>
+    <a class="link" href="<?= e($BASE) ?>/motdepasse.php">Mot de passe oublié ?</a>
   </div>
 </div>
 
@@ -367,7 +367,7 @@ function enterApp(){
   if(SHOP.alert==='quota_off')openOffers(QUOTA_OFF);
   loadHome();renderRewards();qBadge();flushQueue();renderKit();kitReturn();
 }
-/* ---- Kit comptoir (badges NFC + carte de comptoir), 19 € — indispensable pour démarrer ---- */
+/* ---- Kit comptoir (1 badge NFC + 1 carte de comptoir NFC), 19 € — indispensable pour démarrer ---- */
 const KIT_ST={paye:'Payé — en préparation',expedie:'En route 📦',pret:'Prêt à retirer ✅',remis:'Reçu'};
 function renderKit(){
   const box=$('#kitBox'); if(!box)return;
@@ -391,7 +391,7 @@ function renderKit(){
 function openKit(){
   let dl='livraison';
   sheet(`<h3 style="font-size:19px">📦 Votre kit comptoir</h3>
-    <p style="font-size:13px;color:var(--muted);margin:6px 0 12px">Tout pour démarrer : <b style="color:var(--text)">badges NFC</b> (inscription d'un geste + point à chaque achat) et <b style="color:var(--text)">carte de comptoir</b> avec votre QR code, préparés pour votre commerce.</p>
+    <p style="font-size:13px;color:var(--muted);margin:6px 0 12px">Tout pour démarrer : <b style="color:var(--text)">1 badge NFC</b> (un point à chaque achat) et <b style="color:var(--text)">1 carte de comptoir NFC</b> avec votre QR code (inscription d'un geste), préparés pour votre commerce.</p>
     <div style="font-size:34px;font-weight:800;margin:4px 0 12px">19 €<span style="font-size:13px;font-weight:500;color:var(--muted)"> · paiement unique</span></div>
     <div id="kitDl">
       <button class="btn btn-g kdl on" data-v="livraison" style="display:block;width:100%;text-align:left;line-height:1.4;padding:12px 16px;margin-bottom:8px;border:1.5px solid var(--em)">🚚 <b>Livraison offerte</b> en France<br><span style="font-size:12px;color:var(--muted)">Adresse demandée au paiement · suivi La Poste par e-mail</span></button>

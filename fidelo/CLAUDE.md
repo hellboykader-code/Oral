@@ -523,7 +523,7 @@ Toutes ces idées sont VALIDÉES et à ajouter à l'app mobile ET au site
 le propriétaire **ne la publiera qu'une fois ces fonctions livrées** (règle :
 jamais promettre en pub une fonction qui n'existe pas encore).
 
-1. **Kit 2 badges NFC envoyé à chaque commerçant** :
+1. **Kit NFC (1 badge + 1 carte de comptoir) envoyé à chaque commerçant** :
    - **Badge « Inscription »** (posé sur le comptoir) : le nouveau client
      approche son téléphone → sa carte Fidelo est créée (formulaire
      prénom/tél), sans application.
@@ -805,7 +805,11 @@ auto, bilan mensuel, proximité Wallet, messages groupés, bienvenue/parrainage/
 anniversaire, menu, CTA « Tout ça dès 0 € ». `tarifs.php` : bandeau « Dans
 chaque formule » + ligne « Toutes les fonctions » = Incluses. Jamais en git.
 
-## 📦 Kit comptoir 19 € — badges NFC + carte de comptoir (21 déc. 2026)
+## 📦 Kit comptoir 19 € — 1 badge NFC + 1 carte de comptoir NFC (21 déc. 2026)
+
+⭐ Contenu exact (précisé par le propriétaire le 24 déc.) : **1 badge NFC** (le
+« Point ») et **1 carte de comptoir NFC** avec QR (l'« Inscription »). Ne plus
+écrire « 2 badges ».
 
 Demande du propriétaire : le kit n'est PAS gratuit (il achète lui-même les badges
 et cartes) → **19 € TTC, paiement unique, OBLIGATOIRE pour tous les commerçants**
@@ -1132,3 +1136,21 @@ parrainage/promo sans vérification e-mail, `PARRAIN`/`QUARTIER` illimités ;
 NFC statique rejouable (choix assumé) ; pas de 2FA console / seuil de blocage
 20 essais (guide : 5) / pas de « mot de passe oublié » self-service / pas
 d'alerte sur activité suspecte.
+
+## 🔐 2FA console, 5 essais, mot de passe oublié (24 déc. 2026, demandé par le propriétaire)
+
+- **2FA console (TOTP)** : facultative, activée dans 🛡️ Sécurité → « Changer mon
+  e-mail / mot de passe » → « Activer la double authentification » (QR + 8 codes
+  de secours à usage unique). Exigée aussi après la clé `?k=`. Secret dans
+  `settings.admin.totp` (conservé par `admin_set`). **Dépannage** : ligne
+  `ADMIN_2FA_OFF = "1"` dans `config.ini`.
+- **5 essais / 15 min** par (compte + adresse IP) pour les commerçants
+  (`loginpair:`, l'appareil habituel est exempté ; plafond global 20 inchangé) et
+  par IP pour la console.
+- **`motdepasse.php`** : lien par e-mail (15 min, usage unique, empreinte seule
+  stockée dans `shop.pwReset`, 3 e-mails/h), ferme sessions et appareils. Lien
+  depuis l'écran de connexion web. L'app mobile n'a pas encore ce lien.
+  ⚠️ Dépend de `mail()` du serveur : à vérifier en réel.
+- Pages marketing : `header_remove('X-Powered-By')` en 1ʳᵉ ligne (accueil,
+  tarifs, confidentialite, mentions-legales) — zip uniquement.
+

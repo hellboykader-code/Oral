@@ -777,12 +777,18 @@ function auth_login(array &$db, string $email, string $pass): array {
      par les essais d'un autre. */
   $connu = $s && device_valid($s, (string)($_COOKIE['fidelo_dev'] ?? ''));
   $kAcc = 'loginacc:' . mb_strtolower(trim($email));
+  /* 5 essais ratés / 15 min pour un même compte DEPUIS une même adresse : un
+     inconnu est arrêté vite, sans pouvoir bloquer le vrai commerçant (qui se
+     connecte d'une autre adresse). Vérifié avant le compteur global du compte,
+     pour qu'un attaquant bloqué ne le consomme pas. */
+  $kPair = 'loginpair:' . mb_strtolower(trim($email)) . '|' . client_ip();
+  if (!$connu && !rate_hit($db, $kPair, 5, 900)) { db_save($db); return ['ok' => false, 'error' => 'ratelimit']; }
   if (!$connu && !rate_hit($db, $kAcc, 20, 900)) { db_save($db); return ['ok' => false, 'error' => 'ratelimit']; }
   if (!$okPass) {
     db_save($db);
     return ['ok' => false, 'error' => 'bad'];
   }
-  if (!$connu) rate_reset($db, $kAcc);
+  if (!$connu) { rate_reset($db, $kAcc); rate_reset($db, $kPair); }
   // appareil de confiance (permet le déverrouillage par code ensuite)
   $dev = tok(24);
   $ref = &shop_ref($db, $s['id']);
@@ -885,7 +891,7 @@ function shop_public(array $s): array {
   ];
 }
 
-/* Kit comptoir (badges NFC + carte de comptoir) : dernière commande non
+/* Kit comptoir (1 badge NFC + 1 carte de comptoir NFC) : dernière commande non
    annulée, vue commerçant (cf. kit.php). null = jamais commandé. */
 function kit_public(array $s): ?array {
   $l = $s['kits'] ?? [];

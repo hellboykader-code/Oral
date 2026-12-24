@@ -1,6 +1,6 @@
 <?php
 /* ==================================================================
-   Fidelo — Kit comptoir (badges NFC + carte de comptoir), 19 €.
+   Fidelo — Kit comptoir (1 badge NFC + 1 carte de comptoir NFC), 19 €.
    Bien PHYSIQUE : payé par Stripe Checkout (paiement unique), y compris
    depuis l'application mobile (les biens physiques sont hors facturation
    Google Play / Apple). Deux modes : livraison offerte en France, ou
@@ -11,7 +11,7 @@
 
 const KIT_PRIX = 1900;   // centimes TTC (TVA non applicable, art. 293 B du CGI)
 const KIT_NOM  = 'Kit comptoir Fidelo';
-const KIT_DESC = 'Badges NFC + carte de comptoir avec votre QR code';
+const KIT_DESC = '1 badge NFC + 1 carte de comptoir NFC avec votre QR code';
 const KIT_ST   = ['paye' => 'Payé — en préparation', 'expedie' => 'Expédié', 'pret' => 'Prêt à retirer',
                   'remis' => 'Reçu', 'annule' => 'Annulé'];
 
