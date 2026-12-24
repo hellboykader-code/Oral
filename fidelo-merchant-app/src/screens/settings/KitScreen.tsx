@@ -107,7 +107,7 @@ export default function KitScreen() {
       <Screen scroll>
         <NavBar />
         <Title>Mon kit comptoir</Title>
-        <Sub>Badges NFC + carte de comptoir avec votre QR code.</Sub>
+        <Sub>1 badge NFC + 1 carte de comptoir NFC avec votre QR code.</Sub>
         <View
           style={{
             marginHorizontal: spacing(6),

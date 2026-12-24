@@ -1154,3 +1154,7 @@ d'alerte sur activité suspecte.
 - Pages marketing : `header_remove('X-Powered-By')` en 1ʳᵉ ligne (accueil,
   tarifs, confidentialite, mentions-legales) — zip uniquement.
 
+
+- **E-mail (24/12)** : la boîte `contact@fidelo.site` n'existait pas dans cPanel ; après sa
+  création, l'e-mail « mot de passe oublié » est bien arrivé en boîte de réception (vérifié en
+  live par le propriétaire). Ne pas supprimer cette boîte.

@@ -377,7 +377,7 @@ function renderKit(){
     box.innerHTML=`<div style="background:var(--card);border:1.5px solid var(--em);border-radius:16px;padding:14px 16px;margin-bottom:12px">
       <div style="display:flex;gap:12px;align-items:center"><div style="font-size:30px">📦</div>
         <div style="flex:1"><div style="font-weight:700;font-size:15px">Commandez votre kit comptoir</div>
-        <div style="font-size:12.5px;color:var(--muted);margin-top:2px">Badges NFC + carte de comptoir avec votre QR code — pour démarrer avec vos clients.</div></div></div>
+        <div style="font-size:12.5px;color:var(--muted);margin-top:2px">1 badge NFC + 1 carte de comptoir NFC avec votre QR code — pour démarrer avec vos clients.</div></div></div>
       <button class="btn btn-p" id="kitGo" style="width:100%;margin-top:12px">Recevoir mon kit · 19 €</button></div>`;
     $('#kitGo').onclick=openKit;return;
   }

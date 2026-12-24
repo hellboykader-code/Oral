@@ -98,7 +98,7 @@ export default function DashboardScreen() {
       {kit === null ? (
         <View style={{ marginHorizontal: spacing(6), marginTop: spacing(5), padding: spacing(4), borderRadius: 22, backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.accent }}>
           <Text style={{ fontFamily: fonts.bold, fontSize: 17, color: colors.text }}>📦 Commandez votre kit comptoir</Text>
-          <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: colors.muted, marginTop: 4 }}>Badges NFC + carte de comptoir avec votre QR code — pour démarrer avec vos clients.</Text>
+          <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: colors.muted, marginTop: 4 }}>1 badge NFC + 1 carte de comptoir NFC avec votre QR code — pour démarrer avec vos clients.</Text>
           <Button title="Recevoir mon kit · 19 €" size="md" style={{ marginTop: spacing(3) }} onPress={() => navigation.navigate('Kit')} />
         </View>
       ) : kit && kit.st !== 'remis' ? (
