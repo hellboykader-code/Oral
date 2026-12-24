@@ -1046,4 +1046,17 @@ Produits créés et actifs sur la Play Console (France, prix TTC 29 / 250 /
 - reprise d'un achat payé mais jamais confirmé au serveur (`getAvailablePurchases`
   → `gplay_verify`), une fois par ouverture ; jamais pour un abonné Stripe,
   silencieux si l'achat appartient à un autre commerce.
-Testé avec un Google Play simulé (11 cas) ; vrai achat test encore à faire.
+Testé avec un Google Play simulé (11 cas), puis en réel (voir ci-dessous).
+
+## Google Play Billing validé en réel (24 déc. 2026)
+
+- Achat test « Mensuel » (carte test) → `gplay_verify` → commerce passé en
+  Mensuel ; résiliation dans le Play Store → à l'échéance, notification RTDN
+  (Pub/Sub, sujet `fidelo-play`, abonnement push `fidelo-play-serveur`) →
+  commerce revenu seul en Découverte / Annulé. Toute la chaîne fonctionne.
+  Le retour en Découverte dépend UNIQUEMENT de ces notifications.
+- Testeurs de licence : liste « Fidelo testeur » (Play Console → Gérer le compte
+  → Test de licence). N'y mettre aucun vrai client (achats gratuits).
+- « À vie » affiché 437,50 € dans l'app : choix du propriétaire pour un mois
+  environ, puis retour à 525 € (prix du site, inchangé).
+- Release de production 1.0.2 (versionCode 3) enregistrée, France visée.
