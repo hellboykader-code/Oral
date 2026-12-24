@@ -1098,3 +1098,37 @@ et « export à tout moment ».
   fuite, risque faible) alors que le `.htaccess` local les bloque. À recoller en
   défense en profondeur (bloc `FilesMatch` lib/gwallet/stripe/kit/compte/relance/
   pushlib) — ne jamais écraser le `.htaccess` live.
+
+## 🛡️ Pentest réel buy→cancel→rebuy (24 déc. 2026) — 2 bugs trouvés & corrigés
+
+Rejoué le scénario du propriétaire (« achète → annule → rachète, puis attaque »)
+sur une copie isolée (`php -S`, faux Stripe + faux Google, données vides), par
+HTTP comme un vrai client. Validé de bout en bout : Google Play achat →
+`gplay_verify` = Mensuel/gplay ; RTDN d'expiration → retour **Découverte/trial**
+(accès conservé, espace non verrouillé — confirme le correctif résiliation du
+même jour) ; rachat → Mensuel de nouveau. Chaîne OK.
+
+Deux **vrais bugs** trouvés et corrigés (fonctions bas niveau, 1 ligne chacune) :
+- **Point NFC sur une carte VIERGE non remise** (`badge.php nfc_credit`) : le
+  « tap » statique (`carte.php?nfc=`) et les badges créditaient une carte encore
+  en stock (`blank`) → point fantôme + évènement `point` bidon. Corrigé :
+  `if (!empty($c['blank'])) return 'nocard';` avant tout crédit. Vérifié : la
+  carte vierge reste 0 pt / 0 visite, le tap d'un VRAI client crédite toujours.
+- **Commerce « Annulé » encore ouvert quand grace=0** (`lib.php shop_readonly`) :
+  l'ordre des tests faisait que `if ($grace<=0) return false;` court-circuitait
+  le cas `annule` → avec « Impayé jamais suspendu » (grace=0), un compte résilié
+  à la main continuait d'accepter de nouvelles cartes / points NFC via
+  rejoindre.php. Corrigé : `annule` → lecture seule TOUJOURS, avant le test grace.
+  Vérifié : join sur commerce annulé refusé ; commerces actifs/impayés inchangés.
+
+Revu sans rien trouver d'exploitable : IDOR (add_point/cid cloisonnés au commerce
+en session), XSS stocké (inbox nom/texte client → `esc()`), webhook Stripe
+(signature HMAC + anti-rejeu), CSRF (toutes actions marchand).
+
+Laissé tel quel (risque faible / choix métier / changement de comportement →
+décision propriétaire, non corrigé sans accord) : Stripe `subscription.deleted`
+ne compare pas l'id d'abonnement (mitigé : l'UI empêche 2 abonnements récurrents) ;
+parrainage/promo sans vérification e-mail, `PARRAIN`/`QUARTIER` illimités ;
+NFC statique rejouable (choix assumé) ; pas de 2FA console / seuil de blocage
+20 essais (guide : 5) / pas de « mot de passe oublié » self-service / pas
+d'alerte sur activité suspecte.

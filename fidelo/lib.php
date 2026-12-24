@@ -679,11 +679,15 @@ function trial_days(array $s): ?int {
    Impayé : après un délai de grâce configurable (0 = jamais, défaut 14 jours). */
 function shop_readonly(array $db, array $s): bool {
   if (($s['status'] ?? 'trial') === 'trial') return quota_suspendu($s);
+  $st = $s['status'];
+  /* Un commerce résilié à la main (console) est TOUJOURS en lecture seule,
+     quel que soit le délai de grâce — sinon, avec grace=0 (« Impayé jamais
+     suspendu »), un compte « Annulé » continuait d'accepter de nouvelles
+     cartes et des points NFC via rejoindre.php / le badge statique. */
+  if ($st === 'annule') return true;
   $grace = (int)($db['settings']['grace'] ?? 14);
   if ($grace <= 0) return false;
-  $st = $s['status'];
   if ($st === 'active') return false;
-  if ($st === 'annule') return true;
   $fin = (int)($s['impayeDepuis'] ?? 0);
   if ($fin <= 0) return false;
   return now() > $fin + $grace * 86400;

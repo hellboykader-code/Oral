@@ -126,6 +126,11 @@ function nfc_credit(string $shopId, string $cookieCard, string $via): string {
     foreach ($s['clients'] as $ci => $cc) {
       if (($cc['card'] ?? '') !== $cookieCard && !in_array($cookieCard, $cc['alias'] ?? [], true)) continue;
       $c = &$db['shops'][$si]['clients'][$ci];
+      /* Carte vierge pré-imprimée mais pas encore remise à un client (blank) :
+         elle n'a pas de titulaire → on ne crédite jamais de point tant qu'elle
+         n'a pas été activée (blank_activate). Sans ce garde, un « tap » NFC sur
+         une carte encore en stock lui posait un point fantôme. */
+      if (!empty($c['blank'])) return 'nocard';
       if (now() - (int)($c['last'] ?? 0) < 90 && (int)($c['visits'] ?? 0) > 0) return 'recent';
       if (!nfc_day_ok($s, $c)) return 'max';
       $c['points']++; $c['visits']++; $c['last'] = now();
