@@ -135,9 +135,12 @@ function gp_apply(array &$s, string $productId, string $token, array $chk): bool
     $s['status'] = 'impaye';
   } elseif ($courant && !$chk['pending']) {
     /* abonnement expiré/révoqué, ou achat (à vie compris) annulé/remboursé :
-       retour à la formule gratuite
-       (les clients déjà inscrits restent, voir quota_restant()) */
-    $s['plan'] = 'decouverte'; $s['status'] = 'annule'; $s['billing'] = '';
+       retour RÉEL à la formule gratuite Découverte — statut « trial » (et NON
+       « annule », qui verrouillerait la console via require_shop). Le commerçant
+       garde l'accès à ses clients, peut exporter ses données et se réabonner ;
+       au-delà de PLAN_FREE_MAX clients, le quota met en lecture seule après le
+       délai de grâce (voir shop_readonly / quota_restant). */
+    $s['plan'] = 'decouverte'; $s['status'] = 'trial'; $s['billing'] = '';
     unset($s['impayeDepuis'], $s['gplayToken'], $s['gplayProduct'], $s['gplayExp']);
   }
   return $avant !== json_encode([$s['plan'] ?? '', $s['status'] ?? '', $s['billing'] ?? '', $s['gplayToken'] ?? '']);

@@ -1069,3 +1069,32 @@ Testé avec un Google Play simulé (11 cas), puis en réel (voir ci-dessous).
   PARRAIN et QUARTIER sont illimités par défaut : à plafonner par le propriétaire.
 - Cron cPanel en place et vérifié (`cron.php`, 13 commerces, journal
   `cron-fidelo.log` hors de `public_html`). L'heure du journal est en UTC.
+
+## 🔓 Correctif — déverrouillage après résiliation (24 déc. 2026, audit sécurité)
+
+Trouvé pendant l'audit (déclencheur : « teste achat → résiliation → rachat, et
+attaque le site »). **Bug réel** : à l'expiration d'un abonnement, les webhooks
+posaient `status = 'annule'`, et `require_shop` renvoie un **403 'suspended'**
+pour ce statut → le commerçant était **totalement verrouillé** (écran « Compte
+suspendu »), ne pouvait plus voir ses clients, **exporter ses données**, ni **se
+réabonner** — en contradiction avec « formule gratuite Découverte sous 20 clients »
+et « export à tout moment ».
+- **Correctif** (`stripe-webhook.php`, `playbilling.php`) : à l'expiration/
+  remboursement/révocation, retour à `status = 'trial'` + `plan = 'decouverte'`
+  + `billing = ''` (au lieu de `'annule'`). Le commerçant garde l'accès ; ≤ 20
+  clients = plein accès gratuit (bandeau « formule gratuite »), > 20 clients =
+  mise en lecture seule après le délai de grâce du quota (`shop_readonly`), mais
+  connexion / consultation / export CSV / réabonnement **toujours possibles**.
+- `status = 'annule'` n'est désormais produit **que** par une suspension
+  **manuelle** du propriétaire dans la console (choix délibéré → verrou dur
+  conservé). La suppression de compte reste `shop_delete_account` (effacement).
+- Testé en isolation (Google Play expiry → `trial`/`decouverte`, require_shop ne
+  bloque plus, ≤20 plein accès, >20 lecture seule, bons bandeaux).
+- **⚠️ Action propriétaire** : les commerces déjà passés « Annulé » par une
+  ancienne expiration (ex. Franprix) restent verrouillés → dans la console, les
+  repasser en **« Essai »** (ou ils se réabonnent) pour les rouvrir.
+- **⚠️ `.htaccess` live en retard** : `kit.php`/`compte.php`/`relance.php`/
+  `pushlib.php` répondent 200 en direct (fonctions seules, corps vide → pas de
+  fuite, risque faible) alors que le `.htaccess` local les bloque. À recoller en
+  défense en profondeur (bloc `FilesMatch` lib/gwallet/stripe/kit/compte/relance/
+  pushlib) — ne jamais écraser le `.htaccess` live.
