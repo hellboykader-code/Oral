@@ -1197,6 +1197,9 @@ envoi sous un nom provisoire `.php`, comparaison, puis renommage ; jamais `data/
   renvoyé au navigateur), interrupteur, « Publier 1 image ». `cron.php` publie chaque jour.
 - **En ligne depuis le 25/12** (`instagram.php`, `console.php`, `cron.php`, `ig/`) ; reste
   au propriétaire de coller le jeton. Contenus : `fidelo-video/instagram-posts.js`.
+- « Bosti » (25/12) : le propriétaire veut écrire « poste » à Claude et que ça publie.
+  `publier.php` (clé à droits réduits : état + publier le suivant, 6/jour ; seule
+  l'empreinte dans `ig/agent.json`, clé gardée sur le Mac). Pas encore en ligne.
 - Testé avec un faux serveur Meta (`IG_API` redéfinissable) ; **jamais encore avec le vrai**.
   Non vérifié : faut-il publier l'application Meta pour que les posts soient publics.
 - ⚠️ Le propriétaire a collé un jeton dans le chat le 25/12 : il doit le révoquer et en
