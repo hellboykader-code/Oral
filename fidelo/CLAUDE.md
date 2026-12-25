@@ -1166,3 +1166,18 @@ Quand la session est reliée au dossier `fidelo-pc` (Remote Control) : identifia
 Règles : accord du propriétaire avant chaque envoi ; sauvegarde du fichier en ligne ;
 envoi sous un nom provisoire `.php`, comparaison, puis renommage ; jamais `data/`,
 `config.ini`, `g-*`. ⚠️ Le curl de macOS échoue à l'envoi (451) sans `--tls-max 1.2`.
+
+## Audit des contenus du 25/12 (corrigé et en ligne)
+
+- Plus aucun envoi de SMS annoncé sur l'accueil ; formule gratuite = « moins de 20
+  clients » partout (le compte à rebours démarre au 20e).
+- FAQ de l'accueil (`accueil3.js`) : le kit comptoir 19 € est mentionné ; au 20e
+  client, 15 jours pour choisir une formule. Les scripts sont appelés avec `?v=2`.
+- `.htaccess` : exception `<Files "robots.txt">` (le blocage des `.txt` le masquait).
+- `og-fidelo.png` = image d'aperçu (balises og sur l'accueil et les tarifs).
+- Sur le Mac : `envoyer.sh <fichier> <nom distant>` (envoi provisoire, comparaison,
+  renommage). Sauvegarde d'avant correction : `sauvegardes/avant-audit/`.
+- Le mode Auto peut refuser l'envoi de `.htaccess` : le propriétaire lance alors la
+  commande lui-même dans Terminal.
+- Restent ouverts : SSL de `www`, redirecteur de `contact@` avant de remplacer le
+  Gmail affiché, CGV à valider, « Places limitées » à confirmer.
