@@ -1158,3 +1158,11 @@ d'alerte sur activité suspecte.
 - **E-mail (24/12)** : la boîte `contact@fidelo.site` n'existait pas dans cPanel ; après sa
   création, l'e-mail « mot de passe oublié » est bien arrivé en boîte de réception (vérifié en
   live par le propriétaire). Ne pas supprimer cette boîte.
+
+## Envoi direct depuis le Mac du propriétaire (25/12, testé)
+
+Quand la session est reliée au dossier `fidelo-pc` (Remote Control) : identifiants FTP dans
+`ftp.netrc` (jamais lus ni affichés, jamais dans git), FTPS vers l'hébergeur.
+Règles : accord du propriétaire avant chaque envoi ; sauvegarde du fichier en ligne ;
+envoi sous un nom provisoire `.php`, comparaison, puis renommage ; jamais `data/`,
+`config.ini`, `g-*`. ⚠️ Le curl de macOS échoue à l'envoi (451) sans `--tls-max 1.2`.
