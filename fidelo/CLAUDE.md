@@ -1204,3 +1204,16 @@ envoi sous un nom provisoire `.php`, comparaison, puis renommage ; jamais `data/
   Non vérifié : faut-il publier l'application Meta pour que les posts soient publics.
 - ⚠️ Le propriétaire a collé un jeton dans le chat le 25/12 : il doit le révoquer et en
   générer un nouveau (sans `ads_management` / `ads_read`), saisi uniquement dans la console.
+
+## Contrôle « risques de refus Google Play » (25/12)
+
+- Vérifié : manifeste généré (CAMERA, INTERNET, biométrie, VIBRATE, + BILLING de la
+  bibliothèque ; stockage bloqué), targetSdk 36, pages confidentialité / suppression /
+  mentions en ligne, fiche et captures.
+- Corrigé dans git (prochaine version de l'app, pas de nouvelle release pendant
+  l'examen) : « Près de 2 mois offerts » → « Plus de 3 mois » (348 € contre 250 €),
+  « Le plus choisi » (aucune donnée) → « Le plus avantageux », liens légaux sur
+  « Nos offres ». Même texte corrigé dans `index.php` (à envoyer avec le prochain lot).
+- Non vérifiable d'ici (Play Console) : compte d'examen (« Accès à l'application » ;
+  commerce en statut « Actif »), « Sécurité des données ».
+

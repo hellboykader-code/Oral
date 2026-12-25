@@ -548,7 +548,7 @@ function closeSheet(){$('#sheet').classList.remove('on');}
    Aussi ouvert automatiquement quand le quota Découverte est atteint. */
 const OFFRES=[
   {k:'mensuel',t:'Mensuel',p:'29 €',u:'/ mois',d:'Prélevé automatiquement chaque mois par carte. Sans engagement, résiliable à tout moment.'},
-  {k:'annuel',t:'Annuel',p:'250 €',u:'/ an',d:'Près de 2 mois offerts. Renouvelé automatiquement chaque année, résiliable à tout moment.',best:1},
+  {k:'annuel',t:'Annuel',p:'250 €',u:'/ an',d:'Plus de 3 mois offerts. Renouvelé automatiquement chaque année, résiliable à tout moment.',best:1},
   {k:'avie',t:'À vie',p:'525 €',u:'une seule fois',d:'Payé une fois, illimité pour toujours.'}];
 const PLAN_NOM={decouverte:'Découverte (gratuite)',mensuel:'Mensuel',annuel:'Annuel',avie:'À vie'};
 function openOffers(msg){
@@ -561,7 +561,7 @@ function openOffers(msg){
   const carte=o=>{const cur=o.k===pl;
     const peut=!gp&&!cur&&pl!=='avie'&&(!abo||o.k==='avie');
     return `<div class="ofr${o.best?' best':''}${cur?' cur':''}">
-      ${o.best&&!cur?'<span class="ofb">Le plus choisi</span>':''}${cur?'<span class="ofb">Votre formule</span>':''}
+      ${o.best&&!cur?'<span class="ofb">Le plus avantageux</span>':''}${cur?'<span class="ofb">Votre formule</span>':''}
       <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px">
         <b style="font-size:16px">${o.t}</b><span><b class="ofp">${o.p}</b> <small style="color:var(--muted)">${o.u}</small></span></div>
       <div style="font-size:12.5px;color:var(--muted);margin-top:4px">${o.d}</div>

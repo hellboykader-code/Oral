@@ -17,7 +17,7 @@ const SUBS = ['fidelo_mensuel', 'fidelo_annuel'];
 const ONE = ['fidelo_avie'];
 const OFFRES: { id: string; plan: string; title: string; unit: string; desc: string; best?: boolean }[] = [
   { id: 'fidelo_mensuel', plan: 'mensuel', title: 'Mensuel', unit: '/ mois', desc: 'Sans engagement, résiliable à tout moment.' },
-  { id: 'fidelo_annuel', plan: 'annuel', title: 'Annuel', unit: '/ an', desc: 'Près de 2 mois offerts par rapport au mensuel.', best: true },
+  { id: 'fidelo_annuel', plan: 'annuel', title: 'Annuel', unit: '/ an', desc: 'Plus de 3 mois offerts par rapport au mensuel.', best: true },
   { id: 'fidelo_avie', plan: 'avie', title: 'À vie', unit: 'une seule fois', desc: 'Payé une fois, illimité pour toujours.' },
 ];
 const PLAN_NOM: Record<string, string> = { decouverte: 'Découverte (gratuite)', mensuel: 'Mensuel', annuel: 'Annuel', avie: 'À vie' };
@@ -182,7 +182,7 @@ export default function OffersScreen() {
             <Card key={o.id} style={{ marginHorizontal: spacing(6), marginTop: spacing(4), borderWidth: o.best || cur ? 1.5 : 0, borderColor: colors.accent }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Text style={{ color: colors.text, fontFamily: fonts.bold, fontSize: 18 }}>{o.title}</Text>
-                {cur ? <Pill text="Votre formule" /> : o.best ? <Pill text="Le plus choisi" /> : null}
+                {cur ? <Pill text="Votre formule" /> : o.best ? <Pill text="Le plus avantageux" /> : null}
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'baseline', marginTop: 6 }}>
                 {p ? (
@@ -226,7 +226,16 @@ export default function OffersScreen() {
         />
       ) : null}
       <Message text={msg?.text} ok={msg?.ok} />
-      <Sub style={{ marginTop: spacing(4), marginBottom: spacing(8) }}>Paiement sécurisé par Google Play. Les abonnements se renouvellent automatiquement et se résilient à tout moment depuis le Play Store.</Sub>
+      <Sub style={{ marginTop: spacing(4) }}>Paiement sécurisé par Google Play. Les abonnements se renouvellent automatiquement et se résilient à tout moment depuis le Play Store.</Sub>
+      <Sub style={{ marginTop: spacing(3), marginBottom: spacing(8) }}>
+        <Text style={{ color: colors.text, textDecorationLine: 'underline' }} onPress={() => Linking.openURL(`${api.BASE_URL}/confidentialite.php`)}>
+          Politique de confidentialité
+        </Text>
+        {'  ·  '}
+        <Text style={{ color: colors.text, textDecorationLine: 'underline' }} onPress={() => Linking.openURL(`${api.BASE_URL}/mentions-legales.php`)}>
+          Mentions légales
+        </Text>
+      </Sub>
     </Screen>
   );
 }
