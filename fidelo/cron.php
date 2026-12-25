@@ -13,6 +13,7 @@
 require __DIR__ . '/lib.php';
 require __DIR__ . '/gwallet.php';
 require __DIR__ . '/relance.php';
+require __DIR__ . '/instagram.php';
 
 $cli = PHP_SAPI === 'cli';
 if (!$cli) {
@@ -38,3 +39,6 @@ foreach ($ids as $sid) {
   if ($L) flock($L, LOCK_UN);
 }
 echo date('Y-m-d H:i') . ' — ' . json_encode($tot) . "\n";
+/* Instagram en dernier : un Reel peut prendre quelques minutes. */
+try { echo ig_quotidien() . "\n"; }
+catch (Throwable $e) { error_log('Fidelo cron instagram : ' . $e->getMessage()); }

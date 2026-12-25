@@ -4,7 +4,7 @@
    La clé n'est JAMAIS renvoyée au navigateur ni stockée en clair côté
    client : elle ouvre une session admin, puis on travaille en session.
    ================================================================== */
-require __DIR__ . '/lib.php'; require __DIR__ . '/gwallet.php'; require __DIR__ . '/stripe.php'; require __DIR__ . '/lieu.php'; require __DIR__ . '/badge.php'; require __DIR__ . '/playbilling.php'; require __DIR__ . '/kit.php'; require __DIR__ . '/compte.php'; fidelo_session();
+require __DIR__ . '/lib.php'; require __DIR__ . '/gwallet.php'; require __DIR__ . '/stripe.php'; require __DIR__ . '/lieu.php'; require __DIR__ . '/badge.php'; require __DIR__ . '/playbilling.php'; require __DIR__ . '/kit.php'; require __DIR__ . '/compte.php'; require __DIR__ . '/instagram.php'; fidelo_session();
 $LOCK = db_lock();   // sérialise les écritures concurrentes (lecture-modification-écriture)
 $base = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
 
@@ -565,6 +565,32 @@ if ($a !== '') {
     json_out(['ok'=>true,'ready'=>st_on($db)]);
   }
 
+  if ($a === 'ig_set') {
+    /* Jeton Meta : vérifié auprès de Meta avant d'être gardé, jamais renvoyé. */
+    if (!empty($_POST['clear'])) {
+      unset($db['settings']['ig']['token'], $db['settings']['ig']['user_id'], $db['settings']['ig']['username']);
+      $db['settings']['ig']['actif'] = false;
+      db_save($db); json_out(['ok'=>true]);
+    }
+    $k = trim((string)($_POST['token'] ?? ''));
+    if ($k !== '' && $k !== '••••••••') {
+      if (!preg_match('/^[A-Za-z0-9_-]{50,600}$/', $k)) json_out(['ok'=>false,'hint'=>'Jeton mal copié (espaces ou morceau manquant ?).']);
+      $c = ig_compte($k);
+      if (!$c['ok']) json_out($c);
+      $db['settings']['ig'] = array_merge($db['settings']['ig'] ?? [], ['token'=>$k, 'user_id'=>$c['id'], 'username'=>$c['username']]);
+    }
+    if (empty($db['settings']['ig']['token'])) json_out(['ok'=>false,'hint'=>'Collez d’abord le jeton.']);
+    $db['settings']['ig']['actif'] = !empty($_POST['actif']);
+    db_save($db);
+    json_out(['ok'=>true,'username'=>$db['settings']['ig']['username'] ?? '']);
+  }
+
+  if ($a === 'ig_now') {
+    @set_time_limit(300);
+    session_write_close();
+    json_out(ig_publier_suivant(($_POST['type'] ?? '') === 'reel' ? 'reel' : 'image'));
+  }
+
   if ($a === 'places_set') {
     /* Clé Google Places (API New) : jamais renvoyée au navigateur.
        '••••••••' = inchangée ; vide + clear=1 = supprimée. */
@@ -848,6 +874,7 @@ select.st{padding:7px 10px;border-radius:9px;border:1.5px solid var(--line);back
     <button class="btn btn-g" id="gwBtn" style="background:var(--card);border:1.5px solid var(--line);color:var(--text)"><?= gw_live($db)?'💳 Wallet actif':(gw_on($db)?'💳 Wallet en attente':'💳 Google Wallet') ?></button>
     <button class="btn btn-g" id="stBtn" style="background:var(--card);border:1.5px solid var(--line);color:var(--text)"><?= st_on($db)?(empty(st_conf($db)['prices'])?'💰 Stripe (tarifs à créer)':'💰 Stripe actif'):'💰 Stripe' ?></button>
     <button class="btn btn-g" id="gpBtn" style="background:var(--card);border:1.5px solid var(--line);color:var(--text)"><?= gp_on($db)?'▶️ Google Play actif':'▶️ Google Play' ?></button>
+    <button class="btn btn-g" id="igBtn" style="background:var(--card);border:1.5px solid var(--line);color:var(--text)"><?= !empty(ig_conf($db)['actif'])?'📸 Instagram actif':'📸 Instagram' ?></button>
     <button class="btn btn-g" id="plBtn" style="background:var(--card);border:1.5px solid var(--line);color:var(--text)"><?= places_on($db)?'📍 Google Places actif':'📍 Google Places' ?></button>
     <button class="btn btn-p" id="addBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg> Ajouter un commerce</button>
     <button class="btn btn-g" id="prBtn" style="background:var(--card);border:1.5px solid var(--line);color:var(--text)">🎟️ Codes promo</button>
@@ -1001,6 +1028,33 @@ $('#gpBtn').onclick=()=>{
     $('#gpMsg').textContent='Test en cours…';
     const r=await api('gp_test');
     $('#gpMsg').innerHTML=r.ok?'✅ Google Play répond. Abonnements trouvés : '+escH((r.subs||[]).join(', ')||'aucun'):'❌ '+escH(r.hint||'échec')+(r.detail?'<br><span class="mono" style="font-size:11px">'+escH(r.detail)+'</span>':'');};
+};
+
+/* ---- Instagram : publication automatique ---- */
+<?php $igC = ig_conf($db); $igN = ig_restants($igC); ?>
+const IG=<?= json_encode(['ready'=>!empty($igC['token']), 'actif'=>!empty($igC['actif']), 'user'=>(string)($igC['username'] ?? ''), 'img'=>$igN['image'], 'reel'=>$igN['reel'], 'err'=>(string)($igC['erreur'] ?? '')], JSON_HEX_TAG) ?>;
+$('#igBtn').onclick=()=>{
+  $('#dlg').innerHTML=`<h3>📸 Instagram automatique</h3>
+    <div class="sub">1 image par jour et 1 Reel tous les 3 jours, pris dans la file d'attente, publiés par la tâche planifiée.</div>
+    <label>Jeton d'accès Meta <span style="font-weight:400;color:var(--muted)">(à coller ici uniquement)</span></label>
+    <input class="inp" id="igK" type="password" autocomplete="off" value="${IG.ready?'••••••••':''}">
+    <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="igA" ${IG.actif||!IG.ready?'checked':''}> Publication automatique activée</label>
+    <div class="sub" style="margin-top:8px">${IG.ready?'Compte : <b>@'+escH(IG.user)+'</b><br>':''}En attente : ${IG.img} image(s), ${IG.reel} Reel(s).${IG.err?'<br>Dernière erreur : '+escH(IG.err):''}</div>
+    <div id="igMsg" class="sub" style="margin-top:6px"></div>
+    <div class="drow" style="flex-wrap:wrap"><button class="btn btn-g" id="igX">Fermer</button>${IG.ready?'<button class="btn btn-g" id="igD">Retirer</button><button class="btn btn-g" id="igN">Publier 1 image</button>':''}<button class="btn btn-p" id="igO">Enregistrer</button></div>`;
+  $('#mask').classList.add('on');
+  $('#igX').onclick=()=>$('#mask').classList.remove('on');
+  $('#igO').onclick=async()=>{
+    $('#igMsg').textContent='Vérification auprès de Meta…';
+    const r=await api('ig_set',{token:$('#igK').value.trim(),actif:$('#igA').checked?'1':''});
+    if(r.ok){toast('✓ Enregistré'+(r.username?' · @'+r.username:''));setTimeout(()=>location.reload(),1200);}
+    else $('#igMsg').textContent='❌ '+(r.hint||r.error||'échec');};
+  if($('#igD'))$('#igD').onclick=async()=>{if(!confirm('Retirer le jeton Instagram ?'))return;const r=await api('ig_set',{clear:'1'});if(r.ok){toast('Jeton retiré');setTimeout(()=>location.reload(),900);}};
+  if($('#igN'))$('#igN').onclick=async()=>{
+    if(!confirm('Publier la prochaine image sur @'+IG.user+' ?'))return;
+    $('#igN').disabled=true;$('#igMsg').textContent='Publication en cours…';
+    const r=await api('ig_now',{type:'image'});
+    $('#igMsg').textContent=r.ok?'✅ Publiée ('+r.id+').':'❌ '+(r.hint||r.error||'échec');};
 };
 
 /* ---- Google Places (« Trouver ma boutique sur Google ») ---- */

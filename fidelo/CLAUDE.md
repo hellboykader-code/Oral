@@ -1184,14 +1184,18 @@ envoi sous un nom provisoire `.php`, comparaison, puis renommage ; jamais `data/
 - Restent ouverts : redirecteur de `contact@` avant de remplacer le
   Gmail affiché, CGV à valider, « Places limitées » à confirmer.
 
-## Instagram automatique (demandé le 25/12, à construire)
+## Instagram automatique (demandé le 25/12)
 
-- Demande du propriétaire : 1 post par jour + 1 Reel tous les 3 jours, publiés
-  automatiquement, **sans validation post par post**. Contenu en français.
-- Voie retenue : API Instagram avec connexion Instagram (pas Facebook Login), compte
-  professionnel, script lancé par cron cPanel. Images en JPEG à une adresse publique.
-  Jeton de 60 jours à rafraîchir automatiquement ; saisi dans la console, masqué,
-  stocké côté serveur, jamais dans le chat ni dans git.
-- État : application Meta « fidelo » créée avec le cas d'usage Instagram (étape en
-  cours : « API setup with Unified login », ajouter le compte). Restent : champ dans
-  la console, script, premiers posts. Non vérifié : faut-il publier l'application.
+- Demande : 1 post par jour + 1 Reel tous les 3 jours, publiés automatiquement, **sans
+  validation post par post**. Contenu en français. Compte : `@fidelo_card`.
+- Voie réelle : application Meta « fidelo », **« API setup with Unified login »** (jeton
+  d'utilisateur système, `graph.facebook.com`, `instagram_basic` +
+  `instagram_content_publish` ; compte via `/me/assigned_instagram_accounts`).
+- `instagram.php` (bibliothèque) : file `ig/file.json` + médias `ig/` (JPEG / MP4 publics),
+  3 échecs → élément mis de côté, alerte e-mail quand il reste ≤ 5 images.
+- Console → « 📸 Instagram » : jeton collé **là uniquement** (vérifié auprès de Meta, jamais
+  renvoyé au navigateur), interrupteur, « Publier 1 image ». `cron.php` publie chaque jour.
+- Testé avec un faux serveur Meta (`IG_API` redéfinissable) ; **jamais encore avec le vrai**.
+  Non vérifié : faut-il publier l'application Meta pour que les posts soient publics.
+- ⚠️ Le propriétaire a collé un jeton dans le chat le 25/12 : il doit le révoquer et en
+  générer un nouveau (sans `ads_management` / `ads_read`), saisi uniquement dans la console.
