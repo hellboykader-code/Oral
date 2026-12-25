@@ -1195,6 +1195,8 @@ envoi sous un nom provisoire `.php`, comparaison, puis renommage ; jamais `data/
   3 échecs → élément mis de côté, alerte e-mail quand il reste ≤ 5 images.
 - Console → « 📸 Instagram » : jeton collé **là uniquement** (vérifié auprès de Meta, jamais
   renvoyé au navigateur), interrupteur, « Publier 1 image ». `cron.php` publie chaque jour.
+- **En ligne depuis le 25/12** (`instagram.php`, `console.php`, `cron.php`, `ig/`) ; reste
+  au propriétaire de coller le jeton. Contenus : `fidelo-video/instagram-posts.js`.
 - Testé avec un faux serveur Meta (`IG_API` redéfinissable) ; **jamais encore avec le vrai**.
   Non vérifié : faut-il publier l'application Meta pour que les posts soient publics.
 - ⚠️ Le propriétaire a collé un jeton dans le chat le 25/12 : il doit le révoquer et en
