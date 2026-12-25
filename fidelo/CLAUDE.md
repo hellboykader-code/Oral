@@ -1179,5 +1179,7 @@ envoi sous un nom provisoire `.php`, comparaison, puis renommage ; jamais `data/
   renommage). Sauvegarde d'avant correction : `sauvegardes/avant-audit/`.
 - Le mode Auto peut refuser l'envoi de `.htaccess` : le propriétaire lance alors la
   commande lui-même dans Terminal.
-- Restent ouverts : SSL de `www`, redirecteur de `contact@` avant de remplacer le
+- SSL de `www` réglé le 25/12 (plugin cPanel « Namecheap SSL », domaine `fidelo.site` sans
+  `www` : le certificat couvre alors les deux).
+- Restent ouverts : redirecteur de `contact@` avant de remplacer le
   Gmail affiché, CGV à valider, « Places limitées » à confirmer.
