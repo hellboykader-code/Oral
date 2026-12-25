@@ -1183,3 +1183,15 @@ envoi sous un nom provisoire `.php`, comparaison, puis renommage ; jamais `data/
   `www` : le certificat couvre alors les deux).
 - Restent ouverts : redirecteur de `contact@` avant de remplacer le
   Gmail affiché, CGV à valider, « Places limitées » à confirmer.
+
+## Instagram automatique (demandé le 25/12, à construire)
+
+- Demande du propriétaire : 1 post par jour + 1 Reel tous les 3 jours, publiés
+  automatiquement, **sans validation post par post**. Contenu en français.
+- Voie retenue : API Instagram avec connexion Instagram (pas Facebook Login), compte
+  professionnel, script lancé par cron cPanel. Images en JPEG à une adresse publique.
+  Jeton de 60 jours à rafraîchir automatiquement ; saisi dans la console, masqué,
+  stocké côté serveur, jamais dans le chat ni dans git.
+- État : application Meta « fidelo » créée avec le cas d'usage Instagram (étape en
+  cours : « API setup with Unified login », ajouter le compte). Restent : champ dans
+  la console, script, premiers posts. Non vérifié : faut-il publier l'application.
