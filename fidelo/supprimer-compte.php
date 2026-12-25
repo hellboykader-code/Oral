@@ -71,7 +71,7 @@ button{width:100%;margin-top:22px;padding:15px;border:0;border-radius:999px;back
   <p>Vos clients, leurs cartes et leurs points ont été effacés. Les copies de sauvegarde techniques disparaissent automatiquement sous 30 jours. Si vous aviez un abonnement, il a été résilié et ne sera plus prélevé.</p>
 <?php else: ?>
   <h1>Supprimer mon compte Fidelo</h1>
-  <p>Cette page permet de supprimer définitivement votre compte commerçant, que vous l’ayez créé sur le site ou dans l’application Fidelo. Vous pouvez aussi le faire dans l’application : <strong>Plus → Supprimer mon compte</strong>.</p>
+  <p>Cette page permet de supprimer définitivement votre compte commerçant, que vous l’ayez créé sur le site ou dans l’application Fidelo. Vous pouvez aussi le faire dans l’application : <strong>Réglages → Supprimer mon compte</strong>.</p>
   <p>La suppression efface immédiatement :</p>
   <ul>
     <li>votre compte (nom du commerce, e-mail, mot de passe, code) ;</li>

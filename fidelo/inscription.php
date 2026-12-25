@@ -80,7 +80,7 @@ h1{font-size:clamp(26px,5vw,34px);margin:8px 0 6px}.lead{color:var(--muted);font
 .code{max-width:150px;text-align:center;letter-spacing:.5em;font-family:var(--mono);font-size:20px;font-weight:600}
 .btn{width:100%;padding:15px;border-radius:13px;background:var(--em-btn);color:#fff;font-weight:700;font-size:15px;margin-top:8px}.btn:hover{background:#00b843}
 .alt{text-align:center;margin-top:16px;font-size:14px;color:var(--muted)}.alt a{color:var(--lien);font-weight:600;text-decoration:none}
-.trial{display:inline-flex;align-items:center;gap:7px;background:var(--me);border:1px solid var(--me-d);color:var(--em-d);padding:6px 12px;border-radius:99px;font-size:13px;font-weight:600;margin-bottom:16px}
+.trial{display:inline-flex;align-items:center;gap:7px;background:var(--me);border:1px solid var(--me-d);color:var(--em-d);padding:6px 12px;border-radius:16px;line-height:1.5;font-size:13px;font-weight:600;margin-bottom:16px}
 .gsearch{display:flex;gap:8px}.gsearch[hidden]{display:none}.gsearch .inp{flex:1}
 .gbtn{padding:0 16px;border-radius:12px;background:#1b1b1b;color:#fff;font-weight:700;font-size:14px;border:1.5px solid #2a2a2a}
 .gres{display:flex;flex-direction:column;gap:6px;margin-top:8px}.gres:empty{display:none}
@@ -100,7 +100,7 @@ h1{font-size:clamp(26px,5vw,34px);margin:8px 0 6px}.lead{color:var(--muted);font
   <span class="kick">Inscription commerçant</span>
   <h1>Créez votre compte</h1>
   <p class="lead">3 minutes, et vos clients cumulent des points dès aujourd'hui.</p>
-  <span class="trial">✨ 10 jours d'essai gratuit — sans carte bancaire</span>
+  <span class="trial">✨ Gratuit sous 20 clients · 10 jours en illimité offerts · sans carte bancaire · kit comptoir 19 € (une fois)</span>
   <?php if($err): ?><div class="err"><?= e($err) ?></div><?php endif; ?>
   <?php if (!$signupOpen): ?>
   <div style="background:#2a1210;border:1px solid #5a2a25;color:#ff8a80;padding:14px 16px;border-radius:12px;margin-bottom:16px;font-size:14px">
