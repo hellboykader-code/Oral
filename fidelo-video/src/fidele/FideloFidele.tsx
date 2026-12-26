@@ -374,7 +374,7 @@ const PLANS: { id: string; C: React.FC; a: number; fuite?: [number, number] }[] 
   { id: "Points", C: Points, a: 14.85 },
   { id: "Rue", C: Rue, a: 17.55, fuite: [5, 0] },
   { id: "Absente", C: Absente, a: 21.33 },
-  { id: "Anniversaire", C: Anniversaire, a: 25.2, fuite: [8, 10] },
+  { id: "Anniversaire", C: Anniversaire, a: 25.22 },
   { id: "Cadeau", C: Cadeau, a: 28.88 },
   { id: "Revient", C: Revient, a: 31.1 },
   { id: "Cultive", C: Cultive, a: 33.02, fuite: [6, 0] },
@@ -397,7 +397,7 @@ export const FideloFidele: React.FC = () => (
         })
       }
     />
-    <Audio src={staticFile("voix3/narration.mp3")} volume={1} />
+    <Audio src={staticFile("voix3/narration.mp3")} volume={0.92} />
     {PLANS.map((p, i) => {
       const debut = s(p.a);
       const fin = i + 1 < PLANS.length ? s(PLANS[i + 1].a) + FONDU : DUREE3;
