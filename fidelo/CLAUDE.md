@@ -1182,7 +1182,7 @@ envoi sous un nom provisoire `.php`, comparaison, puis renommage ; jamais `data/
 - SSL de `www` réglé le 25/12 (plugin cPanel « Namecheap SSL », domaine `fidelo.site` sans
   `www` : le certificat couvre alors les deux).
 - Restent ouverts : redirecteur de `contact@` avant de remplacer le
-  Gmail affiché, CGV à valider, « Places limitées » à confirmer.
+  Gmail affiché, CGV à valider.
 
 ## Instagram automatique (demandé le 25/12)
 
@@ -1217,3 +1217,17 @@ envoi sous un nom provisoire `.php`, comparaison, puis renommage ; jamais `data/
 - Non vérifiable d'ici (Play Console) : compte d'examen (« Accès à l'application » ;
   commerce en statut « Actif »), « Sécurité des données ».
 
+## Retouches design du site (25-26/12, en ligne)
+
+- Fichiers envoyés : `accueil.php`, `tarifs.php`, `contact.php`, `accueil3.js`,
+  `fidelo3-scene.js` (jamais en git). Sur le Mac : ancienne version dans
+  `sauvegardes/avant-design/`, nouvelle dans `nouveau-design/`, script reproductible
+  `refonte.py <source> <sortie> .php`. **Retour arrière** (accord du propriétaire) :
+  `envoyer.sh sauvegardes/avant-design/<fichier> <fichier>` pour les 5 fichiers.
+- Téléphone : texte sur fond sombre, carte 3D au-dessus du texte
+  (`camera.setViewOffset`), scènes 5/7/8 qui ne passent plus sous l'en-tête (vérifié de
+  360×640 à 1280×720). Texte net plus longtemps au défilement, flou presque supprimé.
+- En-tête opaque hors du film, icônes SVG maison (`#i-…`) au lieu des emoji, textes
+  ≥ 12 px, gris éclaircis. « Le plus choisi » → « Le plus avantageux », « Places
+  limitées » et « Réserver ma place » retirés (rien ne les prouvait).
+- Film 3D conservé (choix du propriétaire). Scripts appelés avec `?v=3`.
