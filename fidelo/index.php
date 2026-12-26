@@ -419,45 +419,44 @@ async function kitReturn(){
   for(let i=0;i<6&&!SHOP.kit;i++){await new Promise(r=>setTimeout(r,2500));const m=await api('me');if(m.auth&&m.shop)SHOP=m.shop;}
   renderKit();
 }
-/* Formule Découverte : on montre les places restantes, sans alarmisme. */
+/* Mois offert : places restantes et date de fin, sans alarmisme. */
+const finMois=()=>SHOP.quotaFin?new Date(SHOP.quotaFin*1000).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}):'';
 function showQuota(q,max){
   const old=$('#quotaBar'); if(old)old.remove();
-  if(q===null||q===undefined)return;
+  if(q===null||q===undefined||SHOP.alert==='quota_off')return;
   const pris=max-q, pct=Math.min(100,Math.round(pris/max*100));
   const plein=q<=0, bas=q<=5;
   const b=document.createElement('div'); b.id='quotaBar';
   b.style.cssText='background:var(--card);border:1px solid '+(plein?'#5a2a25':'var(--line)')+
     ';border-radius:14px;padding:12px 14px;margin-bottom:12px';
   b.innerHTML=`<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:600">
-      <span>${plein?'Offre Découverte complète':'Offre Découverte'}</span>
+      <span>Mois offert${finMois()?' jusqu\'au '+finMois():''}</span>
       <span style="color:${plein?'#ff5a4f':(bas?'#ffb020':'var(--em)')}">${pris} / ${max} clients</span></div>
     <div style="height:7px;border-radius:99px;background:var(--me);margin-top:8px;overflow:hidden">
       <div style="height:100%;width:${pct}%;border-radius:99px;background:${plein?'#ff5a4f':'var(--em)'}"></div></div>
     <div style="font-size:12px;color:var(--muted);margin-top:8px">${plein
-      ? 'Passez en illimité pour inscrire d\'autres clients'+(SHOP.quotaFin?' et éviter la suspension de votre compte'+(SHOP.quotaFin*1000>Date.now()?' le '+new Date(SHOP.quotaFin*1000).toLocaleDateString('fr-FR'):''):'')+'.'
-      : 'Il vous reste <b>'+q+' place'+(q>1?'s':'')+'</b> dans l\'offre gratuite.'}</div>`;
+      ? 'Vous avez atteint le maximum du mois offert. Choisissez une formule pour inscrire d\'autres clients.'
+      : 'Il vous reste <b>'+q+' place'+(q>1?'s':'')+'</b>. Ensuite, ou à la fin du mois, choisissez une formule pour continuer.'}</div>`;
   const home=$('.screen[data-s=home]');
   if(home)home.insertBefore(b,home.firstChild);
 }
-const QUOTA_OFF='Compte suspendu : votre formule gratuite est complète ('+PLAN_MAX+' clients). Vos clients et leurs points sont conservés — choisissez une formule pour reprendre tout de suite.';
+const QUOTA_OFF='Compte suspendu : votre mois offert est terminé. Vos clients et leurs points sont conservés — choisissez une formule pour reprendre tout de suite.';
 function showAlertBanner(kind){
   if($('#alertBanner'))return;
   let msg,couleur='#ffb020';
   if(kind==='impaye'){msg='⚠️ Paiement en attente — régularisez pour continuer sans interruption.';couleur='#ff5a4f';}
-  else if(kind==='trial_over'){msg='⏳ Vos 10 jours en illimité sont terminés — formule gratuite, jusqu\'à '+PLAN_MAX+' clients.';couleur='#8a5a00';}
   else if(kind==='quota_off'){msg='⛔ Compte suspendu — touchez ici pour vous abonner et reprendre.';couleur='#d43c31';}
   else if(kind.startsWith('quota_')){
     const j=parseInt(kind.slice(6),10);
-    msg='⚠️ '+PLAN_MAX+' clients atteints — abonnez-vous sous '+j+' jour'+(j>1?'s':'')+', sinon votre compte sera suspendu. Touchez ici.';couleur=j<=3?'#d43c31':'#8a5a00';}
+    msg='⚠️ '+PLAN_MAX+' clients atteints — choisissez une formule pour en ajouter. Mois offert : encore '+j+' jour'+(j>1?'s':'')+'.';couleur=j<=3?'#d43c31':'#8a5a00';}
   else if(kind.startsWith('trial_')){
     const j=parseInt(kind.slice(6),10);
-    msg=j<=0?'⏳ Dernier jour d\'essai gratuit.'
-      :'⏳ Il vous reste '+j+' jour'+(j>1?'s':'')+' d\'essai gratuit.';
+    msg=(j<=1?'⏳ Dernier jour offert.':'⏳ Encore '+j+' jours offerts.')+' Ensuite, choisissez une formule pour continuer. Touchez ici.';couleur=j<=3?'#d43c31':'#8a5a00';
   } else return;
   const b=document.createElement('div');b.id='alertBanner';
   b.style.cssText='background:'+couleur+';color:#fff;font-size:13px;font-weight:600;text-align:center;padding:9px 14px';
   b.textContent=msg;
-  if(kind.startsWith('quota_')){b.style.cursor='pointer';b.setAttribute('role','button');b.onclick=()=>openOffers(kind==='quota_off'?QUOTA_OFF:'');}
+  if(kind!=='impaye'){b.style.cursor='pointer';b.setAttribute('role','button');b.onclick=()=>openOffers(kind==='quota_off'?QUOTA_OFF:'');}
   $('#app').insertBefore(b,$('#app').firstChild);
 }
 function nav(s){$$('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.nav===s));
@@ -547,17 +546,16 @@ $('#sheet').onclick=e=>{if(e.target.id==='sheet')$('#sheet').classList.remove('o
 function closeSheet(){$('#sheet').classList.remove('on');}
 
 /* « Nos offres » : accès permanent aux formules (bouton étoile de l'en-tête).
-   Aussi ouvert automatiquement quand le quota Découverte est atteint. */
+   Aussi ouvert automatiquement à 20 clients ou à la fin du mois offert. */
 const OFFRES=[
   {k:'mensuel',t:'Mensuel',p:'29 €',u:'/ mois',d:'Prélevé automatiquement chaque mois par carte. Sans engagement, résiliable à tout moment.'},
   {k:'annuel',t:'Annuel',p:'250 €',u:'/ an',d:'Plus de 3 mois offerts. Renouvelé automatiquement chaque année, résiliable à tout moment.',best:1},
   {k:'avie',t:'À vie',p:'525 €',u:'une seule fois',d:'Payé une fois, illimité pour toujours.'}];
-const PLAN_NOM={decouverte:'Découverte (gratuite)',mensuel:'Mensuel',annuel:'Annuel',avie:'À vie'};
+const PLAN_NOM={decouverte:'Mois offert',mensuel:'Mensuel',annuel:'Annuel',avie:'À vie'};
 function openOffers(msg){
   const pl=SHOP.plan||'decouverte', abo=pl==='mensuel'||pl==='annuel', gp=SHOP.billing==='gplay'&&pl!=='decouverte';
-  const jours=SHOP.essai&&SHOP.trialEnds?Math.max(1,Math.ceil((SHOP.trialEnds*1000-Date.now())/864e5)):0;
   const etat=pl==='decouverte'
-    ? (SHOP.essai?`Essai complet en cours — encore <b>${jours} jour${jours>1?'s':''}</b>, puis ${PLAN_MAX} clients max.`:`Jusqu'à <b>${PLAN_MAX} clients</b>. Passez en illimité quand vous voulez.`)
+    ? (SHOP.essai?`Offert jusqu'au <b>${finMois()}</b>, puis une formule au choix.`:SHOP.alert==='quota_off'?'Terminé. Choisissez une formule pour reprendre.':`Jusqu'au <b>${finMois()}</b>, ${PLAN_MAX} clients au maximum. Ensuite, une formule au choix.`)
     : (pl==='avie'?'Clients illimités, pour toujours. Merci ! 💚':'Clients illimités.');
   const avant=['Clients illimités','Cartes Google Wallet','Messages & notifications','Menu, parrainage, NFC','Support prioritaire'];
   const carte=o=>{const cur=o.k===pl;
@@ -599,7 +597,7 @@ function openOffers(msg){
     if(r.ok&&r.url)location.href=r.url; else $('#upMsg').textContent='Portail indisponible pour le moment — contactez-nous.';
   };
 }
-function showUpgrade(msg){openOffers(msg||'Formule Découverte complète — passez en illimité pour continuer, vos clients actuels restent intacts.');}
+function showUpgrade(msg){openOffers(msg||'Le mois offert va jusqu\'à '+PLAN_MAX+' clients. Choisissez une formule pour continuer, vos clients actuels restent intacts.');}
 $('#btnOffers').onclick=()=>openOffers();
 async function openClient(cid){const r=await api('client_get',{cid});if(!r.ok)return;const c=r.client;
   const nx=c.next,prog=nx?Math.round(c.points/nx.pts*100):100;

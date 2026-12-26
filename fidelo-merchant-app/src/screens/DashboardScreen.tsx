@@ -89,7 +89,7 @@ export default function DashboardScreen() {
         <Text style={{ fontFamily: fonts.medium, fontSize: 13, letterSpacing: 1.5, color: colors.muted }}>POINTS DONNÉS AUJOURD’HUI</Text>
         <BigNumber value={data ? data.today.pts : '–'} size={150} style={{ marginLeft: -4, marginTop: spacing(1) }} />
         {quota !== null && quota <= 5 ? (
-          <Pill text={quota === 0 ? 'Formule complète' : `Encore ${quota} place${quota > 1 ? 's' : ''} client`} tone="dark" />
+          <Pill text={quota === 0 ? '20 clients : maximum atteint' : `Encore ${quota} place${quota > 1 ? 's' : ''} client`} tone="dark" />
         ) : (
           <Pill text={data ? `${data.nClients} client${data.nClients > 1 ? 's' : ''} au total` : 'Chargement…'} />
         )}

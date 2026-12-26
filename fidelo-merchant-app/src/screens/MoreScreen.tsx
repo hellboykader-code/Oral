@@ -11,7 +11,7 @@ import { joinQrParams } from '../config/links';
 import type { RootStackNavigation } from '../navigation/types';
 import { colors, fonts, radius, spacing } from '../theme/theme';
 
-const PLAN_LABEL: Record<string, string> = { decouverte: 'Découverte', mensuel: 'Mensuel', annuel: 'Annuel', avie: 'À vie' };
+const PLAN_LABEL: Record<string, string> = { decouverte: 'Mois offert', mensuel: 'Mensuel', annuel: 'Annuel', avie: 'À vie' };
 
 export default function MoreScreen() {
   const navigation = useNavigation<RootStackNavigation>();
@@ -33,7 +33,7 @@ export default function MoreScreen() {
   const freeMax = (shop?.freeMax as number) ?? 20;
   const limited = plan === 'decouverte' && !essai;
   const planSub = essai
-    ? `Essai complet en cours${typeof shop?.trialDays === 'number' ? ` · ${shop.trialDays} j restants` : ''}`
+    ? `Jours offerts en illimité${typeof shop?.trialDays === 'number' ? ` · ${shop.trialDays} j restants` : ''}`
     : limited
       ? `${PLAN_LABEL[plan]} · ${nClients ?? '–'} / ${freeMax} clients`
       : `Formule ${PLAN_LABEL[plan] ?? plan} · clients illimités`;

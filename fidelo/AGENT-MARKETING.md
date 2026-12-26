@@ -27,7 +27,7 @@ Le propriétaire te parle et te donne des ordres. Lis aussi `fidelo/CLAUDE.md`
 
 - Sans application pour le client : QR code, carte sur le téléphone, Google Wallet (Android)
   ou écran d'accueil.
-- Gratuit sous 20 clients ; ensuite 29 € par mois, 250 € par an ou 525 € à vie.
+- Premier mois offert, jusqu'à 20 clients ; ensuite (ou au-delà de 20 clients) 29 € par mois, 250 € par an ou 525 € à vie.
 - Kit comptoir : 1 badge NFC + 1 carte de comptoir NFC, 19 € une fois.
 - Récompenses au choix, messages groupés (clients ayant accepté les notifications),
   relance des absents, cadeau d'anniversaire, parrainage, menu, bilan mensuel par e-mail,

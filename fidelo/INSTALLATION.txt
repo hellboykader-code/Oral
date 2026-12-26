@@ -101,10 +101,11 @@
 ────────────────────────────────────────────────────────────────────────
 9. ABONNEMENTS
 ────────────────────────────────────────────────────────────────────────
-  • Essai : 10 jours. Le commerçant voit un compte à rebours à partir de J-3.
-  • À la fin de l'essai ou en cas d'impayé, un délai de grâce s'applique
-    (14 jours par défaut, réglable dans 🛡️ Sécurité).
-  • Passé ce délai : l'espace reste consultable (le commerçant voit ses
+  • Premier mois offert, 20 clients au maximum. Compte à rebours à partir de J-7.
+  • À la fin du mois, sans abonnement, le compte est suspendu. En cas
+    d'impayé, un délai de grâce s'applique (14 jours par défaut, réglable
+    dans 🛡️ Sécurité).
+  • Compte suspendu : l'espace reste consultable (le commerçant voit ses
     clients, personne ne perd rien) mais plus aucun point ne s'ajoute.
   • Remettre le statut « Actif » rétablit tout immédiatement.
 

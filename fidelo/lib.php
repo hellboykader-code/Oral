@@ -234,7 +234,6 @@ function db_load(?string $hydrate = null): array {
     $db['settings']['promos'] = promos_defaut();
     jwrite(DB_FILE, $db);
   }
-  $GLOBALS['FIDELO_QUOTA_JOURS'] = $db['settings']['quotaJours'] ?? QUOTA_JOURS;
   db_base_mark($db);
   if ($hydrate !== null && $hydrate !== '') shop_hydrate($db, $hydrate);
   return $db;
@@ -334,7 +333,6 @@ function db_save(array $db): bool {
     if (!empty($sh['_h'])) {
       if (!shard_write($sh['id'], $sh['clients'] ?? [], $sh['events'] ?? [])) return false;
       $index['shops'][$i]['nClients'] = count(real_clients($sh['clients'] ?? []));
-      quota_stamp($index['shops'][$i], $index['shops'][$i]['nClients']);
     }
     unset($index['shops'][$i]['clients'], $index['shops'][$i]['events'], $index['shops'][$i]['_h']);
   }
@@ -625,57 +623,49 @@ function same_person(string $a, string $b): bool {
   if (!$x || !$y || $x[0] !== $y[0]) return false;
   return count($y) === 1 || $x === $y;                 // $b = la fiche enregistrée
 }
-/* ---------- formule gratuite complète → 15 jours pour s'abonner ----------
-   Le gratuit est sans limite de durée TANT QUE le commerce reste sous
-   PLAN_FREE_MAX clients. Au 20e client, un compte à rebours démarre
-   (quotaDepuis) ; sans abonnement au bout de QUOTA_JOURS, l'espace est
-   suspendu (lecture seule) jusqu'au paiement. Rien n'est jamais effacé.
+/* ---------- premier mois offert ----------
+   Un commerce a MOIS_OFFERT jours gratuits, avec PLAN_FREE_MAX clients au plus.
+   Au-delà de 20 clients : abonnement pour en ajouter. À la fin du mois, sans
+   abonnement, l'espace est suspendu (lecture seule) jusqu'au paiement.
+   Rien n'est jamais effacé.
+   - 'offre' = 'mois' : commerce inscrit avec cette règle, fin = trialEnds.
+   - sans 'offre' : inscrit avant le 26/12/2026, son mois part de OFFRE_DEPUIS
+     (prévenu, jamais coupé du jour au lendemain).
+   - 'offertFin' : cadeau (parrainage, code promo) en clients illimités.
    Statut « Actif » posé dans la console = jamais suspendu. */
-define('QUOTA_JOURS', 15);
-function quota_jours(): int { return max(0, (int)($GLOBALS['FIDELO_QUOTA_JOURS'] ?? QUOTA_JOURS)); }
-function quota_concerne(array $s): bool {
-  return ($s['status'] ?? 'trial') === 'trial' && !plan_illimite($s) && !essai_actif($s);
+const MOIS_OFFERT = 30;
+const OFFRE_DEPUIS = 1798326000;                    // 27/12/2026 00:00, heure de Paris
+function offre_fin(array $s): int {
+  $f = (int)($s['trialEnds'] ?? 0);
+  if (($s['offre'] ?? '') !== 'mois')
+    $f = max($f, max(OFFRE_DEPUIS, (int)($s['createdAt'] ?? 0)) + MOIS_OFFERT * 86400);
+  return max($f, (int)($s['offertFin'] ?? 0));
 }
-/* Appelé à chaque enregistrement du commerce. Repasser sous 20 clients met le
-   compte à rebours en PAUSE (quotaPris = secondes déjà écoulées) : supprimer
-   puis restaurer un client ne redonne pas 15 jours. */
-function quota_stamp(array &$s, int $nClients): void {
-  if (!quota_concerne($s)) { unset($s['quotaDepuis'], $s['quotaPris'], $s['quotaMail']); return; }
-  $depuis = (int)($s['quotaDepuis'] ?? 0);
-  if ($nClients >= PLAN_FREE_MAX) {
-    if ($depuis <= 0) { $s['quotaDepuis'] = now() - (int)($s['quotaPris'] ?? 0); unset($s['quotaPris']); }
-  } elseif ($depuis > 0) {
-    $s['quotaPris'] = max(0, now() - $depuis); unset($s['quotaDepuis']);
-  }
+function quota_concerne(array $s): bool {
+  return ($s['status'] ?? 'trial') === 'trial' && !plan_illimite($s);
 }
 /* Date de suspension (0 = pas concerné). */
-function quota_fin(array $s): int {
-  $j = quota_jours();
-  if ($j <= 0 || empty($s['quotaDepuis']) || !quota_concerne($s)) return 0;
-  return (int)$s['quotaDepuis'] + $j * 86400;
-}
+function quota_fin(array $s): int { return quota_concerne($s) ? offre_fin($s) : 0; }
 function quota_suspendu(array $s): bool { $f = quota_fin($s); return $f > 0 && now() >= $f; }
 
-/* Alerte d'abonnement (essai fini / impayé / formule gratuite complète) :
+/* Alerte d'abonnement (impayé / mois offert terminé / 20 clients / bientôt fini) :
    bandeau dans l'espace commerçant. */
 function shop_alert(array $s): string {
-  $st = $s['status'] ?? 'trial';
-  if ($st === 'impaye') return 'impaye';
-  if ($qf = quota_fin($s)) return now() >= $qf ? 'quota_off' : 'quota_' . (int)ceil(($qf - now()) / 86400);
-  if ($st === 'trial' && ($s['trialEnds'] ?? 0) > 0 && $s['trialEnds'] < now()) return 'trial_over';
-  if ($st === 'trial' && ($s['trialEnds'] ?? 0) > 0) {
-    $j = (int)ceil(($s['trialEnds'] - now()) / 86400);
-    if ($j <= 3) return 'trial_' . max(0, $j);          // J-3, J-2, J-1, dernier jour
-  }
-  return '';
+  if (($s['status'] ?? 'trial') === 'impaye') return 'impaye';
+  $f = quota_fin($s);
+  if ($f <= 0) return '';
+  if (now() >= $f) return 'quota_off';
+  $j = (int)ceil(($f - now()) / 86400);
+  if (!essai_actif($s) && (int)($s['nClients'] ?? 0) >= PLAN_FREE_MAX) return 'quota_' . $j;
+  return $j <= 7 ? 'trial_' . $j : '';
 }
-/* Jours restants d'essai (négatif = terminé depuis N jours). */
+/* Jours restants du mois offert (négatif = terminé depuis N jours). */
 function trial_days(array $s): ?int {
-  if (($s['status'] ?? '') !== 'trial' || empty($s['trialEnds'])) return null;
-  return (int)ceil(($s['trialEnds'] - now()) / 86400);
+  $f = quota_fin($s);
+  return $f > 0 ? (int)ceil(($f - now()) / 86400) : null;
 }
 /* Lecture seule : l'espace reste consultable mais on ne crédite plus de points.
-   Formule gratuite : seulement 15 jours après le 20e client (quota_fin).
+   Formule gratuite : à la fin du mois offert (offre_fin).
    Impayé : après un délai de grâce configurable (0 = jamais, défaut 14 jours). */
 function shop_readonly(array $db, array $s): bool {
   if (($s['status'] ?? 'trial') === 'trial') return quota_suspendu($s);
@@ -869,7 +859,7 @@ function shop_public(array $s): array {
     'gpAcct'  => hash('sha256', 'fidelo-gplay:' . $s['id']),
     'gpProduct' => (string)($s['gplayProduct'] ?? ''),
     'nfcDayMax' => (int)($s['nfcDayMax'] ?? 1),
-    'trialEnds' => (int)($s['trialEnds'] ?? 0),
+    'trialEnds' => offre_fin($s),
     'freeMax' => PLAN_FREE_MAX,
     'parrainCode' => parrain_code($s),
     'filleuls'    => (int)($s['filleuls'] ?? 0),
@@ -1001,7 +991,8 @@ function shop_create(array &$db, array $in): array {
     'nClients' => 0,
     'status'   => 'trial',
     'plan'     => 'decouverte',
-    'trialEnds'=> now() + 10 * 86400,
+    'offre'    => 'mois',
+    'trialEnds'=> now() + MOIS_OFFERT * 86400,
     'createdAt'=> now(),
   ] + (is_array($in['place'] ?? null) ? place_fields($in['place']) : []);
   shard_write($id, [], []);
@@ -1201,11 +1192,10 @@ function monogram(string $name): string {
 /* ==================================================================
    FORMULES, CODES PROMO ET PARRAINAGE
    ------------------------------------------------------------------
-   decouverte : gratuit, sans limite de durée sous 20 clients ; au 20e, 15 jours
-                pour s'abonner puis suspension (voir quota_fin)
+   decouverte : premier mois offert, 20 clients au plus ; ensuite abonnement
+                obligatoire, sinon suspension (voir offre_fin)
    mensuel / annuel / avie : tout illimité
-   Un nouveau commerce reçoit 10 jours de Fidelo complet, puis bascule
-   automatiquement en Découverte — il ne perd JAMAIS ses clients.
+   Un commerce suspendu ne perd JAMAIS ses clients ni leurs points.
    ================================================================== */
 /* ---------------- éditeur du service (pages légales) ----------------
    Source unique : mentions légales, politique de confidentialité, factures. */
@@ -1228,7 +1218,7 @@ define('EDITEUR', [
   'maj'       => '17 septembre 2026',
 ]);
 
-define('PLAN_FREE_MAX', 20);          // clients inclus dans la formule gratuite
+define('PLAN_FREE_MAX', 20);          // clients au plus pendant le mois offert
 define('TARIFS', ['mensuel' => 29, 'annuel' => 250, 'avie' => 525, 'domaine' => 50]);
 
 function plan_of(array $s): string {
@@ -1237,14 +1227,25 @@ function plan_of(array $s): string {
   return 'decouverte';
 }
 function plan_illimite(array $s): bool { return plan_of($s) !== 'decouverte'; }
-/* Essai complet encore en cours ? (10 jours offerts à l'inscription) */
+/* Clients illimités offerts en ce moment ? (parrainage, code promo ; ou essai
+   de 10 jours promis à un commerce inscrit avant le mois offert) */
 function essai_actif(array $s): bool {
-  return plan_of($s) === 'decouverte' && (int)($s['trialEnds'] ?? 0) > now();
+  $f = max((int)($s['offertFin'] ?? 0), ($s['offre'] ?? '') === 'mois' ? 0 : (int)($s['trialEnds'] ?? 0));
+  return plan_of($s) === 'decouverte' && $f > now();
 }
 /* Combien de clients ce commerce peut-il encore inscrire ? null = illimité */
 function quota_restant(array $s, int $nClients): ?int {
   if (plan_illimite($s) || essai_actif($s)) return null;
   return max(0, PLAN_FREE_MAX - $nClients);
+}
+
+/* Cadeau en clients illimités, à la suite d'un cadeau déjà en cours. Le mois
+   offert (20 clients) recule d'autant : le cadeau s'ajoute, il ne le remplace pas. */
+function offrir_jours(array &$s, int $j): void {
+  $fin = offre_fin($s);
+  $deja = max((int)($s['offertFin'] ?? 0), ($s['offre'] ?? '') === 'mois' ? 0 : (int)($s['trialEnds'] ?? 0));
+  $s['offertFin'] = max(now(), $deja) + $j * 86400;
+  $s['trialEnds'] = max(now(), $fin) + $j * 86400; $s['offre'] = 'mois';
 }
 
 /* ---------------- codes promo ---------------- */
@@ -1272,9 +1273,8 @@ function promo_apply(array &$db, string $shopId, string $code): array {
   if (!$ref) return ['ok' => false, 'error' => 'commerce'];
   $p = $v['promo'];
   switch ($p['type']) {
-    case 'jours':                                  // essai complet rallongé
-      $base = max(now(), (int)($ref['trialEnds'] ?? 0));
-      $ref['trialEnds'] = $base + (int)$p['valeur'] * 86400;
+    case 'jours':                                  // jours complets offerts, puis le mois offert
+      offrir_jours($ref, (int)$p['valeur']);
       break;
     case 'remise':                                 // réduction sur le 1er paiement
     case 'avie':                                   // tarif de lancement à vie
@@ -1299,7 +1299,7 @@ function parrain_link(array &$db, string $filleulId, string $code): bool {
   $f = &shop_ref($db, $filleulId);
   if (!$f || !empty($f['parrain'])) return false;
   $f['parrain'] = $par['id'];
-  $f['trialEnds'] = max(now(), (int)($f['trialEnds'] ?? 0)) + 60 * 86400;   // 2 mois au filleul
+  offrir_jours($f, 60);                                                     // 2 mois au filleul
   $p = &shop_ref($db, $par['id']);
   if ($p) {
     $p['filleuls'] = (int)($p['filleuls'] ?? 0) + 1;

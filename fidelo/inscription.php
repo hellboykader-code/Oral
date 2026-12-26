@@ -105,7 +105,7 @@ h1{font-size:clamp(26px,5vw,34px);margin:8px 0 6px}.lead{color:var(--muted);font
   <span class="kick">Inscription commerçant</span>
   <h1>Créez votre compte</h1>
   <p class="lead">3 minutes, et vos clients cumulent des points dès aujourd'hui.</p>
-  <span class="trial">✨ Gratuit sous 20 clients · 10 jours en illimité offerts · sans carte bancaire · kit comptoir 19 € (une fois)</span>
+  <span class="trial">Premier mois offert, jusqu'à <?= PLAN_FREE_MAX ?> clients · sans carte bancaire · kit comptoir 19 € (une fois)</span>
   <?php if($err): ?><div class="err"><?= e($err) ?></div><?php endif; ?>
   <?php if (!$signupOpen): ?>
   <div style="background:#2a1210;border:1px solid #5a2a25;color:#ff8a80;padding:14px 16px;border-radius:12px;margin-bottom:16px;font-size:14px">

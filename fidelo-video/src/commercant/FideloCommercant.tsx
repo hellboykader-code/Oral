@@ -9,7 +9,7 @@ import { CAccroche, CAvis, CBilan, CHabitue, CKit, CPoints, CRelance, CSimple } 
 import { VOIX2 } from "./voix.gen";
 
 const FONDU = 10;
-const COffre: React.FC = () => <Offre sous="10 jours illimités offerts · kit comptoir 19 €" />;
+const COffre: React.FC = () => <Offre sous="Ensuite 29 € par mois · kit comptoir 19 €" />;
 const FUITE = 20;
 type Entree = null | "fondu" | { seed: number; hue: number };
 

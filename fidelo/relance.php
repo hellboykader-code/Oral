@@ -196,25 +196,27 @@ function report_due(array &$db, string $sid, int $t): bool {
   return report_send($ref, $prev);
 }
 
-/* Formule gratuite complète : 3 e-mails au commerçant, chacun une seule fois —
-   dès le 20e client, 3 jours avant la suspension, puis le jour même. */
+/* Mois offert : 3 e-mails au commerçant, chacun une seule fois — au 20e client,
+   7 jours avant la fin du mois, puis à la suspension. */
 function quota_rappel(array &$db, string $sid, int $t): int {
   $ref = &shop_ref($db, $sid);
   if (!$ref) return 0;
-  quota_stamp($ref, count(real_clients($ref['clients'] ?? [])));
   $fin = quota_fin($ref);
-  if ($fin <= 0) return 0;
-  $etape = $t >= $fin ? 3 : ($t >= $fin - 3 * 86400 ? 2 : 1);
-  if ((int)($ref['quotaMail'] ?? 0) >= $etape) return 0;
-  $ref['quotaMail'] = $etape;                    // posé AVANT l'envoi : jamais deux e-mails
+  if ($fin <= 0) { unset($ref['moisMail']); return 0; }
+  $n = count(real_clients($ref['clients'] ?? []));
+  $etape = $t >= $fin ? 3 : ($t >= $fin - 7 * 86400 ? 2 : ($n >= PLAN_FREE_MAX && !essai_actif($ref) ? 1 : 0));
+  if ((int)($ref['moisMail'] ?? 0) >= $etape) return 0;
+  $ref['moisMail'] = $etape;                    // posé AVANT l'envoi : jamais deux e-mails
   db_save($db);
-  $j = max(1, (int)ceil(($fin - $t) / 86400));
-  $sujet = [1 => 'Bravo, déjà ' . PLAN_FREE_MAX . ' clients ! Votre formule gratuite est complète',
-            2 => 'Votre compte Fidelo sera suspendu dans ' . $j . ' jour' . ($j > 1 ? 's' : ''),
+  $j = max(1, (int)ceil(($fin - $t) / 86400)); $le = date('d/m/Y', $fin);
+  $sujet = [1 => 'Bravo, déjà ' . PLAN_FREE_MAX . ' clients avec Fidelo',
+            2 => 'Votre mois offert se termine dans ' . $j . ' jour' . ($j > 1 ? 's' : ''),
             3 => 'Votre compte Fidelo est suspendu'][$etape];
-  $corps = $etape === 3
-    ? "Votre formule gratuite est complète (" . PLAN_FREE_MAX . " clients) et aucun abonnement n'a été choisi : votre compte est suspendu.\n\nVous ne pouvez plus ajouter de points ni de clients. Rien n'est effacé : vos clients et leurs points sont conservés, et tout repart dès le paiement."
-    : "Votre commerce a atteint les " . PLAN_FREE_MAX . " clients de la formule gratuite.\n\nPour continuer, choisissez un abonnement avant le " . date('d/m/Y', $fin) . " (encore $j jour" . ($j > 1 ? 's' : '') . "). Sans abonnement à cette date, votre compte sera suspendu : plus d'ajout de points ni de clients. Vos clients et leurs points seront conservés.";
+  $garde = "Rien n'est effacé : vos clients et leurs points sont conservés";
+  $corps = [
+    1 => "Votre commerce a atteint " . PLAN_FREE_MAX . " clients, le maximum pendant le mois offert.\n\nPour inscrire d'autres clients, choisissez une formule. Vos clients actuels continuent de cumuler leurs points jusqu'au $le, fin de votre mois offert.",
+    2 => "Votre mois offert se termine le $le.\n\nPour continuer, choisissez une formule avant cette date. Sinon votre compte sera suspendu : plus d'ajout de points ni de clients. $garde.",
+    3 => "Votre mois offert est terminé et aucune formule n'a été choisie : votre compte est suspendu.\n\nVous ne pouvez plus ajouter de points ni de clients. $garde, et tout repart dès le paiement."][$etape];
   mail_texte((string)($ref['email'] ?? ''), $sujet, "Bonjour,\n\n$corps\n\nMensuel : " . TARIFS['mensuel'] . " €/mois — Annuel : " . TARIFS['annuel'] . " €/an — À vie : " . TARIFS['avie'] . " € une seule fois.\n"
     . "Choisir ma formule : " . EDITEUR['site'] . "/index.php (bouton étoile « Nos offres »)\n\n"
     . "Une question ? Répondez à cet e-mail ou appelez le " . EDITEUR['tel'] . ".\n\n— L'équipe " . EDITEUR['marque'] . "\n");

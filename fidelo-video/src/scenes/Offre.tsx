@@ -1,11 +1,11 @@
-/* 10 · Offre : gratuit jusqu'à 20 clients + appel à l'action. */
+/* 10 · Offre : premier mois offert, jusqu'à 20 clients + appel à l'action. */
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { Logo } from "../Logo";
 import { arrivee, Mots, Plan, Sfx, Tel3D } from "../cine";
 import { C, FONT, ip } from "../theme";
 
 export const Offre: React.FC<{ sous?: string }> = ({
-  sous = "Sans carte bancaire · 10 jours illimités offerts",
+  sous = "Sans carte bancaire · kit comptoir 19 €",
 }) => {
   const f = useCurrentFrame();
   const a = arrivee(f, 0, 34);
@@ -47,7 +47,7 @@ export const Offre: React.FC<{ sous?: string }> = ({
         rotY={-20 + ip(f, [0, 240], [0, 34])}
         rotX={10}
       />
-      <Mots texte="*Gratuit*" top={1240} from={26} taille={200} pas={1} />
+      <Mots texte="*1 mois offert*" top={1270} from={26} taille={140} pas={1} />
       <Mots texte="jusqu'à 20 clients." top={1450} from={40} taille={76} poids={700} />
       <Mots
         texte={sous}

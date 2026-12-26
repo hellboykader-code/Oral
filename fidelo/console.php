@@ -364,10 +364,9 @@ if ($a !== '') {
   /* Inscription publique ouverte ou fermée. */
   if ($a === 'signup_set') {
     $db['settings']['signupOpen'] = !empty($_POST['open']);
-    if (isset($_POST['quotaJours'])) $db['settings']['quotaJours'] = max(0, min(365, (int)$_POST['quotaJours']));
     if (isset($_POST['grace'])) $db['settings']['grace'] = max(0, min(365, (int)$_POST['grace']));
     db_save($db);
-    json_out(['ok'=>true,'open'=>$db['settings']['signupOpen'],'grace'=>$db['settings']['grace'] ?? 14,'quotaJours'=>$db['settings']['quotaJours'] ?? QUOTA_JOURS]);
+    json_out(['ok'=>true,'open'=>$db['settings']['signupOpen'],'grace'=>$db['settings']['grace'] ?? 14]);
   }
 
   /* Identifiants du propriétaire. Si un mot de passe existe déjà,
@@ -733,7 +732,7 @@ $mrr = 0; foreach ($actifs as $s) $mrr += shop_mrr($s);
 $avieTotal = $planActifs['avie'] * TARIFS['avie'];
 $te = ['Café'=>'☕','Restaurant'=>'🍽️','Boulangerie'=>'🥐','Salon'=>'💈','Commerce'=>'🛍️'];
 $stl = ['active'=>'Actif','trial'=>'Essai','impaye'=>'Impayé','annule'=>'Annulé'];
-$pll = ['decouverte'=>'Découverte ('.PLAN_FREE_MAX.' max)','mensuel'=>'Mensuel','annuel'=>'Annuel','avie'=>'À vie'];
+$pll = ['decouverte'=>'Mois offert ('.PLAN_FREE_MAX.' max)','mensuel'=>'Mensuel','annuel'=>'Annuel','avie'=>'À vie'];
 function ini2($n){return strtoupper(mb_substr(preg_replace('/\s+/','',$n),0,2));}
 
 /* Dernière activité réelle d'un commerce : connexion mot de passe OU
@@ -894,7 +893,7 @@ select.st{padding:7px 10px;border-radius:9px;border:1.5px solid var(--line);back
       <div class="kpi"><div class="k">Mensuel</div><div class="v"><?= $planActifs['mensuel'] ?></div><div class="sub"><?= number_format($planActifs['mensuel']*TARIFS['mensuel'],0,',',' ') ?> €/mois</div></div>
       <div class="kpi"><div class="k">Annuel</div><div class="v"><?= $planActifs['annuel'] ?></div><div class="sub"><?= number_format($planActifs['annuel']*TARIFS['annuel'],0,',',' ') ?> €/an</div></div>
       <div class="kpi"><div class="k">À vie</div><div class="v"><?= $planActifs['avie'] ?></div><div class="sub"><?= number_format($planActifs['avie']*TARIFS['avie'],0,',',' ') ?> € cumulés</div></div>
-      <div class="kpi"><div class="k">Découverte</div><div class="v"><?= $planActifs['decouverte'] ?></div><div class="sub">gratuit</div></div>
+      <div class="kpi"><div class="k">Mois offert</div><div class="v"><?= $planActifs['decouverte'] ?></div><div class="sub">gratuit</div></div>
     </div>
   </div>
   <?php if ($inactifs): ?>
@@ -905,7 +904,7 @@ select.st{padding:7px 10px;border-radius:9px;border:1.5px solid var(--line);back
       <tr>
         <td><div class="mrow"><span class="av"><?= e(ini2($s['name'])) ?></span><div><div class="nm"><button class="opn" data-id="<?= e($s['id']) ?>" style="background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left"><?= e($s['name']) ?></button></div><div class="tp"><?= e($s['email']) ?></div></div></div></td>
         <td><span class="pill <?= e($s['status'] ?? 'trial') ?>"><span class="dot"></span><?= $stl[$s['status'] ?? 'trial'] ?? 'Essai' ?></span></td>
-        <td><?= $pll[plan_of($s)] ?? 'Découverte' ?></td>
+        <td><?= $pll[plan_of($s)] ?? 'Mois offert' ?></td>
         <td class="r mono"><?= $days === null ? 'jamais connecté' : $days . ' j' ?></td>
       </tr>
     <?php endforeach; ?>
@@ -922,7 +921,7 @@ select.st{padding:7px 10px;border-radius:9px;border:1.5px solid var(--line);back
           <?php foreach($stl as $k=>$v): ?><option value="<?= $k ?>" <?= $k===$st?'selected':'' ?>><?= $v ?></option><?php endforeach; ?>
         </select> <button class="rst" data-id="<?= e($s['id']) ?>" data-nm="<?= e($s['name']) ?>" title="Réinitialiser l'accès" style="padding:6px 9px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);cursor:pointer">🔑</button>
           <button class="del" data-id="<?= e($s['id']) ?>" title="Supprimer définitivement ce commerce" aria-label="Supprimer définitivement <?= e($s['name']) ?>" style="padding:6px 9px;border-radius:8px;border:1.5px solid #5a2a25;background:var(--card);cursor:pointer">🗑</button>
-          <?php if ($qf = quota_fin($s)): $qj = (int)ceil(($qf - now()) / 86400); ?><div style="font-size:12px;margin-top:5px;color:<?= $qj <= 0 ? '#ff5a4f' : '#ffb020' ?>"><?= $qj <= 0 ? '⛔ Suspendu — '.PLAN_FREE_MAX.' clients, non payé' : '⏳ '.PLAN_FREE_MAX.' clients — suspension dans '.$qj.' j' ?></div><?php endif; ?></td>
+          <?php if ($qf = quota_fin($s)): $qj = (int)ceil(($qf - now()) / 86400); ?><div style="font-size:12px;margin-top:5px;color:<?= $qj <= 0 ? '#ff5a4f' : '#ffb020' ?>"><?= $qj <= 0 ? '⛔ Suspendu — mois offert terminé' : '⏳ Mois offert : encore '.$qj.' j' ?></div><?php endif; ?></td>
         <td><select class="pl" data-id="<?= e($s['id']) ?>">
           <?php foreach($pll as $k=>$v): ?><option value="<?= $k ?>" <?= $k===$pl?'selected':'' ?>><?= $v ?></option><?php endforeach; ?>
         </select></td>
@@ -946,7 +945,7 @@ $$('.pl').forEach(sel=>sel.onchange=async()=>{const r=await api('plan',{id:sel.d
 $('#pushBtn').onclick=async()=>{const r=await fetch(BASE+'/push.php',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'a=keygen&_csrf='+encodeURIComponent(ACSRF)}).then(x=>x.json());
   toast(r.ok?'🔔 Notifications push activées (clés VAPID générées)':'Erreur : '+(r.error||''));if(r.ok)setTimeout(()=>location.reload(),900);};
 /* ---- Google Wallet : réglages propriétaire ---- */
-const GRACE=<?= (int)($db['settings']['grace'] ?? 14) ?>, QUOTA_J=<?= quota_jours() ?>;
+const GRACE=<?= (int)($db['settings']['grace'] ?? 14) ?>;
 const SIGNUP_OPEN=<?= (($db['settings']['signupOpen'] ?? true) !== false)?'true':'false' ?>;
 const GW_LIVE=<?= gw_live($db)?'true':'false' ?>;
 const GW_READY=<?= gw_on($db)?'true':'false' ?>, GW_ISSUER=<?= json_encode($db['settings']['gw']['issuer'] ?? '') ?>, GW_MAIL=<?= json_encode(gw_conf($db)['email'], JSON_HEX_TAG) ?>;
@@ -1107,12 +1106,8 @@ async function openAudit(){
     <div style="margin-top:10px;max-height:52vh;overflow:auto">${rows}</div>
     ${demo&&demo.n?`<button class="btn btn-p" id="dcl" style="width:100%;margin-top:14px;background:#ff5a4f">🗑 Supprimer les ${demo.n} comptes de démonstration</button>`:''}
     <div style="margin-top:14px;background:var(--iv);border:1px solid var(--line);border-radius:12px;padding:12px">
-      <div style="font-size:13px;font-weight:600">Formule gratuite complète (<?= PLAN_FREE_MAX ?> clients)</div>
-      <div style="font-size:12.5px;color:var(--muted);margin:4px 0 8px">Jours laissés au commerçant pour s'abonner avant la suspension de son compte. Il est prévenu par e-mail et dans son espace. 0 = jamais suspendre. Statut « Actif » = jamais suspendu.</div>
-      <div style="display:flex;gap:8px;align-items:center;margin-bottom:14px">
-        <input class="inp" id="auQuota" type="number" min="0" max="365" value="${QUOTA_J}" style="width:90px;margin:0">
-        <span style="font-size:13px;color:var(--muted)">jours</span>
-      </div>
+      <div style="font-size:13px;font-weight:600">Mois offert</div>
+      <div style="font-size:12.5px;color:var(--muted);margin:4px 0 14px"><?= MOIS_OFFERT ?> jours et <?= PLAN_FREE_MAX ?> clients au maximum. Ensuite, sans abonnement, le compte est suspendu (rien n'est effacé). Le commerçant est prévenu par e-mail et dans son espace. Statut « Actif » = jamais suspendu.</div>
       <div style="font-size:13px;font-weight:600">Délai de grâce des comptes « Impayé »</div>
       <div style="font-size:12.5px;color:var(--muted);margin:4px 0 8px">Passé ce délai, le commerçant consulte encore ses clients mais ne peut plus ajouter de points. 0 = jamais bloquer.</div>
       <div style="display:flex;gap:8px;align-items:center">
@@ -1128,10 +1123,10 @@ async function openAudit(){
     </label>
     <div class="drow"><button class="btn btn-g" id="auX">Fermer</button><button class="btn btn-g" id="auB">💾 Sauvegardes</button><button class="btn btn-g" id="auS">🔐 Mot de passe</button></div>`;
   $('#auGraceOk').onclick=async()=>{
-    const x=await api('signup_set',{open:$('#auSignup').checked?'1':'',grace:$('#auGrace').value,quotaJours:$('#auQuota').value});
+    const x=await api('signup_set',{open:$('#auSignup').checked?'1':'',grace:$('#auGrace').value});
     toast(x.ok?'✓ Délai enregistré':'Erreur');};
   $('#auSignup').onchange=async e=>{
-    const x=await api('signup_set',{open:e.target.checked?'1':'',grace:$('#auGrace').value,quotaJours:$('#auQuota').value});
+    const x=await api('signup_set',{open:e.target.checked?'1':'',grace:$('#auGrace').value});
     toast(x.ok?(e.target.checked?'Inscription ouverte':'Inscription fermée'):'Erreur');};
   $('#auX').onclick=()=>$('#mask').classList.remove('on');
   $('#auS').onclick=openSecurity;
@@ -1390,7 +1385,7 @@ $$('.opn').forEach(b=>b.onclick=()=>openShop(b.dataset.id));
 
 let nt='Café';const TE={'Café':'☕','Restaurant':'🍽️','Boulangerie':'🥐','Salon':'💈','Commerce':'🛍️'};
 $('#addBtn').onclick=()=>{nt='Café';
-  $('#dlg').innerHTML=`<h3>Nouveau commerce</h3><div class="sub">Le gérant définira son mot de passe via le lien d'installation. Essai 10 jours.</div>
+  $('#dlg').innerHTML=`<h3>Nouveau commerce</h3><div class="sub">Le gérant définira son mot de passe via le lien d'installation. Premier mois offert, <?= PLAN_FREE_MAX ?> clients au maximum.</div>
    <label>Nom</label><input class="inp" id="nn" placeholder="Ex. Le Bon Café">
    <label>Type</label><div class="chips" id="nc">${Object.keys(TE).map(t=>`<button class="chip ${t==='Café'?'on':''}" data-t="${t}">${TE[t]} ${t}</button>`).join('')}</div>
    <label>E-mail du gérant</label><input class="inp" id="ne" type="email" placeholder="gerant@exemple.fr">

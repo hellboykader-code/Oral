@@ -142,7 +142,7 @@ if (shop_readonly($db, $ref)
                      'dedup','rewards_set','trash_restore','relance','blank_batch','blank_activate'], true)) {
   json_out(['ok'=>false,'error'=>'expired',
     'message'=>quota_suspendu($ref)
-      ? "Compte suspendu : votre formule gratuite est complète (".PLAN_FREE_MAX." clients). Vos clients et leurs points sont conservés — abonnez-vous pour reprendre."
+      ? "Compte suspendu : votre mois offert est terminé. Vos clients et leurs points sont conservés — abonnez-vous pour reprendre."
       : "Votre abonnement Fidelo est arrêté. Vos clients et leurs points sont conservés — réactivez pour reprendre."], 402);
 }
 
@@ -214,7 +214,7 @@ case 'client_get': {
 case 'client_add': {
   $q = quota_restant($ref, count(real_clients($ref['clients'])));
   if ($q !== null && $q <= 0) json_out(['ok'=>false,'error'=>'quota','max'=>PLAN_FREE_MAX,
-    'message'=>"Votre formule Découverte est complète (".PLAN_FREE_MAX." clients). Passez en illimité pour continuer — vos clients actuels restent intacts."], 402);
+    'message'=>"Vous avez déjà ".PLAN_FREE_MAX." clients, le maximum pendant le mois offert. Choisissez une formule pour en ajouter — vos clients actuels restent intacts."], 402);
   $name = mb_substr(trim($_POST['name'] ?? ''), 0, 50);
   if ($name==='') json_out(['ok'=>false,'error'=>'name'],400);
   $tel = mb_substr(trim($_POST['tel'] ?? ''), 0, 30);
@@ -304,7 +304,7 @@ case 'blank_batch': {
   $q = quota_restant($ref, count(real_clients($ref['clients'])));
   if ($q !== null) $n = min($n, $q);
   if ($n <= 0) json_out(['ok'=>false,'error'=>'quota','max'=>PLAN_FREE_MAX,
-    'message'=>"Votre formule Découverte est complète (".PLAN_FREE_MAX." clients). Passez en illimité pour imprimer plus de cartes."], 402);
+    'message'=>"Vous avez déjà ".PLAN_FREE_MAX." clients, le maximum pendant le mois offert. Choisissez une formule pour imprimer plus de cartes."], 402);
   $made = []; $seen = [];
   for ($i = 0; $i < $n; $i++) {
     do { $token = tok(8); } while (card_taken($token) || isset($seen[$token]));
@@ -328,7 +328,7 @@ case 'blank_activate': {
   if (!$c) json_out(['ok'=>false,'error'=>'notfound'],404);
   $q = quota_restant($ref, count(real_clients($ref['clients'])));
   if ($q !== null && $q <= 0) json_out(['ok'=>false,'error'=>'quota','max'=>PLAN_FREE_MAX,
-    'message'=>"Votre formule Découverte est complète (".PLAN_FREE_MAX." clients). Passez en illimité pour continuer — vos clients actuels restent intacts."], 402);
+    'message'=>"Vous avez déjà ".PLAN_FREE_MAX." clients, le maximum pendant le mois offert. Choisissez une formule pour en ajouter — vos clients actuels restent intacts."], 402);
   $name = mb_substr(trim($_POST['name'] ?? ''), 0, 50);
   if ($name==='') json_out(['ok'=>false,'error'=>'name'],400);
   $tel = mb_substr(trim($_POST['tel'] ?? ''), 0, 30);
@@ -532,7 +532,7 @@ case 'trash_restore': {
   $rest = null;
   $q = quota_restant($ref, count(real_clients($ref['clients'])));
   if ($q !== null && $q <= 0) json_out(['ok'=>false,'error'=>'quota','max'=>PLAN_FREE_MAX,
-    'message'=>"Votre formule Découverte est complète (".PLAN_FREE_MAX." clients). Passez en illimité pour restaurer ce client."], 402);
+    'message'=>"Vous avez déjà ".PLAN_FREE_MAX." clients, le maximum pendant le mois offert. Choisissez une formule pour restaurer ce client."], 402);
   foreach (($ref['corbeille'] ?? []) as $i => $c) if ($c['id'] === $cid) { $rest = $c; unset($ref['corbeille'][$i]); break; }
   if (!$rest) json_out(['ok'=>false,'error'=>'notfound'],404);
   $ref['corbeille'] = array_values($ref['corbeille']);

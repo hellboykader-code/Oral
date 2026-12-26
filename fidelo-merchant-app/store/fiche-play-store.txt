@@ -34,7 +34,7 @@ SIMPLE ET PROTÉGÉ
 • Suppression du compte à tout moment depuis l'application
 
 FORMULES
-L'application est gratuite jusqu'à 20 clients. Pour continuer au-delà, choisissez une formule payante dans l'application. Le prix est affiché avant l'achat. Les abonnements se renouvellent automatiquement et se résilient à tout moment dans Google Play.
+Le premier mois est offert, jusqu'à 20 clients. Pour continuer après ce mois ou au-delà de 20 clients, choisissez une formule payante dans l'application. Le prix est affiché avant l'achat. Les abonnements se renouvellent automatiquement et se résilient à tout moment dans Google Play.
 
 BESOIN D'AIDE ?
 Écrivez-nous depuis l'application ou sur https://fidelo.site

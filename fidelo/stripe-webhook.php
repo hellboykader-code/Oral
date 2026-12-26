@@ -92,15 +92,15 @@ if (in_array($type, ['checkout.session.completed', 'checkout.session.async_payme
   $shopId = $obj['metadata']['shop_id'] ?? '';
   if ($shopId !== '') {
     $s = &shop_ref($db, $shopId);
-    /* L'abonnement s'arrête : retour à la formule gratuite. Les clients
+    /* L'abonnement s'arrête. Le mois offert ne revient pas ; les clients
        déjà inscrits restent intacts (voir quota_restant() dans lib.php). */
     /* …sauf si le commerce est passé à vie entre-temps, ou paie via Google Play. */
     if ($s && ($s['plan'] ?? '') !== 'avie' && ($s['billing'] ?? 'stripe') === 'stripe') {
       /* Retour réel à Découverte : statut « trial » (et NON « annule », qui
          verrouillerait toute la console du commerçant via require_shop). Le
          commerçant garde l'accès à ses clients, peut exporter ses données et
-         se réabonner. Au-delà de PLAN_FREE_MAX clients, le quota déclenche la
-         mise en lecture seule après le délai de grâce (voir shop_readonly). */
+         se réabonner ; son mois offert étant passé, l'espace est en lecture
+         seule jusqu'au paiement (voir shop_readonly / offre_fin). */
       $s['plan'] = 'decouverte'; $s['status'] = 'trial'; $s['billing'] = ''; unset($s['impayeDepuis']);
     }
   }

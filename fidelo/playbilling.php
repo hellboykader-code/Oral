@@ -138,8 +138,8 @@ function gp_apply(array &$s, string $productId, string $token, array $chk): bool
        retour RÉEL à la formule gratuite Découverte — statut « trial » (et NON
        « annule », qui verrouillerait la console via require_shop). Le commerçant
        garde l'accès à ses clients, peut exporter ses données et se réabonner ;
-       au-delà de PLAN_FREE_MAX clients, le quota met en lecture seule après le
-       délai de grâce (voir shop_readonly / quota_restant). */
+       son mois offert étant passé, l'espace est en lecture seule jusqu'au
+       paiement (voir shop_readonly / offre_fin). */
     $s['plan'] = 'decouverte'; $s['status'] = 'trial'; $s['billing'] = '';
     unset($s['impayeDepuis'], $s['gplayToken'], $s['gplayProduct'], $s['gplayExp']);
   }

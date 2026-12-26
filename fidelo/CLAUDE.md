@@ -116,7 +116,7 @@ logique), `shop_broadcast_set/shop_broadcast_log`, `admin_announce`,
 /quota_restant`, `promo_check/promo_apply`, `parrain_code/parrain_link`,
 `vapid_ensure`, `brand_colors/monogram` (identité visuelle auto par commerce).
 
-**Plans/tarifs** : `PLAN_FREE_MAX = 20` clients en formule Découverte (passé de 30 à 20 le 19 déc. 2026 à la demande du propriétaire).
+**Plans/tarifs** : premier mois offert (`MOIS_OFFERT = 30` jours), `PLAN_FREE_MAX = 20` clients au plus, puis abonnement obligatoire (voir « Premier mois offert »).
 `TARIFS = ['mensuel'=>29, 'annuel'=>250, 'avie'=>525, 'domaine'=>50]`. L'à-vie
 est un paiement UNIQUE (jamais du MRR récurrent — piège corrigé cette
 session, voir Registre).
@@ -988,6 +988,8 @@ un **écusson/blason** (choix du propriétaire parmi 5 styles présentés) :
 
 ## ⏳ Formule gratuite complète → suspension à 15 jours + suppression d'un commerce (22 déc. 2026)
 
+⚠️ La règle des 15 jours ci-dessous est REMPLACÉE depuis le 26/12/2026 par « Premier mois offert » (fin de ce fichier) ; suppression d'un commerce et correctif `db_save` restent valables.
+
 Demande du propriétaire : un commerçant qui atteint 20 clients et ne paie pas est
 suspendu après 15 jours ; et pouvoir supprimer un commerce définitivement.
 - **Règle** (`lib.php` : `quota_concerne/quota_stamp/quota_fin/quota_suspendu`) :
@@ -1261,3 +1263,22 @@ Retour arrière : Mac `sauvegardes/avant-ouverture/`.
 - Accueil : section `#essai` + `essai.js` (marketing, hors git), aperçu local,
   rien n'est envoyé. Mêmes valeurs de couleurs que lib.php : changer les deux.
 
+### 🎁 Premier mois offert, 20 clients au plus (26/12/2026)
+Décision du propriétaire, pour TOUS les commerces : un mois gratuit, 20 clients au
+maximum pendant ce mois ; au-delà ou après, il faut payer. Plus de « gratuit sans
+limite de durée » ni de « 10 jours en illimité » : ne plus l'écrire nulle part.
+- `lib.php` : `offre_fin()` = seule source de la date de fin. Nouveau commerce :
+  `offre='mois'` + `trialEnds` à 30 jours. Commerce inscrit avant : son mois part de
+  `OFFRE_DEPUIS` (27/12/2026), calculé à la lecture, `data/` jamais modifié.
+- 20 clients : impossible d'en ajouter, les points continuent. Fin du mois sans
+  formule → `shop_readonly` (consultation, export et paiement restent possibles).
+- Cadeaux (parrainage, code promo « jours ») : `offrir_jours()` → `offertFin`, clients
+  illimités, et le mois offert recule d'autant.
+- Statut « Actif » (console) ou formule payée = jamais suspendu. **Le compte d'examen
+  Google Play doit rester « Actif ».** Après une résiliation, le mois ne revient pas.
+- E-mails (`quota_rappel`, champ `moisMail`) : 20e client, J-7, suspension.
+- `quotaJours`, `quotaDepuis`, `quotaPris`, `quotaMail` ne servent plus.
+- Marketing (hors git) : Mac `refonte5.py` puis `refonte6.py` ; retour arrière dans
+  `sauvegardes/avant-mois-gratuit/` (PHP compris).
+- App (`fidelo-merchant-app`) et fiche Play : textes changés dans git, visibles
+  seulement à la prochaine version. Vidéos `fidelo-video` : textes changés, à refaire.

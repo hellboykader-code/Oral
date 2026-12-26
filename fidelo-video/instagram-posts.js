@@ -42,8 +42,8 @@ const posts = [
   "Moins de gaspillage, plus de passages : envoyez une notification aux clients qui l'ont acceptée. 🥐\n\nfidelo.site"],
  ['p05','Un client<br><em>ne revient plus ?</em>','Fidelo le relance pour vous.',row('💚','« Vous nous manquez ! Un point offert à votre prochaine visite. »','Relance automatique')+row('📅','Après 30 jours sans visite','réglable : 21, 30, 45 ou 60 jours'),
   "La relance des clients absents se fait toute seule, avec un petit cadeau si vous le souhaitez. 💚\n\nfidelo.site"],
- ['p06','Gratuit sous<br><em>20 clients.</em>','Ensuite : 29 € par mois ou 250 € par an.','<div class="big">0 €</div><div class="s">Kit comptoir NFC : 19 €, une seule fois.</div>',
-  "Testez Fidelo avec vos premiers clients : la formule est gratuite sous 20 clients. Kit comptoir NFC à 19 €, une seule fois.\n\nfidelo.site"],
+ ['p06','Premier mois<br><em>offert.</em>','Jusqu’à 20 clients. Ensuite : 29&nbsp;€ par mois ou 250&nbsp;€ par an.','<div class="big">0 €</div><div class="s">Kit comptoir NFC : 19 €, une seule fois.</div>',
+  "Testez Fidelo avec vos premiers clients : le premier mois est offert, jusqu’à 20 clients. Ensuite, 29 € par mois ou 250 € par an. Kit comptoir NFC à 19 €, une seule fois.\n\nfidelo.site"],
  ['p07','Le kit<br><em>comptoir NFC.</em>','Le téléphone s\'approche, c\'est fait.',row('📲','1 carte de comptoir NFC + QR','le nouveau client crée sa carte')+row('🏷️','1 badge NFC « Point »','vous ajoutez un point en un geste')+row('📦','19 €, une seule fois','livraison offerte'),
   "Une carte sur le comptoir, un badge dans votre main : vos clients cumulent leurs points en un geste. 📲\n\nfidelo.site"],
  ['p08','Leur carte,<br><em>jamais oubliée.</em>','Dans Google Wallet ou sur l\'écran d\'accueil.',card(8,'Votre boulangerie','🥐'),
@@ -73,7 +73,7 @@ const reels = [
    `<h1>Encore des cartes<br><em>en carton ?</em></h1><div class="s">Perdues, oubliées, jamais tamponnées…</div>`,
    `<h1>Passez au<br><em>téléphone.</em></h1>${card(0,'Votre commerce')}<div class="s">Un passage, un point.</div>`,
    `<h1>10e passage :<br><em>cadeau ! 🎉</em></h1>${card(10,'Votre commerce')}`,
-   `<div style="align-self:center">${logo(300)}</div><h1 style="text-align:center">Gratuit sous<br><em>20 clients.</em></h1><div class="s" style="text-align:center">Sans appli · kit comptoir 19 €<br><br>fidelo.site</div>`],
+   `<div style="align-self:center">${logo(300)}</div><h1 style="text-align:center">Premier mois<br><em>offert.</em></h1><div class="s" style="text-align:center">Jusqu’à 20 clients · sans appli · kit comptoir 19 €<br><br>fidelo.site</div>`],
   "Votre carte de fidélité sur le téléphone de vos clients, sans appli. 📱\n\nfidelo.site"],
  ['r02', [
    `<h1>Fin de journée,<br><em>des invendus ?</em></h1><div style="font-size:300px;text-align:center">🥐🥖</div>`,
@@ -85,8 +85,11 @@ const reels = [
 
 (async () => {
   const b = await chromium.launch(), file = [];
+  const SEUL = (process.env.SEUL || '').split(',').filter(Boolean);   // SEUL=p06,r01 : ne redessine que ceux-là
+  const voulu = id => !SEUL.length || SEUL.includes(id);
   const p = await b.newPage({ viewport: { width: 1080, height: 1350 } });
   for (const [id, h, s, v, legende] of posts) {
+    if (!voulu(id)) { file.push({ id, type: 'image', fichier: `${id}.jpg`, legende: legende + TAGS }); continue; }
     await p.setContent(page(`<div class="p"><div class="br">${logo(70)}Fidelo</div><h1>${h}</h1>${s?`<div class="s">${s}</div>`:''}<div class="v">${v}</div>${foot}</div>`));
     await p.evaluate(() => document.fonts.ready);
     const over = await p.evaluate(() => document.querySelector('.p').scrollHeight);
@@ -96,6 +99,7 @@ const reels = [
   }
   await p.setViewportSize({ width: 1080, height: 1920 });
   for (const [id, scenes, legende] of reels) {
+    if (!voulu(id)) { file.push({ id, type: 'reel', fichier: `${id}.mp4`, legende: legende + TAGS }); continue; }
     const dir = `${W}/${id}`; fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir);
     await p.setContent(page(`<div class="p"><div class="br">${logo(70)}Fidelo</div>${scenes.map(s=>`<div class="sc">${s}</div>`).join('')}</div>`, reelCss));
     await p.evaluate(() => document.fonts.ready);

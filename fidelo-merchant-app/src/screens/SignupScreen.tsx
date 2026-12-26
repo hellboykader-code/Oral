@@ -64,7 +64,7 @@ export default function SignupScreen() {
     >
       <NavBar onLeft={switchToPassword} />
       <Title>Créez votre{'\n'}commerce</Title>
-      <Sub>Gratuit pour démarrer. Sans carte bancaire.</Sub>
+      <Sub>Premier mois offert, jusqu’à 20 clients. Sans carte bancaire.</Sub>
 
       <Field label="Votre nom" value={owner} onChangeText={setOwner} placeholder="Prénom Nom" autoComplete="name" maxLength={60} />
       <Field label="Nom du commerce" value={name} onChangeText={setName} placeholder="ex : Café des Arts" />
