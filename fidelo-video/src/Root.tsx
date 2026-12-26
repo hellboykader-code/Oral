@@ -2,6 +2,7 @@ import { Composition, Folder } from "remotion";
 import { DUREE_TOTALE, FideloPub, SCENES } from "./FideloPub";
 import { fontsPrets } from "./theme";
 import { DUREE2, FideloCommercant } from "./commercant/FideloCommercant";
+import { DUREE3, FideloFidele } from "./fidele/FideloFidele";
 
 const W = 1080;
 const H = 1920;
@@ -34,6 +35,15 @@ export const RemotionRoot: React.FC = () => (
       height={H}
       fps={FPS}
       durationInFrames={DUREE2}
+      calculateMetadata={meta}
+    />
+    <Composition
+      id="FideloFidele"
+      component={FideloFidele}
+      width={W}
+      height={H}
+      fps={FPS}
+      durationInFrames={DUREE3}
       calculateMetadata={meta}
     />
     <Composition

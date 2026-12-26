@@ -28,6 +28,10 @@ node tools/stills.mjs 70 600 1500   # images de contrôle (out/st/)
 - `public/ecrans/` : captures réelles (app commerçant + carte client).
 - `src/scenes/` : une scène par avantage (chacune aussi en composition seule).
 - `src/FideloPub.tsx` : enchaînement, fondus / light leaks, calage voix + musique.
+- `src/fidele/FideloFidele.tsx` : vidéo n° 3 « La fidélité qui se cultive » (43 s),
+  une cliente du premier croissant au retour. Une seule narration
+  (`public/voix3/narration.mp3`), plans calés en secondes sur la voix.
+  Rendu : `npx remotion render FideloFidele out/fidelo-fidele-9x16.mp4 --gl=swangle`.
 - Light leaks = WebGL : rendu logiciel `swangle` (voir `remotion.config.ts`).
 
 Crédits : vidéos Mixkit (licence gratuite) ; voix « siwis » — SIWIS French Speech

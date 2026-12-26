@@ -511,7 +511,7 @@ const Badge: React.FC<{ f: number }> = ({ f }) => (
   </div>
 );
 
-const CarteComptoir: React.FC = () => (
+export const CarteComptoir: React.FC = () => (
   <div
     style={{
       width: 330,

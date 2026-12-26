@@ -26,3 +26,12 @@ conv 43270 0 7.5    # femme qui regarde son téléphone
 conv 40746 0 8      # ville la nuit
 conv 41174 0 7.2    # homme souriant avec son téléphone
 conv 813 0 9        # bar à café
+# vidéo n° 3 (FideloFidele) — licence relevée le 26/12 : data-license="videoFree"
+# sur la page de chaque plan ; écarter tout ce qui porte « videoRestricted ».
+conv 43248 0.2 7 0.42   # la cliente au café
+conv 43385 1.2 6.8 0.55 # la même cliente, le soir, sur son téléphone
+conv 43394 0 8.4        # la même cliente, chez elle
+conv 3082 2.9 5 0.24    # croissant partagé en deux
+conv 3429 0 8 0.75      # rue au crépuscule
+conv 4663 0 7.5 0.5     # gâteau d'anniversaire
+conv 43702 0 9 0.5      # jeune plante rempotée
