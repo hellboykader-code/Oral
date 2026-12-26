@@ -1254,7 +1254,7 @@ cachée sauf échec 3D. Scène 0 = plante en fleur, carte lumineuse, guirlandes.
 Si la scène 0 change, refaire les deux images (Mac : `film-dep/affiche.mjs`).
 Retour arrière : Mac `sauvegardes/avant-ouverture/`.
 
-### Couleur de carte au choix + « Essayez votre carte » (26/12/2026)
+### Couleur de carte au choix + « Essayez votre carte » (26/12/2026, EN LIGNE)
 - `CARTE_COULEURS` (lib.php, 8 couleurs) ; champ `couleur` du commerce ('' =
   automatique selon le type). `brand_colors()` et `gw_color()` le lisent : carte
   web, logo automatique et Google Wallet suivent. Choix à l'inscription
@@ -1263,7 +1263,7 @@ Retour arrière : Mac `sauvegardes/avant-ouverture/`.
 - Accueil : section `#essai` + `essai.js` (marketing, hors git), aperçu local,
   rien n'est envoyé. Mêmes valeurs de couleurs que lib.php : changer les deux.
 
-### 🎁 Premier mois offert, 20 clients au plus (26/12/2026)
+### 🎁 Premier mois offert, 20 clients au plus (26/12/2026, EN LIGNE)
 Décision du propriétaire, pour TOUS les commerces : un mois gratuit, 20 clients au
 maximum pendant ce mois ; au-delà ou après, il faut payer. Plus de « gratuit sans
 limite de durée » ni de « 10 jours en illimité » : ne plus l'écrire nulle part.
