@@ -183,8 +183,8 @@ const Rue: React.FC = () => {
       <div style={{ position: "absolute", left: 470, top: 1110, scale: pin, filter: `drop-shadow(0 0 40px ${C.accent})` }}>
         <Logo size={140} />
       </div>
-      <Notification from={T} top={250} titre="Vous êtes tout près 📍" texte="Votre café vous attend chez Café Lumière." />
-      <Mots texte={"Sa carte\nse *rappelle* à elle."} top={1560} from={T + 2} taille={104} pas={5} />
+      <Notification from={T} top={250} titre="Vous êtes tout près 📍" texte="Votre croissant vous attend chez Café Lumière." />
+      <Mots texte={"Elle reçoit\nvotre *message.*"} top={1560} from={T + 2} taille={104} pas={5} />
       <Sfx a={T} son="ding" vol={0.45} />
     </AbsoluteFill>
   );
