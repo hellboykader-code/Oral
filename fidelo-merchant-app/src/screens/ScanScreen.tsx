@@ -276,7 +276,7 @@ function OutcomeView({
     const redeem = async () => {
       setRedeeming(true);
       setErr(null);
-      const r = await api.redeemReward(outcome.client.id, outcome.reward.pts);
+      const r = await api.redeemReward(outcome.client.id, outcome.reward.pts, outcome.reward.t);
       setRedeeming(false);
       if (r.ok) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);

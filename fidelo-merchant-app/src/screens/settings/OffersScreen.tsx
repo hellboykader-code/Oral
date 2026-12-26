@@ -20,7 +20,7 @@ const OFFRES: { id: string; plan: string; title: string; unit: string; desc: str
   { id: 'fidelo_annuel', plan: 'annuel', title: 'Annuel', unit: '/ an', desc: 'Plus de 3 mois offerts par rapport au mensuel.', best: true },
   { id: 'fidelo_avie', plan: 'avie', title: 'À vie', unit: 'une seule fois', desc: 'Payé une fois, illimité pour toujours.' },
 ];
-const PLAN_NOM: Record<string, string> = { decouverte: 'Découverte (gratuite)', mensuel: 'Mensuel', annuel: 'Annuel', avie: 'À vie' };
+const PLAN_NOM: Record<string, string> = { decouverte: 'Mois offert', mensuel: 'Mensuel', annuel: 'Annuel', avie: 'À vie' };
 const ERREURS: Record<string, string> = {
   account: 'Cet achat appartient à un autre compte Google Play.',
   used: 'Cet achat est déjà rattaché à un autre commerce.',
@@ -46,6 +46,14 @@ export default function OffersScreen() {
   const viaStripe = billing === 'stripe' && plan !== 'decouverte';
   const viaPlay = billing === 'gplay' && plan !== 'decouverte';
   const abo = plan === 'mensuel' || plan === 'annuel';
+  const fin = (shop?.quotaFin as number) || 0;
+  const jour = fin ? new Date(fin * 1000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '';
+  const etat =
+    shop?.alert === 'quota_off'
+      ? 'Votre mois offert est terminé : le compte est en pause. Vos clients et leurs points sont conservés, tout reprend dès que vous choisissez une formule.'
+      : plan === 'decouverte' && jour
+        ? `Jusqu’au ${jour}${shop?.essai ? '' : ', 20 clients au maximum'}. Ensuite, choisissez une formule pour continuer.`
+        : '';
 
   const onPurchase = useCallback(
     async (p: Purchase, reprise = false) => {
@@ -159,6 +167,7 @@ export default function OffersScreen() {
       <Card style={{ marginHorizontal: spacing(6), marginTop: spacing(5) }}>
         <Text style={{ color: colors.muted, fontFamily: fonts.medium, fontSize: 12, letterSpacing: 1 }}>FORMULE ACTUELLE</Text>
         <Text style={{ color: colors.text, fontFamily: fonts.bold, fontSize: 20, marginTop: 4 }}>{PLAN_NOM[plan] ?? plan}</Text>
+        {etat ? <Text style={{ color: colors.muted, fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, marginTop: 6 }}>{etat}</Text> : null}
         {viaStripe ? (
           <Text style={{ color: colors.muted, fontFamily: fonts.regular, fontSize: 14, marginTop: 6 }}>
             Votre abonnement est géré par carte bancaire sur fidelo.site.

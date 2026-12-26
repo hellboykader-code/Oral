@@ -1313,7 +1313,8 @@ $('#cBroadcast').onclick=openBroadcast;
 
 /* PWA install */
 let deferred=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;});
-function doInstall(){if(deferred){deferred.prompt();deferred=null;return;}
+function doInstall(){if(/android/i.test(navigator.userAgent)){window.open('https://play.google.com/store/apps/details?id=site.fidelo.merchant&hl=fr','_blank','noopener');return;}
+  if(deferred){deferred.prompt();deferred=null;return;}
   const ua=navigator.userAgent,iOS=/iphone|ipad|ipod/i.test(ua),mac=/macintosh/i.test(ua)&&!('ontouchend'in document);
   toast(iOS?'Appuyez sur Partager ⬆︎ en bas, puis « Sur l\'écran d\'accueil »'
     :mac?'Menu Fichier de Safari → « Ajouter au Dock »'

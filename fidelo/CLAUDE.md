@@ -1314,4 +1314,18 @@ Méthode : guides du dépôt ECC, sur une copie isolée, 19 vérifications rejou
   d'âge actif, rien à faire.
 - La fiche affiche encore l'ancienne offre (« gratuite jusqu'à 20 clients ») : coller le
   paragraphe FORMULES de `fidelo-merchant-app/store/fiche-play-store.txt`.
-- L'app publiée (1.0.2) garde les anciens textes d'offre → prévoir une 1.0.3.
+- L'app publiée (1.0.2) garde les anciens textes d'offre → 1.0.3 ci-dessous.
+
+### App 1.0.3 (versionCode 4) + badge Google Play sur le site — PRÊTS, 26/12/2026
+- App : textes « mois offert / 20 clients », alerte d'accueil selon `shop.alert`
+  (`trial_N`, `quota_N`, `quota_off`, `impaye`), date de fin dans « Nos offres »,
+  couleur de la carte dans « Infos du commerce » (liste = `CARTE_COULEURS`),
+  « Mot de passe oublié » ouvre `motdepasse.php`, file hors ligne corrigée,
+  `redeem` envoie `t`, gris plus lisibles.
+- ⚠️ Signature : Gradle signe la version release avec la clé debug. Avant
+  `jarsigner`, TOUJOURS `zip -d` des `META-INF/*.RSA`, `*.SF` et `MANIFEST.MF`,
+  puis vérifier qu'il ne reste que `FIDELO-U.*` (sinon double signature).
+- Site : badge officiel `google-play.png` (accueil scène 9, tarifs, pied des 3
+  pages), script `refonte8.py` sur le Mac. `index.php` : sur Android, le bouton
+  d'installation ouvre la fiche Play.
+- Reste : envoi du site (accord), dépôt de l'AAB dans la Play Console (propriétaire).

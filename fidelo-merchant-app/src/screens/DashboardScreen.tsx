@@ -71,6 +71,19 @@ export default function DashboardScreen() {
   const unread = (data?.inboxUnread ?? 0) + (data?.annUnread ?? 0);
   const kit = (shop?.kit ?? null) as { st: string } | null;
   const quota = data?.quota ?? null;
+  const al = (shop?.alert as string) ?? '';
+  const jours = parseInt(al.split('_')[1] ?? '', 10);
+  const reste = `encore ${jours} jour${jours > 1 ? 's' : ''}`;
+  const alerte =
+    al === 'quota_off'
+      ? { t: '⛔ Compte en pause', s: 'Votre mois offert est terminé. Vos clients et leurs points sont conservés : choisissez une formule pour reprendre.' }
+      : al === 'impaye'
+        ? { t: '⚠️ Paiement refusé', s: 'Mettez à jour votre moyen de paiement pour garder votre formule.' }
+        : al.startsWith('quota_')
+          ? { t: '⚠️ 20 clients atteints', s: `Choisissez une formule pour en ajouter. Mois offert : ${reste}.` }
+          : al.startsWith('trial_')
+            ? { t: '⏳ Votre mois offert se termine', s: `Il vous reste ${reste.replace('encore ', '')}. Choisissez une formule pour continuer.` }
+            : null;
 
   return (
     <Screen scroll tabBar refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} colors={[colors.accent]} />}>
@@ -95,6 +108,13 @@ export default function DashboardScreen() {
         )}
       </View>
 
+      {alerte ? (
+        <View style={{ marginHorizontal: spacing(6), marginTop: spacing(5), padding: spacing(4), borderRadius: 22, backgroundColor: colors.card, borderWidth: 1.5, borderColor: '#ffb020' }}>
+          <Text style={{ fontFamily: fonts.bold, fontSize: 17, color: colors.text }}>{alerte.t}</Text>
+          <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.muted, marginTop: 4 }}>{alerte.s}</Text>
+          <Button title="Voir les offres" size="md" style={{ marginTop: spacing(3) }} onPress={() => navigation.navigate('Offers')} />
+        </View>
+      ) : null}
       {kit === null ? (
         <View style={{ marginHorizontal: spacing(6), marginTop: spacing(5), padding: spacing(4), borderRadius: 22, backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.accent }}>
           <Text style={{ fontFamily: fonts.bold, fontSize: 17, color: colors.text }}>📦 Commandez votre kit comptoir</Text>

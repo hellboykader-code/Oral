@@ -7,9 +7,9 @@ export const colors = {
   card: '#111111',
   cardHi: '#161616',
   text: '#ffffff',
-  muted: '#8b8b8b',
-  faint: '#5a5a5a',
-  placeholder: '#6a6a6a',
+  muted: '#a3a3a3',
+  faint: '#8a8a8a',
+  placeholder: '#8a8a8a',
   line: '#1c1c1c',
   track: '#2a2a2a',        // pastilles / barres vides
   accent: '#00d64f',

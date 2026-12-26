@@ -131,7 +131,7 @@ export default function ClientDetailScreen() {
       {
         text: 'Offrir',
         onPress: async () => {
-          const r = await api.redeemReward(client.id, rw.pts);
+          const r = await api.redeemReward(client.id, rw.pts, rw.t);
           if (r.ok) {
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
             setClient(r.client);

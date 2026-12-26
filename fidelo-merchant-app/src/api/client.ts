@@ -235,8 +235,9 @@ export function adjustPoints(cid: string, delta: number) {
 }
 
 /* `rw` = coût en points de la récompense choisie (pas un index). */
-export function redeemReward(cid: string, rw: number) {
-  return apiCall<ClientResult & { reward: Reward }>('redeem', { cid, rw });
+/* `t` (libellé) départage deux récompenses au même prix. */
+export function redeemReward(cid: string, rw: number, t: string) {
+  return apiCall<ClientResult & { reward: Reward }>('redeem', { cid, rw, t });
 }
 
 /* Note sur un client (démo : canal gratuit push/WhatsApp géré ailleurs). */
@@ -304,6 +305,7 @@ export function setSettings(fields: {
   refBonus?: number;
   nfcDayMax?: number;
   proxMsg?: string;
+  couleur?: string;
   wbOn?: boolean;
   wbDays?: number;
   wbGift?: number;
@@ -566,9 +568,9 @@ export function errorText(r: ApiResult, fallback = 'Une erreur est survenue. Ré
     case 'network':
       return 'Connexion impossible. Vérifiez votre réseau.';
     case 'quota':
-      return 'Votre formule a atteint son nombre maximum de clients. Vos clients actuels restent intacts.';
+      return 'Vous avez atteint le maximum de 20 clients du mois offert. Vos clients actuels restent intacts. Voir Réglages → Nos offres.';
     case 'expired':
-      return 'Votre espace est en lecture seule : vos clients et leurs points sont conservés.';
+      return 'Compte en pause : vos clients et leurs points sont conservés. Choisissez une formule dans Réglages → Nos offres pour reprendre.';
     case 'suspended':
       return 'Ce compte est suspendu. Contactez le support.';
     case 'ratelimit':

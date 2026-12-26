@@ -1,10 +1,23 @@
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import * as api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { PlaceSearch } from '../../components/PlaceSearch';
 import { Button, Chip, Field, Label, Message, NavBar, Row, Screen, Sub, Title, Toggle } from '../../components/ui';
-import { spacing } from '../../theme/theme';
+import { colors, fonts, spacing } from '../../theme/theme';
+
+/* Mêmes valeurs que CARTE_COULEURS (lib.php). '' = couleur automatique. */
+const COULEURS: [string, string, string][] = [
+  ['', 'Auto', '#2a2a2a'],
+  ['vert', 'Vert', '#1E9E57'],
+  ['nuit', 'Nuit', '#4A5568'],
+  ['ocean', 'Océan', '#2F7FC1'],
+  ['violet', 'Violet', '#8456D6'],
+  ['rose', 'Rose', '#CF4F88'],
+  ['bordeaux', 'Bordeaux', '#B23A55'],
+  ['orange', 'Orange', '#D9742A'],
+  ['cafe', 'Café', '#A8763F'],
+];
 
 function Choice({ value, onChange, labels, values }: { value: number; onChange: (n: number) => void; labels: string[]; values?: number[] }) {
   return (
@@ -25,6 +38,7 @@ export default function ShopInfoScreen() {
   const [refBonus, setRefBonus] = useState((shop?.refBonus as number) ?? 1);
   const [proxMsg, setProxMsg] = useState((shop?.proxMsg as string) ?? '');
   const [nfcDayMax, setNfcDayMax] = useState((shop?.nfcDayMax as number) ?? 1);
+  const [couleur, setCouleur] = useState((shop?.couleur as string) ?? '');
   const [changingPlace, setChangingPlace] = useState(false);
   const placeAddr = (shop?.address as string) || '';
   const hasPlace = !!shop?.placeId && !changingPlace;
@@ -53,7 +67,7 @@ export default function ShopInfoScreen() {
     }
     setSaving(true);
     setMsg(null);
-    const r = await api.setSettings({ name: name.trim(), owner: owner.trim(), welcomeBonus, refBonus, nfcDayMax, proxMsg: proxMsg.trim(), city: city.trim(), goal: Math.max(1, parseInt(goal, 10) || 25), googleReview: googleReview.trim(), birthdayGift });
+    const r = await api.setSettings({ name: name.trim(), owner: owner.trim(), welcomeBonus, refBonus, nfcDayMax, proxMsg: proxMsg.trim(), couleur, city: city.trim(), goal: Math.max(1, parseInt(goal, 10) || 25), googleReview: googleReview.trim(), birthdayGift });
     setSaving(false);
     if (r.ok) {
       setMsg({ ok: true, text: 'Modifications enregistrées.' });
@@ -101,6 +115,23 @@ export default function ShopInfoScreen() {
         placeholder="ex : Marhba ! Votre café vous attend ☕"
         maxLength={120}
       />
+      <Label style={{ marginTop: spacing(7) }}>Couleur de la carte</Label>
+      <Sub>Sur la carte de vos clients, votre logo automatique et Google Wallet.</Sub>
+      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing(3), paddingHorizontal: spacing(6), marginTop: spacing(3) }}>
+        {COULEURS.map(([id, nom, c]) => (
+          <Pressable
+            key={nom}
+            accessibilityRole="radio"
+            accessibilityLabel={nom}
+            accessibilityState={{ checked: couleur === id }}
+            onPress={() => setCouleur(id)}
+            style={{ width: 64, alignItems: 'center' }}
+          >
+            <View style={{ width: 48, height: 48, borderRadius: 24, borderWidth: 3, borderColor: couleur === id ? colors.accent : colors.bg, backgroundColor: c }} />
+            <Text style={{ fontFamily: fonts.medium, fontSize: 12, color: couleur === id ? colors.text : colors.muted, marginTop: 4 }}>{nom}</Text>
+          </Pressable>
+        ))}
+      </View>
       <Label style={{ marginTop: spacing(7) }}>Cadeau de bienvenue</Label>
       <Sub>Points offerts à l’inscription d’un nouveau client.</Sub>
       <Choice value={welcomeBonus} onChange={setWelcomeBonus} labels={['Aucun', '+1', '+2', '+3']} />

@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
+import { BASE_URL } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { saveLastEmail, getLastEmail } from '../storage/secure';
 import { Button, Field, Icon, Message, Screen, Sub, Title } from '../components/ui';
 import { Logo } from '../components/Logo';
-import { SupportButton, SupportSheet } from '../components/Support';
+import { SupportButton } from '../components/Support';
 import { colors, fonts, spacing } from '../theme/theme';
 
 const ERROR_LABELS: Record<string, string> = {
@@ -21,7 +22,6 @@ export default function LoginScreen() {
   const [show, setShow] = useState(false);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [help, setHelp] = useState(false);
 
   useEffect(() => {
     getLastEmail().then((v) => {
@@ -86,10 +86,9 @@ export default function LoginScreen() {
       />
       <Message text={err} />
 
-      <Pressable onPress={() => setHelp(true)} style={{ alignSelf: 'flex-end', paddingHorizontal: spacing(7), paddingTop: spacing(4) }}>
+      <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`${BASE_URL}/motdepasse.php`)} style={{ alignSelf: 'flex-end', paddingHorizontal: spacing(7), paddingTop: spacing(4) }}>
         <Text style={{ fontFamily: fonts.semibold, fontSize: 16, color: colors.accent }}>Mot de passe oublié ?</Text>
       </Pressable>
-      <SupportSheet visible={help} onClose={() => setHelp(false)} />
     </Screen>
   );
 }
