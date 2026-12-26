@@ -851,6 +851,7 @@ function shop_public(array $s): array {
     'id'      => $s['id'],
     'name'    => $s['name'],
     'type'    => $s['type'] ?? 'Commerce',
+    'couleur' => couleur_ok($s['couleur'] ?? ''),
     'city'    => $s['city'] ?? '',
     'email'   => $s['email'],
     'goal'    => $s['goal'] ?? 25,
@@ -984,6 +985,7 @@ function shop_create(array &$db, array $in): array {
     'city'     => mb_substr(trim($in['city'] ?? ''), 0, 60),
     'owner'    => mb_substr(trim($in['owner'] ?? ''), 0, 60),
     'email'    => $email,
+    'couleur'  => couleur_ok($in['couleur'] ?? ''),
     'passHash' => password_hash($pass, PASSWORD_DEFAULT),
     'pinHash'  => password_hash($pin, PASSWORD_DEFAULT),
     'devices'  => [],
@@ -1151,7 +1153,22 @@ function bday_gifts_process(array &$ref, int $t): int {
 }
 
 /* ---------- palette du commerce ---------- */
+/* Couleurs proposées au commerçant : clé => [nom, foncé, clair]. Le même choix
+   sert à la carte web, au logo automatique et à Google Wallet.
+   ⚠️ Mêmes valeurs dans essai.js (aperçu de la page d'accueil). */
+const CARTE_COULEURS = [
+  'vert'     => ['Vert',     '#0B4A2A', '#1E9E57'],
+  'nuit'     => ['Nuit',     '#12161D', '#4A5568'],
+  'ocean'    => ['Océan',    '#0B2F52', '#2F7FC1'],
+  'violet'   => ['Violet',   '#35205E', '#8456D6'],
+  'rose'     => ['Rose',     '#6B1D4A', '#CF4F88'],
+  'bordeaux' => ['Bordeaux', '#561426', '#B23A55'],
+  'orange'   => ['Orange',   '#7A3208', '#D9742A'],
+  'cafe'     => ['Café',     '#4A2E1A', '#A8763F'],
+];
+function couleur_ok($c): string { return is_string($c) && isset(CARTE_COULEURS[$c]) ? $c : ''; }
 function brand_colors(array $shop): array {
+  if (($c = couleur_ok($shop['couleur'] ?? '')) !== '') return [CARTE_COULEURS[$c][1], CARTE_COULEURS[$c][2]];
   $byType = [
     'Café'        => ['#5B3A1E', '#A8763F'],
     'Restaurant'  => ['#7A2E2E', '#C06A4A'],
@@ -1173,6 +1190,7 @@ function monogram(string $name): string {
   $w = preg_split('/[\s\-\']+/u', trim($name), -1, PREG_SPLIT_NO_EMPTY);
   $out = '';
   foreach ($w as $x) {
+    $x = preg_replace('/^[^\p{L}\p{N}]+/u', '', $x) ?? $x;   // « "Léa" » → L
     if (mb_strlen($x) < 2) continue;
     $out .= mb_strtoupper(mb_substr($x, 0, 1));
     if (mb_strlen($out) >= 2) break;

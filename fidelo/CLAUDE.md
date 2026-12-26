@@ -1243,3 +1243,21 @@ envoi sous un nom provisoire `.php`, comparaison, puis renommage ; jamais `data/
 - Sur le Mac : `refonte2.py`, sortie `film-tel/`, version précédente dans
   `sauvegardes/avant-film-tel/` (accueil.php, accueil3.js, fidelo3-scene.js).
 - Fluidité non mesurée sur un vrai téléphone.
+
+### Démarrage fluide + nouvelle ouverture du film (26/12/2026, EN LIGNE)
+Au chargement, `#stage` montre tout de suite la première image du film
+(`film-portrait.webp` / `film-paysage.webp`), la 3D se prépare par petites
+tranches puis apparaît en fondu ; l'ancienne carte en papier (`#fallback`) est
+cachée sauf échec 3D. Scène 0 = plante en fleur, carte lumineuse, guirlandes.
+Si la scène 0 change, refaire les deux images (Mac : `film-dep/affiche.mjs`).
+Retour arrière : Mac `sauvegardes/avant-ouverture/`.
+
+### Couleur de carte au choix + « Essayez votre carte » (26/12/2026)
+- `CARTE_COULEURS` (lib.php, 8 couleurs) ; champ `couleur` du commerce ('' =
+  automatique selon le type). `brand_colors()` et `gw_color()` le lisent : carte
+  web, logo automatique et Google Wallet suivent. Choix à l'inscription
+  (`?nom=…&couleur=…` préremplit) et dans Réglages (`settings_set couleur`,
+  `brandAt` avance pour régénérer le logo). App mobile : pas encore d'écran.
+- Accueil : section `#essai` + `essai.js` (marketing, hors git), aperçu local,
+  rien n'est envoyé. Mêmes valeurs de couleurs que lib.php : changer les deux.
+

@@ -30,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       $r = trim($_POST['owner'] ?? '') === '' ? ['ok' => false, 'error' => 'owner'] : shop_create($db, [
         'owner' => $_POST['owner'] ?? '', 'place' => $place,
         'name' => $_POST['name'] ?? '', 'type' => $_POST['type'] ?? 'Commerce',
-        'city' => $_POST['city'] ?? '', 'email' => $_POST['email'] ?? '',
+        'couleur' => $_POST['couleur'] ?? '', 'city' => $_POST['city'] ?? '', 'email' => $_POST['email'] ?? '',
         'pass' => $_POST['pass'] ?? '', 'pin' => $_POST['pin'] ?? '',
       ]);
       if (!$r['ok']) db_save($db);   // garde le compteur anti-abus (shop_create n'a rien modifié)
@@ -49,7 +49,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
   }
 }
-$old = fn($k) => e($_POST[$k] ?? '');
+$old = fn($k) => e(is_string($_POST[$k] ?? '') ? ($_POST[$k] ?? '') : '');
+/* Carte essayée sur la page d'accueil : nom et couleur arrivent dans le lien. */
+$nomEssai = $_POST['name'] ?? ($_GET['nom'] ?? ''); $nomEssai = is_string($nomEssai) ? mb_substr(trim($nomEssai), 0, 60) : '';
+$couleur = couleur_ok($_POST['couleur'] ?? ($_GET['couleur'] ?? ''));
 $types = ['Café','Restaurant','Boulangerie','Salon','Commerce'];
 $te = ['Café'=>'☕','Restaurant'=>'🍽️','Boulangerie'=>'🥐','Salon'=>'💈','Commerce'=>'🛍️'];
 $curType = $_POST['type'] ?? 'Café';
@@ -76,6 +79,8 @@ h1{font-size:clamp(26px,5vw,34px);margin:8px 0 6px}.lead{color:var(--muted);font
 .hint{font-size:12px;color:var(--faint);margin-top:5px}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .chips{display:flex;flex-wrap:wrap;gap:9px}.chip{padding:10px 14px;border-radius:11px;border:1.5px solid var(--line);background:var(--card);font-size:14px;font-weight:500;color:var(--muted)}
 .chip.on{border-color:var(--em);background:color-mix(in srgb,var(--em) 10%,var(--card));color:var(--em-d);font-weight:600}
+.couls{display:flex;flex-wrap:wrap;gap:10px}.couls button{width:44px;height:44px;border-radius:50%;border:0;box-shadow:0 0 0 1.5px var(--line)}.couls button[aria-pressed=true]{box-shadow:0 0 0 3px #000,0 0 0 5.5px #00d64f}
+@media(max-width:480px){.couls{display:grid;grid-template-columns:repeat(4,44px);gap:12px 18px}}
 .sep{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin:22px 0 12px;padding-top:16px;border-top:1px solid var(--line)}
 .code{max-width:150px;text-align:center;letter-spacing:.5em;font-family:var(--mono);font-size:20px;font-weight:600}
 .btn{width:100%;padding:15px;border-radius:13px;background:var(--em-btn);color:#fff;font-weight:700;font-size:15px;margin-top:8px}.btn:hover{background:#00b843}
@@ -113,7 +118,7 @@ h1{font-size:clamp(26px,5vw,34px);margin:8px 0 6px}.lead{color:var(--muted);font
     <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
     <div class="two">
       <div class="f"><label>Votre nom <span class="req">*</span></label><input class="inp" name="owner" value="<?= $old('owner') ?>" placeholder="Prénom Nom" autocomplete="name" maxlength="60" required></div>
-      <div class="f"><label>Nom du commerce <span class="req">*</span></label><input class="inp" name="name" id="shopName" value="<?= $old('name') ?>" placeholder="Ex. Café des Amis" autocomplete="organization" required></div>
+      <div class="f"><label>Nom du commerce <span class="req">*</span></label><input class="inp" name="name" id="shopName" value="<?= e($nomEssai) ?>" placeholder="Ex. Café des Amis" autocomplete="organization" required></div>
     </div>
     <?php if ($placesOn): ?>
     <div class="f gplace" id="gPlace">
@@ -129,6 +134,10 @@ h1{font-size:clamp(26px,5vw,34px);margin:8px 0 6px}.lead{color:var(--muted);font
       <div class="chips" id="chips">
         <?php foreach($types as $t): ?><button type="button" class="chip <?= $t===$curType?'on':'' ?>" data-t="<?= e($t) ?>"><?= $te[$t] ?> <?= e($t) ?></button><?php endforeach; ?>
       </div><input type="hidden" name="type" id="typeInp" value="<?= e($curType) ?>"></div>
+    <div class="f"><label id="coulL">Couleur de votre carte <span style="font-weight:400;color:var(--muted)">(modifiable plus tard)</span></label>
+      <div class="couls" id="couls" role="group" aria-labelledby="coulL">
+        <?php foreach (CARTE_COULEURS as $k => $c): ?><button type="button" data-c="<?= $k ?>" aria-label="<?= e($c[0]) ?>" title="<?= e($c[0]) ?>" aria-pressed="<?= $k === $couleur ? 'true' : 'false' ?>" style="background:linear-gradient(140deg,<?= $c[1] ?> 25%,<?= $c[2] ?>)"></button><?php endforeach; ?>
+      </div><input type="hidden" name="couleur" id="coulInp" value="<?= e($couleur) ?>"></div>
     <div class="two">
       <div class="f"><label>Ville</label><input class="inp" name="city" value="<?= $old('city') ?>" placeholder="Votre ville"><div class="hint">Optionnel.</div></div>
       <div class="f"><label>E-mail <span class="req">*</span></label><input class="inp" name="email" type="email" value="<?= $old('email') ?>" placeholder="vous@exemple.fr" required></div>
@@ -174,6 +183,7 @@ h1{font-size:clamp(26px,5vw,34px);margin:8px 0 6px}.lead{color:var(--muted);font
 <script>
 const $=s=>document.querySelector(s);
 $('#chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;document.querySelectorAll('#chips .chip').forEach(c=>c.classList.remove('on'));b.classList.add('on');$('#typeInp').value=b.dataset.t;};
+$('#couls').onclick=e=>{const b=e.target.closest('button');if(!b)return;const on=b.getAttribute('aria-pressed')==='true';document.querySelectorAll('#couls button').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed',String(!on));$('#coulInp').value=on?'':b.dataset.c;};
 <?php if ($placesOn): ?>
 /* Recherche Google Places : le serveur interroge Google et garde les
    résultats en session ; on ne renvoie que le placeId choisi. */

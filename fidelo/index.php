@@ -126,6 +126,8 @@ background:radial-gradient(70% 45% at 78% 8%,rgba(0,214,79,.18),transparent 60%)
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(16px);background:var(--deep);color:#eef7f2;padding:12px 18px;border-radius:12px;font-size:14px;font-weight:500;z-index:100;opacity:0;transition:.3s;pointer-events:none;max-width:90vw;text-align:center}.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .flogo{width:1.35em;height:1.35em;display:inline-block;vertical-align:-.32em;margin-right:.32em}
+#sCoul button{box-shadow:0 0 0 1.5px var(--line)}#sCoul button[aria-pressed=true]{box-shadow:0 0 0 3px #000,0 0 0 5.5px #00d64f}
+@media(max-width:480px){#sCoul{display:grid!important;grid-template-columns:repeat(4,44px);gap:12px 18px!important}}
 </style><link rel="stylesheet" href="cash-theme.css?v=3">
 </head><body>
 
@@ -987,6 +989,7 @@ function menuRead(){
 }
 
 /* RÉGLAGES */
+const COULEURS=<?= json_encode(array_map(fn($k, $c) => [$k, $c[0], $c[1], $c[2]], array_keys(CARTE_COULEURS), CARTE_COULEURS), JSON_UNESCAPED_UNICODE) ?>;
 $('#btnSet').onclick=()=>{sheet(`<h3 style="font-size:18px">Réglages</h3>
   <label style="display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:12px 0 6px">Nom du commerce</label>
   <input class="field" id="sName" value="${esc(SHOP.name)}">
@@ -1010,6 +1013,9 @@ $('#btnSet').onclick=()=>{sheet(`<h3 style="font-size:18px">Réglages</h3>
   <select class="field" id="sRef">${[0,1,2,3].map(n=>`<option value="${n}" ${(SHOP.refBonus??1)===n?'selected':''}>${n?'+'+n+' point'+(n>1?'s':'')+' chacun':'Désactivé'}</option>`).join('')}</select>
   <label style="display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:12px 0 6px">🏷️ Badge NFC <span style="font-weight:400;color:var(--faint)">(points maximum par client et par jour via le badge)</span></label>
   <select class="field" id="sNfcMax">${[1,2,3,5,0].map(n=>`<option value="${n}" ${(SHOP.nfcDayMax??1)===n?'selected':''}>${n?n+' point'+(n>1?'s':'')+' par jour':'Sans limite (90 s entre deux points)'}</option>`).join('')}</select>
+  <label style="display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:14px 0 8px" id="sCoulL">🎨 Couleur de la carte</label>
+  <div id="sCoul" role="group" aria-labelledby="sCoulL" style="display:flex;flex-wrap:wrap;gap:10px">${COULEURS.map(c=>`<button type="button" data-c="${c[0]}" aria-label="${c[1]}" title="${c[1]}" aria-pressed="${(SHOP.couleur||'')===c[0]}" style="width:44px;height:44px;border-radius:50%;border:0;background:linear-gradient(140deg,${c[2]} 25%,${c[3]})"></button>`).join('')}</div>
+  <div style="font-size:12px;color:var(--muted);margin-top:6px">Carte de vos clients, logo automatique et Google Wallet. Sans choix, la couleur suit votre type de commerce.</div>
   <label style="display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:14px 0 6px">Logo du commerce</label>
   <div style="display:flex;align-items:center;gap:12px">
     <img id="sLogoImg" src="${BASE}/brand.php?s=${SHOP.id}&t=logo&v=${Date.now()}" alt=""
@@ -1034,7 +1040,8 @@ $('#btnSet').onclick=()=>{sheet(`<h3 style="font-size:18px">Réglages</h3>
   <button class="btn btn-g" id="sDedup" style="width:100%;margin-top:8px">🧹 Fusionner les doublons</button>
   <button class="btn btn-g" id="sOut" style="width:100%;margin-top:8px">Se déconnecter</button>
   <div style="text-align:center;margin-top:12px"><button class="link" id="sInstall" style="color:var(--em)">📲 Ajouter à l'écran d'accueil</button></div>`);
-  $('#sOk').onclick=async()=>{const r=await api('settings_set',{name:$('#sName').value,owner:$('#sOwner').value.trim(),proxMsg:$('#sProx').value.trim(),welcomeBonus:$('#sWelcome').value,refBonus:$('#sRef').value,nfcDayMax:$('#sNfcMax').value,goal:$('#sGoal').value,googleReview:$('#sGrev').value.trim(),birthdayGift:$('#sBdayGift').checked?'1':'0'});
+  $('#sCoul').onclick=e=>{const b=e.target.closest('button');if(!b)return;const on=b.getAttribute('aria-pressed')==='true';document.querySelectorAll('#sCoul button').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed',String(!on));};
+  $('#sOk').onclick=async()=>{const r=await api('settings_set',{name:$('#sName').value,couleur:$('#sCoul [aria-pressed=true]')?.dataset.c||'',owner:$('#sOwner').value.trim(),proxMsg:$('#sProx').value.trim(),welcomeBonus:$('#sWelcome').value,refBonus:$('#sRef').value,nfcDayMax:$('#sNfcMax').value,goal:$('#sGoal').value,googleReview:$('#sGrev').value.trim(),birthdayGift:$('#sBdayGift').checked?'1':'0'});
     if(r.ok){SHOP=r.shop;$('#hShop').textContent=SHOP.name;$('#hIc').textContent=initials(SHOP.name);toast('✓ Enregistré');closeSheet();}
     else toast(r.error==='googleReview'?'Lien Google invalide':'Erreur');};
   if(PLACES_ON)placeWire();

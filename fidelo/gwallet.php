@@ -104,6 +104,7 @@ function gw_brand(array $shop, string $kind): string {
 /* Couleur de la carte : chaque commerce a la sienne (par type, sinon
    dérivée de son identifiant) — deux commerces ne se ressemblent pas. */
 function gw_color(array $shop): string {
+  if (couleur_ok($shop['couleur'] ?? '') !== '') return brand_colors($shop)[0];   // choisie par le commerçant
   $byType = ['Café' => '#5B3A1E', 'Restaurant' => '#7A2E2E', 'Boulangerie' => '#8A5A12',
              'Salon' => '#3B2A55', 'Commerce' => '#123B4A'];
   $t = $shop['type'] ?? '';

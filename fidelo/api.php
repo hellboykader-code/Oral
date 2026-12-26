@@ -637,6 +637,9 @@ case 'settings_set': {
   if (isset($_POST['name'])) { $n=trim($_POST['name']); if($n!=='') $ref['name']=mb_substr($n,0,60); }
   if (isset($_POST['goal'])) $ref['goal']=max(1,min(100000,(int)$_POST['goal']));
   if (isset($_POST['city'])) $ref['city']=mb_substr(trim($_POST['city']),0,60);
+  // Couleur de la carte ('' = automatique) : le logo et le bandeau sont redessinés.
+  if (isset($_POST['couleur'])) { $c = couleur_ok($_POST['couleur']);
+    if ($c !== ($ref['couleur'] ?? '') && ($c !== '' || $_POST['couleur'] === '')) { $ref['couleur'] = $c; $ref['brandAt'] = max(now(), (int)($ref['brandAt'] ?? 0) + 1); } }
   if (isset($_POST['googleReview'])) {
     $gr = trim($_POST['googleReview']);
     if ($gr !== '' && (strlen($gr) > 300 || !web_url_ok($gr))) json_out(['ok'=>false,'error'=>'googleReview'],400);
