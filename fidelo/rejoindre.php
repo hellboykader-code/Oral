@@ -61,7 +61,7 @@ if ($shop && $_SERVER['REQUEST_METHOD'] === 'POST') {
       if (shop_readonly($db, $shop)) { $err = "Ce commerce n'accepte pas de nouvelle carte pour le moment."; goto fin_post; }
       $q = quota_restant($shop, count(real_clients($shop['clients'] ?? [])));
       if ($q !== null && $q <= 0) {
-        $err = "Ce commerce a atteint le nombre de cartes de son offre. Demandez-lui de vous inscrire directement.";
+        $err = "Ce commerce ne peut pas créer de nouvelle carte pour le moment. Parlez-en au commerçant.";
         goto fin_post;
       }
       $card = unique_card($db);
@@ -113,9 +113,9 @@ form{margin-top:26px}label{display:block;font-size:13px;font-weight:600;color:rg
 .foot{margin-top:auto;padding-top:26px;text-align:center;font-size:12px;color:rgba(238,247,242,.45)}
 .empty{text-align:center;margin-top:20vh}
 .flogo{width:1.35em;height:1.35em;display:inline-block;vertical-align:-.32em;margin-right:.32em}
-</style><link rel="stylesheet" href="cash-theme.css?v=3">
+</style><link rel="stylesheet" href="cash-theme.css?v=4">
 </head><body>
-<div class="wrap">
+<div class="wrap" role="main">
   <div class="brand"><svg class="flogo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#00d64f"/><path d="M11 8h11v3.6h-7v3.4h5v3.5h-5V24h-4z" fill="#000"/><circle cx="22" cy="16.8" r="2.1" fill="#fff"/></svg>Fidelo</div>
   <?php if(!$shop): ?>
     <div class="empty"><h2 style="color:#fff">Lien invalide</h2><p style="color:rgba(238,247,242,.7);margin-top:10px">Ce QR ne correspond à aucun commerce. Demandez au personnel de vous en présenter un valide.</p></div>

@@ -128,11 +128,11 @@ background:radial-gradient(70% 45% at 78% 8%,rgba(0,214,79,.18),transparent 60%)
 .flogo{width:1.35em;height:1.35em;display:inline-block;vertical-align:-.32em;margin-right:.32em}
 #sCoul button{box-shadow:0 0 0 1.5px var(--line)}#sCoul button[aria-pressed=true]{box-shadow:0 0 0 3px #000,0 0 0 5.5px #00d64f}
 @media(max-width:480px){#sCoul{display:grid!important;grid-template-columns:repeat(4,44px);gap:12px 18px!important}}
-</style><link rel="stylesheet" href="cash-theme.css?v=3">
+</style><link rel="stylesheet" href="cash-theme.css?v=4">
 </head><body>
 
 <!-- ===================== LOCK ===================== -->
-<div id="lock">
+<div id="lock" role="main">
   <div class="brand"><svg class="flogo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#00d64f"/><path d="M11 8h11v3.6h-7v3.4h5v3.5h-5V24h-4z" fill="#000"/><circle cx="22" cy="16.8" r="2.1" fill="#fff"/></svg>Fidelo</div>
   <div class="lshop"><div class="ic" id="lIc"><svg viewBox="0 0 32 32" width="40" height="40" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#00d64f"/><path d="M11 8h11v3.6h-7v3.4h5v3.5h-5V24h-4z" fill="#000"/><circle cx="22" cy="16.8" r="2.1" fill="#fff"/></svg></div><div><div class="nm" id="lShop">Fidelo</div><div class="sb">ESPACE COMMERÇANT</div></div></div>
 
@@ -179,14 +179,14 @@ background:radial-gradient(70% 45% at 78% 8%,rgba(0,214,79,.18),transparent 60%)
 <div id="app">
   <div class="ahead"><div class="row">
     <div class="av" id="hIc">·</div>
-    <div style="flex:1"><div class="nm" id="hShop">Fidelo</div><div class="sb">Espace commerçant <span id="qBadge" style="color:var(--or-l);font-weight:600"></span></div></div>
+    <div style="flex:1"><div class="nm" id="hShop" role="heading" aria-level="1">Fidelo</div><div class="sb">Espace commerçant <span id="qBadge" style="color:var(--or-l);font-weight:600"></span></div></div>
     <button class="set" id="btnOffers" aria-label="Nos offres" title="Nos offres" style="margin-right:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#eaf5f0" stroke-width="2" stroke-linejoin="round"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg></button>
     <button class="set" id="btnInbox" aria-label="Annonces et messages" title="Annonces et messages" style="margin-right:8px;position:relative"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#eaf5f0" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M21 8V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h9"/><path d="M3 7l9 6 9-6"/><circle cx="19" cy="17" r="4" fill="#ff5a4f" stroke="none" style="display:none" id="inboxDot"/></svg></button>
     <button class="set" id="btnInstall" aria-label="Installer l'app" title="Ajouter à l'écran d'accueil" style="margin-right:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#eaf5f0" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></button>
     <button class="set" id="btnSet" aria-label="Réglages"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#eaf5f0" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 6.6 19.4l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0-1.1-2.7H2a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 4.6 7.4l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9.4A1.6 1.6 0 0 0 10.5 3.6V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9.4a1.6 1.6 0 0 0 1.5 1.1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1.5z"/></svg></button>
   </div></div>
 
-  <div class="wrap">
+  <div class="wrap" role="main">
     <!-- ACCUEIL -->
     <div class="screen on" data-s="home">
       <div id="kitBox"></div>
@@ -236,7 +236,7 @@ background:radial-gradient(70% 45% at 78% 8%,rgba(0,214,79,.18),transparent 60%)
     <button data-nav="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l3-3 3 3 4-5"/></svg>Stats</button>
   </div>
 
-  <div class="sheet" id="sheet"><div class="card" id="sheetC"></div></div>
+  <div class="sheet" id="sheet"><div class="card" id="sheetC" role="dialog" aria-modal="true" tabindex="-1" style="outline:none"></div></div>
   <div class="ptA" id="ptA"><div class="coin">+1</div></div>
 
   <!-- Aide rapide : un souci ? contacter AK DEV directement sur WhatsApp. -->
@@ -246,7 +246,7 @@ background:radial-gradient(70% 45% at 78% 8%,rgba(0,214,79,.18),transparent 60%)
   </a>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 const BASE=<?= json_encode($BASE) ?>;
@@ -258,17 +258,24 @@ let SHOP=null;
 const initials=n=>(n||'?').trim().split(/\s+/).map(w=>(w.match(/[\p{L}\p{N}]/u)||[''])[0]).join('').slice(0,2).toUpperCase()||'?';   // lettres/chiffres seulement : sûr dans du HTML
 let tT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),2400);}
 
-async function api(a,data={}){
+async function api(a,data={},rejoue=false){
   const b=new URLSearchParams({a,...data});
-  const r=await fetch(BASE+'/api.php',{method:'POST',headers:{'X-CSRF':CSRF,'Content-Type':'application/x-www-form-urlencoded'},body:b});
-  const j=await r.json().catch(()=>({ok:false,error:'net'}));
-  if(j&&j.error==='expired'){toast(j.message||'Abonnement arrêté');if(SHOP&&SHOP.alert==='quota_off')openOffers(j.message);}
+  /* Réseau coupé : fetch REJETTE. On renvoie « net » au lieu de laisser l'erreur
+     remonter, sinon ni la file hors ligne ni les messages ne s'exécutent. */
+  let j=null;
+  try{const r=await fetch(BASE+'/api.php',{method:'POST',headers:{'X-CSRF':CSRF,'Content-Type':'application/x-www-form-urlencoded'},body:b});j=await r.json();}catch(e){}
+  if(!j||typeof j!=='object')j={ok:false,error:'net'};
   if(j.csrf)CSRF=j.csrf;
+  if(j.error==='csrf'&&j.csrf&&!rejoue)return api(a,data,true);      // page restée ouverte longtemps : jeton neuf, on rejoue une fois
+  if(j.error==='expired'){toast(j.message||'Abonnement arrêté');if(SHOP&&(SHOP.plan||'decouverte')==='decouverte'){SHOP.alert='quota_off';openOffers(j.message);}}
   if(j.error==='suspended'){showSuspended();}
   /* session coupée à distance (mot de passe changé, appareil retiré) → écran de connexion */
   if(j.error==='auth'&&SHOP){SHOP=null;location.reload();}
   return j;
 }
+/* Motif réel d'un refus (message du serveur d'abord), jamais un « Erreur » nu si on sait. */
+const ERR={net:'Pas de connexion — réessayez',ratelimit:'Trop de tentatives, réessayez dans un instant',csrf:'Session expirée, réessayez',notfound:'Client introuvable'};
+const errTxt=(r,d='Erreur, réessayez')=>(r&&(r.message||ERR[r.error]))||d;
 function showSuspended(){
   document.body.innerHTML='<div style="position:fixed;inset:0;display:grid;place-items:center;padding:30px;text-align:center;background:linear-gradient(168deg,#000000,#0b0b0b);color:#eef7f2;font-family:var(--body)">'
    +'<div><div style="font-size:46px">🔒</div><h2 style="font-family:var(--disp);color:#fff;margin-top:14px">Compte suspendu</h2>'
@@ -347,7 +354,7 @@ async function submitPin(){
   if(r.ok){SHOP=r.shop;$('#lock').style.display='none';enterApp();return;}
   $('#dots').classList.add('err');
   $('#pinMsg').textContent = r.error==='locked'?'Trop d\'essais — connectez-vous par mot de passe.'
-    : r.error==='nodevice'?'Appareil non reconnu — mot de passe requis.':'Code incorrect.';
+    : r.error==='nodevice'?'Appareil non reconnu — mot de passe requis.':ERR[r.error]||'Code incorrect.';
   if(r.error==='locked'||r.error==='nodevice')setTimeout(()=>lockShow('lPass'),900);
   setTimeout(()=>{$('#dots').classList.remove('err');pin='';renderDots();},450);
 }
@@ -357,7 +364,7 @@ $('#passBtn').onclick=async()=>{
   $('#passBtn').disabled=true;
   const r=await api('login',{email,pass});$('#passBtn').disabled=false;
   if(r.ok){SHOP=r.shop;$('#lShop').textContent=r.shop.name;$('#lIc').textContent=initials(r.shop.name);$('#lock').style.display='none';enterApp();setTimeout(offerFace,900);}
-  else $('#passMsg').textContent = r.error==='ratelimit'?'Trop de tentatives, réessayez plus tard.':'E-mail ou mot de passe incorrect.';
+  else $('#passMsg').textContent = r.error==='ratelimit'?'Trop de tentatives, réessayez plus tard.':ERR[r.error]||'E-mail ou mot de passe incorrect.';
 };
 
 /* ---------------- APP ---------------- */
@@ -365,9 +372,10 @@ function enterApp(){
   $('#lock').style.display='none';        // toujours masquer le verrou en entrant
   $('#app').classList.add('on');
   $('#hShop').textContent=SHOP.name;$('#hIc').textContent=initials(SHOP.name);
-  if(SHOP.alert)showAlertBanner(SHOP.alert);
-  if(SHOP.alert==='quota_off')openOffers(QUOTA_OFF);
-  loadHome();renderRewards();qBadge();flushQueue();renderKit();kitReturn();
+  const paye=new URLSearchParams(location.search).get('paid')==='1';     // retour de Stripe : pas d'alerte « suspendu » à quelqu'un qui vient de payer
+  if(SHOP.alert&&!paye)showAlertBanner(SHOP.alert);
+  if(SHOP.alert==='quota_off'&&!paye)openOffers(QUOTA_OFF);
+  loadHome();renderRewards();qBadge();flushQueue();renderKit();kitReturn();payReturn();
 }
 /* ---- Kit comptoir (1 badge NFC + 1 carte de comptoir NFC), 19 € — indispensable pour démarrer ---- */
 const KIT_ST={paye:'Payé — en préparation',expedie:'En route 📦',pret:'Prêt à retirer ✅',remis:'Reçu'};
@@ -418,6 +426,22 @@ async function kitReturn(){
   toast('✓ Paiement reçu — merci !');
   for(let i=0;i<6&&!SHOP.kit;i++){await new Promise(r=>setTimeout(r,2500));const m=await api('me');if(m.auth&&m.shop)SHOP=m.shop;}
   renderKit();
+}
+/* Retour d'un paiement de formule : la confirmation de Stripe arrive parfois
+   quelques secondes après la page → on attend, puis on ouvre tout sans recharger. */
+async function payReturn(){
+  const p=new URLSearchParams(location.search),q=p.get('paid'); if(q===null)return;
+  const vise=p.get('plan')||''; history.replaceState(null,'',location.pathname);
+  if(q!=='1'){toast('Paiement annulé — rien n\'a été débité');return;}
+  const pret=()=>vise?SHOP.plan===vise:(SHOP.plan||'decouverte')!=='decouverte';
+  if(!pret())sheet(`<h3 style="font-size:20px">✓ Paiement reçu, merci !</h3>
+    <p id="payAtt" role="status" style="font-size:14px;color:var(--muted);margin-top:10px;line-height:1.5">Nous activons votre formule, quelques secondes…</p>
+    <button class="btn btn-g" style="width:100%;margin-top:16px" onclick="closeSheet()">Fermer</button>`);
+  for(let i=0;i<12&&!pret();i++){await new Promise(r=>setTimeout(r,i<3?1500:2500));const m=await api('me');if(m.auth&&m.shop)SHOP=m.shop;}
+  if(!pret()){const e=$('#payAtt');if(e)e.textContent='La confirmation prend plus de temps que prévu. Votre paiement est bien enregistré : rouvrez cette page dans quelques minutes, ou contactez-nous si rien ne change.';return;}
+  if($('#payAtt'))closeSheet();
+  const b=$('#alertBanner');if(b)b.remove();
+  toast('✓ Paiement reçu — formule '+(PLAN_NOM[SHOP.plan]||'')+' active');loadHome();flushQueue();
 }
 /* Mois offert : places restantes et date de fin, sans alarmisme. */
 const finMois=()=>SHOP.quotaFin?new Date(SHOP.quotaFin*1000).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}):'';
@@ -497,7 +521,8 @@ async function openInbox(){
     :'<div style="color:var(--faint);font-size:13px;text-align:center;padding:16px">Aucun message pour l\'instant.</div>';
 }
 $('#btnInbox').onclick=openInbox;
-async function loadClients(){const r=await api('clients',{q:$('#cQ').value});if(!r.ok)return;
+let cSeq=0;   // la réponse d'une ancienne frappe ne doit pas écraser la plus récente
+async function loadClients(){const n=++cSeq,r=await api('clients',{q:$('#cQ').value});if(!r.ok||n!==cSeq)return;
   $('#cList').innerHTML=r.clients.map(cliRow).join('')||'<div style="color:var(--faint);font-size:13px;text-align:center;padding:16px">Aucun client.</div>';bindCli($('#cList'));}
 $('#cQ').oninput=()=>loadClients();
 function joinUrl(){return location.origin+BASE+'/rejoindre.php?s='+SHOP.join;}
@@ -510,7 +535,7 @@ $('#cJoin').onclick=()=>{
       <a class="btn btn-p" style="flex:1" href="${BASE}/affiche.php?s=${SHOP.join}" target="_blank">🖨️ Imprimer l'affichette</a>
       <button class="btn btn-g" style="flex:1" id="jCopy">Copier le lien</button>
     </div>
-    <button class="btn btn-g" style="width:100%;margin-top:8px" onclick="document.getElementById('sheet').classList.remove('on')">Fermer</button>`);
+    <button class="btn btn-g" style="width:100%;margin-top:8px" onclick="closeSheet()">Fermer</button>`);
   $('#jCopy').onclick=()=>{navigator.clipboard?.writeText(joinUrl()).then(()=>toast('🔗 Lien copié'),()=>toast(joinUrl()));};
 };
 $('#cAdd').onclick=()=>{sheet(`<h3 style="font-size:18px">Nouveau client</h3>
@@ -523,7 +548,7 @@ $('#cAdd').onclick=()=>{sheet(`<h3 style="font-size:18px">Nouveau client</h3>
     const r=await api('client_add',{name,tel:$('#nTel').value,bday:$('#nBday').value});
     if(r.ok){if(r.existing)toast('Ce client a déjà une carte — la voici');loadClients();showQR(r.client);}
     else if(r.error==='quota')showUpgrade(r.message);
-    else toast(r.message||'Erreur');};};
+    else toast(errTxt(r));};};
 
 $('#cBlank').onclick=()=>{sheet(`<h3 style="font-size:18px">🖨️ Cartes vierges</h3>
   <p style="font-size:12.5px;color:var(--muted);margin:6px 0 12px">Imprimez un lot de cartes à l'avance, gardez-les au comptoir. Quand vous en remettez une à un client, scannez-la pour l'activer avec son nom — ça compte comme sa première visite.</p>
@@ -532,18 +557,34 @@ $('#cBlank').onclick=()=>{sheet(`<h3 style="font-size:18px">🖨️ Cartes vierg
   <button class="btn btn-p" id="bqOk" style="width:100%;margin-top:12px">Générer & imprimer</button>`);
   $('#bqOk').onclick=async()=>{
     const n=Math.max(1,Math.min(200,parseInt($('#bqN').value)||0));
+    $('#bqOk').disabled=true;                                          // deux appuis = deux lots
     const r=await api('blank_batch',{n});
-    if(!r.ok){if(r.error==='quota'){closeSheet();showUpgrade(r.message);}else toast(r.message||'Erreur');return;}
-    closeSheet();loadHome();
-    const ids=r.cards.map(c=>c.card).join(',');
-    window.open(BASE+'/cartesvierges.php?ids='+encodeURIComponent(ids),'_blank');
-    toast('✓ '+r.cards.length+' carte(s) générée(s)');
+    if(!r.ok){$('#bqOk').disabled=false;if(r.error==='quota'){closeSheet();showUpgrade(r.message);}else toast(errTxt(r));return;}
+    loadHome();
+    /* Un vrai lien : Safari bloque les fenêtres ouvertes après une attente réseau. */
+    const nb=r.cards.length,u=BASE+'/cartesvierges.php?ids='+encodeURIComponent(r.cards.map(c=>c.card).join(','));
+    sheet(`<h3 style="font-size:18px">✓ ${nb} carte${nb>1?'s':''} prête${nb>1?'s':''}</h3>
+      ${nb<n?`<p style="font-size:12.5px;color:#ffb020;margin:6px 0 0">Limité à ${nb} : c'est le nombre de places qui vous restent pendant le mois offert.</p>`:''}
+      <p style="font-size:12.5px;color:var(--muted);margin:6px 0 12px">Ouvrez la planche pour l'imprimer.</p>
+      <a class="btn btn-p" style="width:100%" href="${esc(u)}" target="_blank" rel="noopener">🖨️ Ouvrir la planche à imprimer</a>
+      <button class="btn btn-g" style="width:100%;margin-top:8px" onclick="closeSheet()">Fermer</button>`);
   };};
 
 /* fiche client */
-function sheet(h){$('#sheetC').innerHTML=h;$('#sheet').classList.add('on');$('#sheetC').scrollTop=0;}
-$('#sheet').onclick=e=>{if(e.target.id==='sheet')$('#sheet').classList.remove('on');};
-function closeSheet(){$('#sheet').classList.remove('on');}
+let sheetDe=null;   // bouton à retrouver au clavier après fermeture
+function sheet(h){
+  const s=$('#sheet'),c=$('#sheetC');
+  if(!s.classList.contains('on'))sheetDe=document.activeElement;
+  c.innerHTML=h;s.classList.add('on');c.scrollTop=0;
+  const t=c.querySelector('h3');if(t)c.setAttribute('aria-label',t.textContent.trim());
+  c.querySelectorAll('label:not([for])').forEach(l=>{if(l.querySelector('input,select,textarea'))return;   // étiquette placée avant son champ
+    const n=l.nextElementSibling,f=n&&(n.matches('input,select,textarea')?n:n.querySelector('input,select,textarea'));if(f&&f.id)l.htmlFor=f.id;});
+  fondInerte(true);c.focus({preventScroll:true});}
+function fondInerte(v){[...$('#app').children].forEach(x=>{if(x.id!=='sheet')x.inert=v;});}
+function closeSheet(){const s=$('#sheet');if(!s.classList.contains('on'))return;s.classList.remove('on');fondInerte(false);
+  if(sheetDe&&sheetDe.isConnected)sheetDe.focus({preventScroll:true});sheetDe=null;}
+$('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet();};
+addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();});
 
 /* « Nos offres » : accès permanent aux formules (bouton étoile de l'en-tête).
    Aussi ouvert automatiquement à 20 clients ou à la fin du mois offert. */
@@ -585,11 +626,12 @@ function openOffers(msg){
     <div id="upMsg" style="font-size:12.5px;color:var(--faint);margin-top:10px;text-align:center">Paiement sécurisé par Stripe</div>
     <button class="btn btn-g" style="width:100%;margin-top:8px" onclick="closeSheet()">Fermer</button>`);
   $$('.upP').forEach(b=>b.onclick=async()=>{
-    $('#upMsg').textContent='Redirection vers le paiement…';
+    $('#upMsg').textContent='Redirection vers le paiement…';$$('.upP').forEach(x=>x.disabled=true);
     const r=await api('stripe_checkout',{plan:b.dataset.plan});
-    if(r.ok&&r.url)location.href=r.url;
-    else $('#upMsg').textContent={stripe_off:'Paiement pas encore configuré — contactez-nous.',gplay:'Abonnement géré sur Google Play.',
-      deja:'Vous avez déjà la formule à vie.',portal_needed:'Changez de rythme depuis « Gérer mon abonnement ».'}[r.error]||'Erreur, réessayez.';
+    if(r.ok&&r.url){location.href=r.url;return;}
+    $$('.upP').forEach(x=>x.disabled=false);
+    $('#upMsg').textContent={stripe_off:'Paiement pas encore configuré — contactez-nous.',gplay:'Abonnement géré sur Google Play.',
+      deja:'Vous avez déjà la formule à vie.',portal_needed:'Changez de rythme depuis « Gérer mon abonnement ».'}[r.error]||ERR[r.error]||'Erreur, réessayez.';
   });
   const po=$('#ofPortal'); if(po)po.onclick=async()=>{
     $('#upMsg').textContent='Ouverture…';
@@ -599,7 +641,7 @@ function openOffers(msg){
 }
 function showUpgrade(msg){openOffers(msg||'Le mois offert va jusqu\'à '+PLAN_MAX+' clients. Choisissez une formule pour continuer, vos clients actuels restent intacts.');}
 $('#btnOffers').onclick=()=>openOffers();
-async function openClient(cid){const r=await api('client_get',{cid});if(!r.ok)return;const c=r.client;
+async function openClient(cid){const r=await api('client_get',{cid});if(!r.ok){toast(errTxt(r));return;}const c=r.client;
   const nx=c.next,prog=nx?Math.round(c.points/nx.pts*100):100;
   const rws=[...(SHOP.rewards||[])].sort((a,b)=>a.pts-b.pts);
   const rwHtml=rws.map(x=>{const ok=c.points>=x.pts;
@@ -621,19 +663,19 @@ async function openClient(cid){const r=await api('client_get',{cid});if(!r.ok)re
   $('#sq').onclick=()=>showQR(c);
   $('#undo').onclick=async()=>{if(c.points<1){toast('Aucun point à annuler');return;}
     if(!confirm('Retirer 1 point à '+c.name+' ?'))return;
-    const x=await api('adjust',{cid:c.id,delta:-1});if(x.ok){toast('− 1 point ('+x.client.points+' pts)');openClient(c.id);loadHome();}};
+    const x=await api('adjust',{cid:c.id,delta:-1});if(x.ok){toast('− 1 point ('+x.client.points+' pts)');openClient(c.id);loadHome();}else toast(errTxt(x));};
   $('#mycard').onclick=()=>showCustomerCard(c);
   $('#cedit').onclick=()=>editClient(c);
   $('#cdel').onclick=async()=>{
-    if(!confirm('Supprimer définitivement '+c.name+' ?\n\nSes '+c.points+' point(s) et sa carte seront perdus.'))return;
+    if(!confirm('Supprimer '+c.name+' ?\n\nSa carte ne marchera plus. Vous pouvez le restaurer pendant 30 jours (Réglages → Corbeille), ensuite ses '+c.points+' point(s) sont effacés.'))return;
     const x=await api('client_del',{cid:c.id});
     if(x.ok){toast('Client supprimé');closeSheet();loadHome();if($('.screen[data-s=clients]').classList.contains('on'))loadClients();}
-    else toast('Erreur');};
+    else toast(errTxt(x));};
   $$('.rmt').forEach(b=>b.onclick=async()=>{
     if(!confirm('Remettre « '+b.dataset.t+' » à '+c.name+' ? '+b.dataset.pts+' points seront déduits.'))return;
-    const x=await api('redeem',{cid:c.id,rw:b.dataset.pts});
+    const x=await api('redeem',{cid:c.id,rw:b.dataset.pts,t:b.dataset.t});
     if(x.ok){toast('🎁 « '+x.reward.t+' » remise — reste '+x.client.points+' pts');closeSheet();loadHome();if($('.screen[data-s=clients]').classList.contains('on'))loadClients();}
-    else toast(x.error==='insufficient'?'Points insuffisants':'Erreur');});}
+    else toast(x.error==='insufficient'?'Points insuffisants':errTxt(x));});}
 function editClient(c){
   sheet(`<h3 style="font-size:18px">✏️ Modifier la fiche</h3>
     <p style="font-size:12.5px;color:var(--muted);margin:6px 0 10px">Corrigez le nom ou le téléphone. Les points ne changent pas.</p>
@@ -650,13 +692,13 @@ function editClient(c){
     const x=await api('client_edit',{cid:c.id,name,tel:$('#ceTel').value.trim(),bday:$('#ceBday').value});
     if(x.ok){toast('✓ Fiche mise à jour');openClient(c.id);loadHome();
       if($('.screen[data-s=clients]').classList.contains('on'))loadClients();}
-    else toast('Erreur');};
+    else toast(errTxt(x));};
 }
 function showQR(c){sheet(`<h3 style="font-size:17px;text-align:center">Code de ${esc(c.name)}</h3>
   <p style="text-align:center;font-size:12px;color:var(--muted);margin-top:4px">Le client le présente, vous le scannez.</p>
   <div class="qr-box"><img src="${qrURL('FIDELO:'+c.card,5)}"></div>
   <div class="mono" style="text-align:center;font-size:11px;color:var(--faint);margin-top:8px">FIDELO:${c.card}</div>
-  <button class="btn btn-g" style="width:100%;margin-top:12px" onclick="document.getElementById('sheet').classList.remove('on')">Fermer</button>`);}
+  <button class="btn btn-g" style="width:100%;margin-top:12px" onclick="closeSheet()">Fermer</button>`);}
 function cardUrl(c){return location.origin+BASE+'/carte.php?c='+c.card;}
 function showCustomerCard(c){
   sheet(`<h3 style="font-size:17px;text-align:center">Carte de ${esc(c.name)}</h3>
@@ -667,25 +709,36 @@ function showCustomerCard(c){
       <a class="btn btn-p" style="flex:1" href="${BASE}/carteimp.php?c=${c.card}" target="_blank">🖨️ Imprimer sa carte</a>
       <button class="btn btn-g" style="flex:1" onclick="navigator.clipboard?.writeText('${cardUrl(c)}').then(()=>toast('🔗 Lien copié'))">Copier le lien</button>
     </div>
-    <button class="btn btn-g" style="width:100%;margin-top:8px" onclick="document.getElementById('sheet').classList.remove('on')">Fermer</button>`);}
+    <button class="btn btn-g" style="width:100%;margin-top:8px" onclick="closeSheet()">Fermer</button>`);}
 
 /* --- file d'attente hors-ligne : si le réseau tombe, le scan est mémorisé
    et crédité automatiquement au retour de la connexion --- */
 function qGet(){try{return JSON.parse(localStorage.getItem('fidelo_q')||'[]');}catch(e){return[];}}
 function qSet(a){try{localStorage.setItem('fidelo_q',JSON.stringify(a));}catch(e){}}
 function qBadge(){const n=qGet().length;const b=$('#qBadge');if(b)b.textContent=n?('⏳ '+n+' en attente'):'';}
+const qCle=q=>q.card||('#'+q.cid);
+let qEnvoi=false;
 async function flushQueue(){
-  let Q=qGet();if(!Q.length)return;const rest=[];let done=0;
+  const Q=qGet();if(qEnvoi||!Q.length||!SHOP)return;qEnvoi=true;const rest=[],vus=new Set();let done=0,perdus=0,stop=false;
   for(const it of Q){
-    if(it.sid&&SHOP&&it.sid!==SHOP.id){rest.push(it);continue;}      // scan d'un AUTRE commerce sur ce poste
-    const {sid,...d}=it;const r=await api('add_point',d);if(r&&['net','auth','csrf','ratelimit'].includes(r.error))rest.push(it);else if(r&&r.ok)done++;}
-  qSet(rest);qBadge();
-  if(done){toast('✓ '+done+' point(s) en attente crédité(s)');loadHome();}
+    if(stop||(it.sid&&it.sid!==(SHOP&&SHOP.id))){rest.push(it);continue;}      // scan d'un AUTRE commerce sur ce poste
+    const {sid,at,...d}=it;
+    /* Deux passages espacés, renvoyés ensemble : le serveur y verrait un double scan
+       (les vrais doubles, eux, sont écartés à la mise en attente). */
+    if(vus.has(qCle(it)))d.force='1';
+    const r=await api('add_point',d);
+    if(['net','auth','csrf','ratelimit','expired','suspended'].includes(r.error)){rest.push(it);stop=true;continue;}   // rien à voir avec la carte : on garde
+    vus.add(qCle(it));if(r.ok)done++;else if(r.error!=='recent')perdus++;}
+  qSet([...rest,...qGet().slice(Q.length)]);qBadge();qEnvoi=false;             // + les scans arrivés pendant l'envoi
+  if(done||perdus)toast((done?'✓ '+done+' point(s) en attente crédité(s)':'')+(done&&perdus?' · ':'')+(perdus?perdus+' carte(s) non reconnue(s)':''));
+  if(done)loadHome();
 }
 addEventListener('online',flushQueue);
 async function addPoint(q){
   const r=await api('add_point',q);
-  if(r.error==='net'){const Q=qGet();Q.push({...q,sid:SHOP?SHOP.id:''});qSet(Q);qBadge();toast('⏳ Hors ligne — sera crédité au retour du réseau');return;}
+  if(r.error==='net'){const Q=qGet(),sid=SHOP?SHOP.id:'',at=Date.now();
+    if(!q.force&&Q.some(x=>x.sid===sid&&qCle(x)===qCle(q)&&at-(x.at||0)<90000)){toast('⏳ Déjà mémorisé il y a un instant');return;}
+    Q.push({...q,sid,at});qSet(Q);qBadge();toast('⏳ Hors ligne — sera crédité au retour du réseau');return;}
   /* Le même client vient d'être crédité il y a quelques secondes : on demande
      confirmation plutôt que de doubler son point sans rien dire. */
   if(r.error==='recent'){
@@ -718,11 +771,11 @@ async function addPoint(q){
       if(x.ok){closeSheet();toast('✓ Carte activée pour '+x.client.name);loadHome();
         if($('.screen[data-s=clients]').classList.contains('on'))loadClients();}
       else if(x.error==='quota'){closeSheet();showUpgrade(x.message);}
-      else toast(x.message||'Erreur');
+      else toast(errTxt(x));
     };
     return;
   }
-  if(!r.ok){toast(r.error==='notfound'?'Code inconnu dans votre commerce':'Erreur');return;}
+  if(!r.ok){toast(r.error==='notfound'?'Code inconnu dans votre commerce':errTxt(r));return;}
   $('#ptA').classList.add('on');
   setTimeout(()=>{$('#ptA').classList.remove('on');
     if(r.unlocked)toast('🎉 '+r.client.name+' débloque : '+r.unlocked.t);
@@ -817,7 +870,7 @@ function drawRw(){$('#rwList').innerHTML=RW.map((r,i)=>`<div class="rw-e"><div c
   $$('#rwList [data-t]').forEach(x=>x.oninput=()=>RW[+x.dataset.t].t=x.value);
   $$('#rwList [data-d]').forEach(b=>b.onclick=()=>{RW.splice(+b.dataset.d,1);drawRw();});}
 $('#rwAdd').onclick=()=>{RW.push({pts:(RW.length?RW[RW.length-1].pts:0)+5,t:'Nouvelle récompense',d:''});drawRw();};
-$('#rwSave').onclick=async()=>{const r=await api('rewards_set',{rewards:JSON.stringify(RW)});if(r.ok){SHOP.rewards=r.rewards;toast('✓ Récompenses enregistrées');}else toast('Gardez au moins une récompense');};
+$('#rwSave').onclick=async()=>{const r=await api('rewards_set',{rewards:JSON.stringify(RW)});if(r.ok){SHOP.rewards=r.rewards;renderRewards();toast('✓ Récompenses enregistrées');}else toast(r.error==='empty'?'Gardez au moins une récompense':errTxt(r));};
 
 /* STATS */
 /* ---- Bilan du mois + relance automatique (relance.php) ---- */
@@ -845,7 +898,7 @@ async function openBilan(){
   <button class="btn btn-p" id="wbOk" style="width:100%;margin-top:14px">Enregistrer</button>
   <button class="btn btn-g" id="repNow" style="width:100%;margin-top:8px">📧 Recevoir le bilan du mois maintenant</button>`);
   $('#wbOk').onclick=async()=>{const x=await api('settings_set',{wbOn:$('#wbOn').checked?'1':'0',wbDays:$('#wbDays').value,wbGift:$('#wbGift').value,wbMsg:$('#wbMsg').value.trim(),repOn:$('#repOn').checked?'1':'0'});
-    if(x.ok){SHOP=x.shop;toast('✓ Enregistré');closeSheet();loadBilan();}else toast('Erreur');};
+    if(x.ok){SHOP=x.shop;toast('✓ Enregistré');closeSheet();loadBilan();}else toast(errTxt(x));};
   $('#repNow').onclick=async()=>{const b=$('#repNow');b.disabled=true;const x=await api('bilan_mail',{});b.disabled=false;
     toast(x.ok?'📧 Bilan envoyé à '+x.to:(x.error==='rate'?'Déjà envoyé — réessayez dans une heure.':'Envoi impossible pour le moment.'));};
 }
@@ -859,7 +912,7 @@ async function loadStats(){loadBilan();const r=await api('stats');if(!r.ok)retur
   $('#seglist').innerHTML=seg.map(s=>`<div class="seg-i"><span class="d" style="background:${s[2]}"></span><span>${s[0]}</span><span class="c">${s[1]}</span></div>`).join('');
   $('#sleepers').innerHTML=r.sleepers.length?r.sleepers.map(s=>`<div class="slp" data-sid="${s.id}"><span class="av">${initials(s.name)}</span><div><div class="nm">${esc(s.name)}</div><div class="mt">${esc(s.tel)} · ${s.points} pts</div></div><span class="days">💤 ${s.days} j</span><button class="rel" data-rel="${s.id}">Relancer</button></div>`).join('')
     :'<div style="color:rgba(238,247,242,.6);font-size:13px;text-align:center;padding:14px">Aucun client endormi ✓</div>';
-  $$('#sleepers [data-rel]').forEach(b=>b.onclick=async()=>{const x=await api('relance',{cid:b.dataset.rel});if(!x.ok){toast(x.error==='deja'?'Déjà relancé aujourd\'hui':'Erreur');return;}const el=b.closest('.slp');el.classList.add('done');b.textContent='✓ Relancé';toast(x.push?'🔔 Message envoyé sur sa carte + notification':'💬 Message déposé sur sa carte (il le verra à sa prochaine ouverture)');});
+  $$('#sleepers [data-rel]').forEach(b=>b.onclick=async()=>{const x=await api('relance',{cid:b.dataset.rel});if(!x.ok){toast(x.error==='deja'?'Déjà relancé aujourd\'hui':errTxt(x));return;}const el=b.closest('.slp');el.classList.add('done');b.textContent='✓ Relancé';toast(x.push?'🔔 Message envoyé sur sa carte + notification':'💬 Message déposé sur sa carte (il le verra à sa prochaine ouverture)');});
   $('#top').innerHTML=r.top.map((c,i)=>`<div class="cli" style="cursor:default"><span class="av" style="background:${i<3?'var(--or)':'var(--me)'};color:${i<3?'#000000':'var(--em-d)'}">${i+1}</span><span style="flex:1"><span class="nm">${esc(c.name)}</span><br><span class="mt">${c.visits} visites</span></span><span class="pts"><b>${c.points}</b><span>PTS</span></span></div>`).join('');
 }
 function drawChart(s){const W=680,H=200,PL=36,PR=12,PT=12,PB=28,data=s.pts,n=data.length,max=Math.max(5,Math.ceil(Math.max(...data)/5)*5);
@@ -1041,14 +1094,14 @@ $('#btnSet').onclick=()=>{sheet(`<h3 style="font-size:18px">Réglages</h3>
   $('#sCoul').onclick=e=>{const b=e.target.closest('button');if(!b)return;const on=b.getAttribute('aria-pressed')==='true';document.querySelectorAll('#sCoul button').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed',String(!on));};
   $('#sOk').onclick=async()=>{const r=await api('settings_set',{name:$('#sName').value,couleur:$('#sCoul [aria-pressed=true]')?.dataset.c||'',owner:$('#sOwner').value.trim(),proxMsg:$('#sProx').value.trim(),welcomeBonus:$('#sWelcome').value,refBonus:$('#sRef').value,nfcDayMax:$('#sNfcMax').value,goal:$('#sGoal').value,googleReview:$('#sGrev').value.trim(),birthdayGift:$('#sBdayGift').checked?'1':'0'});
     if(r.ok){SHOP=r.shop;$('#hShop').textContent=SHOP.name;$('#hIc').textContent=initials(SHOP.name);toast('✓ Enregistré');closeSheet();}
-    else toast(r.error==='googleReview'?'Lien Google invalide':'Erreur');};
+    else toast(r.error==='googleReview'?'Lien Google invalide':errTxt(r));};
   if(PLACES_ON)placeWire();
   $('#sBilan').onclick=openBilan;
   $('#sKit').onclick=()=>{if(SHOP.kit){closeSheet();nav('home');renderKit();toast('Kit : '+(KIT_ST[SHOP.kit.st]||SHOP.kit.st));}else openKit();};
   /* Logo : lecture locale → envoi en base64 (aucune dépendance serveur). */
   $('#sLogoPick').onclick=()=>$('#sLogoFile').click();
   $('#sLogoFile').onchange=async e=>{
-    const f=e.target.files[0];if(!f)return;
+    const f=e.target.files[0];e.target.value='';if(!f)return;          // remis à zéro : on peut rechoisir le même fichier
     if(f.size>2*1024*1024){toast('Image trop lourde (2 Mo maximum)');return;}
     $('#sLogoMsg').textContent='Envoi du logo…';
     const img=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(f);});
@@ -1109,7 +1162,8 @@ $('#btnSet').onclick=()=>{sheet(`<h3 style="font-size:18px">Réglages</h3>
       const x=await api('trash_restore',{cid:b.dataset.id});
       if(x.ok){toast('✓ '+x.client.name+' restauré ('+x.client.points+' pts)');closeSheet();loadHome();
         if($('.screen[data-s=clients]').classList.contains('on'))loadClients();}
-      else toast('Erreur');});
+      else if(x.error==='quota')showUpgrade(x.message);
+      else toast(errTxt(x));});
   };
 
   $('#sExport').onclick=async()=>{
@@ -1129,7 +1183,7 @@ $('#btnSet').onclick=()=>{sheet(`<h3 style="font-size:18px">Réglages</h3>
   };
 
   /* Appareils de confiance : voir et couper les accès par code. */
-  $('#sDev').onclick=async()=>{
+  const openDevices=async()=>{
     const r=await api('devices');
     if(!r.ok){toast('Erreur');return;}
     const fmt=t=>t?new Date(t*1000).toLocaleDateString('fr-FR',{day:'2-digit',month:'short',year:'numeric'}):'—';
@@ -1150,13 +1204,14 @@ $('#btnSet').onclick=()=>{sheet(`<h3 style="font-size:18px">Réglages</h3>
       ${r.devices.length>1?'<button class="btn btn-g" id="dvAll" style="width:100%;margin-top:12px;color:#ff5a4f">Couper tous les autres appareils</button>':''}`);
     $$('.dvr').forEach(b=>b.onclick=async()=>{
       const x=await api('device_revoke',{k:b.dataset.k});
-      if(x.ok){toast('Appareil déconnecté');$('#sDev').click();}});
+      if(x.ok){toast('✓ Appareil déconnecté');openDevices();}else toast(errTxt(x));});
     const all=$('#dvAll');
     if(all)all.onclick=async()=>{
       if(!confirm('Déconnecter tous les autres appareils ? Ils devront se reconnecter avec le mot de passe.'))return;
       const x=await api('device_revoke',{k:'all'});
-      if(x.ok){toast('Appareils déconnectés — reconnectez-vous');setTimeout(()=>location.reload(),900);}};
+      if(x.ok){toast('✓ Les autres appareils sont déconnectés');openDevices();}else toast(errTxt(x));};
   };
+  $('#sDev').onclick=openDevices;
 
   $('#sPass').onclick=()=>{sheet(`<h3 style="font-size:18px">🔒 Changer mon mot de passe</h3>
     <label style="display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:12px 0 6px">Mot de passe actuel</label>
@@ -1178,7 +1233,8 @@ $('#btnSet').onclick=()=>{sheet(`<h3 style="font-size:18px">Réglages</h3>
       if(r.ok){toast(r.revoked?('✓ Modifié — '+r.revoked+' appareil(s) déconnecté(s)'):'✓ Mot de passe modifié');closeSheet();}
       else $('#pwMsg').textContent=r.error==='old'?'Mot de passe actuel incorrect.'
         :r.error==='same'?'Choisissez un mot de passe différent.'
-        :r.error==='ratelimit'?'Trop de tentatives, réessayez dans 15 minutes.':'Erreur.';};};
+        :r.error==='short'?'Ce mot de passe est trop courant ou trop court (8 caractères minimum). Choisissez-en un autre.'
+        :r.error==='ratelimit'?'Trop de tentatives, réessayez dans 15 minutes.':errTxt(r);};};
 
   $('#sPin').onclick=()=>{sheet(`<h3 style="font-size:18px">🔢 Changer mon code</h3>
     <p style="font-size:12.5px;color:var(--muted);margin:6px 0 10px">Ce code ouvre l'espace sur les appareils de confiance.</p>
@@ -1200,7 +1256,7 @@ $('#btnSet').onclick=()=>{sheet(`<h3 style="font-size:18px">Réglages</h3>
 
   $('#sOut').onclick=async()=>{await api('logout');location.reload();};
   $('#sDedup').onclick=async()=>{if(!confirm('Fusionner les clients ayant le même numéro de téléphone ? (points additionnés)'))return;
-    const r=await api('dedup');if(r.ok){toast(r.merged?('✓ '+r.merged+' doublon(s) fusionné(s)'):'Aucun doublon trouvé');if(r.merged){closeSheet();loadHome();}}};
+    const r=await api('dedup');if(r.ok){toast(r.merged?('✓ '+r.merged+' doublon(s) fusionné(s)'):'Aucun doublon trouvé');if(r.merged){closeSheet();loadHome();}}else toast(errTxt(r));};
   $('#sInstall').onclick=doInstall;};
 
 /* Message groupé — accessible depuis l'onglet Clients */

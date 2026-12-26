@@ -82,7 +82,7 @@ function st_checkout_url(array $db, array $shop, string $plan): array {
   $params = [
     'mode' => $mode,
     'line_items' => [['price' => $priceId, 'quantity' => 1]],
-    'success_url' => $base . '/index.php?paid=1',
+    'success_url' => $base . '/index.php?paid=1&plan=' . $plan,
     'cancel_url'  => $base . '/index.php?paid=0',
     'client_reference_id' => $shop['id'],
     'customer_email' => $shop['email'],

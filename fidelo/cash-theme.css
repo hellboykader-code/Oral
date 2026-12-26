@@ -12,14 +12,14 @@
   --em:#00d64f;--em-d:#00b843;--em-l:#3dff7f;--em-btn:#00d64f;--lien:#00d64f;
   --or:#00d64f;--or-l:#7dffaa;--or-d:#00b843;
   --iv:#000;--me:#111;--me-d:#1b1b1b;--card:#111;--line:#2a2a2a;--grid:#1b1b1b;
-  --text:#fff;--muted:#8b8b8b;--faint:#5a5a5a;
+  --text:#fff;--muted:#a3a3a3;--faint:#8a8a8a;
   --deep:#000;--deep2:#111;--good:#00d64f;--warn:#ffb020;--bad:#ff5a4f;
   --disp:"Outfit",system-ui,sans-serif;--body:"Outfit",system-ui,sans-serif;--mono:"Outfit",system-ui,sans-serif}
 @media(prefers-color-scheme:dark){:root,:root:not(#_){
   --em:#00d64f;--em-d:#00b843;--em-l:#3dff7f;--em-btn:#00d64f;--lien:#00d64f;
   --or:#00d64f;--or-l:#7dffaa;--or-d:#00b843;
   --iv:#000;--me:#111;--me-d:#1b1b1b;--card:#111;--line:#2a2a2a;--grid:#1b1b1b;
-  --text:#fff;--muted:#8b8b8b;--faint:#5a5a5a}}
+  --text:#fff;--muted:#a3a3a3;--faint:#8a8a8a}}
 
 body{background:#000;font-family:var(--body)}
 h1,h2,h3,h4{font-family:var(--disp);font-weight:800;letter-spacing:-.03em}
@@ -42,3 +42,5 @@ button,input,select,textarea{font-family:inherit}
 .prog .h b{color:var(--text)!important}
 /* Remplissage auto de Chrome : sinon fond bleu clair + texte noir illisible */
 input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus,textarea:-webkit-autofill,select:-webkit-autofill{-webkit-box-shadow:0 0 0 1000px #111 inset!important;box-shadow:0 0 0 1000px #111 inset!important;-webkit-text-fill-color:#fff!important;caret-color:#fff;transition:background-color 9999s ease-out 0s}
+/* Repère visible au clavier (jamais au doigt ni à la souris) */
+:focus-visible{outline:2px solid #00d64f;outline-offset:2px}

@@ -7,6 +7,7 @@ $card = preg_replace('/[^A-Za-z0-9_-]/', '', $_GET['c'] ?? '');
 $db = db_load();
 $found = client_by_card($db, $card);
 if (!$found) { http_response_code(404); exit('Carte introuvable.'); }
+$base = rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? ''), '/');
 $shop = $found['shop']; $client = $found['client'];
 $rw = $shop['rewards'] ?? []; usort($rw, fn($a,$b)=>$a['pts']-$b['pts']);
 ?>

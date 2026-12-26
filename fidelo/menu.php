@@ -118,7 +118,7 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
 <title><?= $shop ? 'Menu — ' . e($shop['name']) : 'Menu' ?></title>
 <link rel="icon" type="image/svg+xml" href="<?= e($base) ?>/logo.svg">
 <link rel="preload" href="fonts/outfit-800.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="cash-theme.css?v=3">
+<link rel="stylesheet" href="cash-theme.css?v=4">
 <style>
 *{box-sizing:border-box}html,body{margin:0;background:#000;color:#fff;font-family:"Outfit",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 .w{max-width:620px;margin:0 auto;padding:18px 18px 60px}

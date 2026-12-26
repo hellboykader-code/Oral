@@ -366,10 +366,9 @@ case 'dedup': {
       if (!empty($g[$i]['push'])) $base['push'] = array_slice(array_merge($base['push'] ?? [], $g[$i]['push']), -3);
       // ⭐ on GARDE l'ancienne carte comme alias : le QR déjà imprimé, ajouté
       //    au Wallet ou à l'écran d'accueil du client continue de fonctionner.
-      if (!empty($g[$i]['card'])) {
-        $base['alias'] = $base['alias'] ?? [];
-        if (!in_array($g[$i]['card'], $base['alias'], true)) $base['alias'][] = $g[$i]['card'];
-      }
+      //    Les alias de la fiche absorbée (fusion précédente) suivent aussi.
+      $base['alias'] = array_values(array_unique(array_filter(array_merge(
+        $base['alias'] ?? [], [$g[$i]['card'] ?? ''], $g[$i]['alias'] ?? []))));
       $merged++;
     }
     $out[] = $base;
@@ -438,7 +437,11 @@ case 'redeem': {
   // le client CHOISIT la récompense (par son coût en points) ; sinon, la plus haute atteinte.
   $pts = isset($_POST['rw']) ? (int)$_POST['rw'] : -1;
   $chosen = null;
-  if ($pts >= 0) { foreach ($ref['rewards'] as $r) if ((int)$r['pts'] === $pts) { $chosen = $r; break; } }
+  if ($pts >= 0) { 
+    /* Deux récompenses au même prix : le libellé dit laquelle (facultatif, l'app
+       mobile n'envoie que le prix → la première, comme avant). */
+    $t = is_string($_POST['t'] ?? null) ? $_POST['t'] : '';
+    foreach ($ref['rewards'] as $r) if ((int)$r['pts'] === $pts && (!$chosen || (string)$r['t'] === $t)) $chosen = $r; }
   if (!$chosen) $chosen = claimable($ref['rewards'], (int)$c['points']);
   if (!$chosen) json_out(['ok'=>false,'error'=>'none'],400);
   if ((int)$c['points'] < (int)$chosen['pts']) json_out(['ok'=>false,'error'=>'insufficient'],400);

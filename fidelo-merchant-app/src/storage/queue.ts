@@ -35,7 +35,11 @@ export function queueCount(shop: string): number {
   return read().filter((it) => mine(it, shop)).length;
 }
 export function enqueueScan(card: string, shop: string) {
-  write([...read(), { card, at: Date.now(), shop }]);
+  const items = read();
+  const at = Date.now();
+  /* Même carte déjà mémorisée il y a moins de 90 s : double scan, pas deux passages. */
+  if (items.some((it) => it.card === card && it.shop === shop && at - it.at < 90_000)) return;
+  write([...items, { card, at, shop }]);
 }
 /* Compte supprimé : on n'en garde aucune trace sur le téléphone. */
 export function clearQueue(shop: string) {
@@ -43,7 +47,7 @@ export function clearQueue(shop: string) {
 }
 
 /* Réponses qui ne disent rien de la carte elle-même : on réessaiera. */
-const RETRY = ['network', 'auth', 'csrf', 'ratelimit'];
+const RETRY = ['network', 'auth', 'csrf', 'ratelimit', 'expired', 'suspended'];
 
 let flushing = false;
 /* Renvoie le nombre de points crédités. Les éléments refusés pour une autre
@@ -55,15 +59,24 @@ export async function flushQueue(shop: string): Promise<number> {
   if (!items.length) return 0;
   flushing = true;
   const rest: Item[] = [];
+  const seen = new Set<string>();
   let done = 0;
+  let stop = false;
   for (const it of items) {
-    if (!mine(it, shop)) {
+    if (stop || !mine(it, shop)) {
       rest.push(it);
       continue;
     }
-    const r = await api.addPoint({ card: it.card });
-    if (r.error && RETRY.includes(r.error)) rest.push(it);
-    else if (r.ok) done++;
+    /* Deux passages espacés, renvoyés ensemble : le serveur y verrait un double
+       scan (les vrais doubles sont écartés dans enqueueScan). */
+    const r = await api.addPoint({ card: it.card, force: seen.has(it.card) });
+    if (r.error && RETRY.includes(r.error)) {
+      rest.push(it);
+      stop = true;
+      continue;
+    }
+    seen.add(it.card);
+    if (r.ok) done++;
   }
   // des scans ajoutés PENDANT l'envoi (fichier en ajout seul) sont conservés
   const added = read().slice(items.length);

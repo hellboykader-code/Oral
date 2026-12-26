@@ -227,7 +227,7 @@ h1,h2,h3{font-family:var(--disp);font-weight:600;letter-spacing:-.02em;margin:0}
 .btn-p{background:var(--em);color:#fff}.btn-o{background:var(--card);border:1.5px solid var(--line);color:var(--text)}
 .sect{font-family:var(--disp);font-weight:600;font-size:16px;margin:24px 2px 12px}
 .rw{display:flex;align-items:center;gap:13px;padding:13px 14px;background:var(--card);border:1px solid var(--line);border-radius:15px;margin-bottom:10px}
-.rw.ok{border-color:var(--or)}.rw.lock{opacity:.6}.rw .n{width:50px;height:50px;border-radius:14px;display:grid;place-items:center;font-family:var(--mono);font-weight:600;background:var(--me);color:var(--em-d)}
+.rw.ok{border-color:var(--or)}.rw.lock .n{opacity:.9}.rw .n{width:50px;height:50px;border-radius:14px;display:grid;place-items:center;font-family:var(--mono);font-weight:600;background:var(--me);color:var(--em-d)}
 .rw.ok .n{background:linear-gradient(140deg,var(--or-l),var(--or));color:#000000}.rw .t{font-weight:600;font-size:14px}.rw .d{font-size:12px;color:var(--muted)}.rw .st{margin-left:auto;font-size:11px;font-weight:700}.rw.ok .st{color:var(--or-d)}.rw .st.done{color:var(--em)}.rw.lock .st{color:var(--faint)}
 .foot{text-align:center;margin-top:26px;color:var(--faint);font-size:12px;line-height:1.6}.foot b{color:var(--em)}.foot i{color:var(--or);font-style:normal}
 /* ---- Tableau de bienvenue (après inscription / point NFC) ---- */
@@ -283,14 +283,14 @@ h1,h2,h3{font-family:var(--disp);font-weight:600;letter-spacing:-.02em;margin:0}
 .empty{text-align:center;padding:60px 20px;color:var(--muted)}.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--deep);color:#eef7f2;padding:12px 18px;border-radius:12px;font-size:14px;z-index:200;opacity:0;transition:.3s;pointer-events:none}.toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){.card::after{display:none}*{transition:none!important}}
 .flogo{width:1.35em;height:1.35em;display:inline-block;vertical-align:-.32em;margin-right:.32em}
-</style><link rel="stylesheet" href="cash-theme.css?v=3">
+</style><link rel="stylesheet" href="cash-theme.css?v=4">
 </head><body>
 <?php if(!$exists): ?>
 <div class="app"><div class="bar"><div class="ic">F</div><div><div class="shop">Fidelo</div><div class="sub">CARTE DE FIDÉLITÉ</div></div></div>
 <div class="empty"><h2>Carte introuvable</h2><p style="margin-top:10px">Ce lien n'est pas valide. Demandez à votre commerçant de vous renvoyer votre carte.</p></div></div>
 <?php else: ?>
-<div class="app">
-  <div class="bar"><div class="ic" id="ic">·</div><div><div class="shop" id="shop">…</div><div class="sub">CARTE DE FIDÉLITÉ</div></div><div class="brand"><svg class="flogo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#00d64f"/><path d="M11 8h11v3.6h-7v3.4h5v3.5h-5V24h-4z" fill="#000"/><circle cx="22" cy="16.8" r="2.1" fill="#fff"/></svg>Fidelo</div></div>
+<div class="app" role="main">
+  <div class="bar"><div class="ic" id="ic">·</div><div><div class="shop" id="shop" role="heading" aria-level="1">…</div><div class="sub">CARTE DE FIDÉLITÉ</div></div><div class="brand"><svg class="flogo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#00d64f"/><path d="M11 8h11v3.6h-7v3.4h5v3.5h-5V24h-4z" fill="#000"/><circle cx="22" cy="16.8" r="2.1" fill="#fff"/></svg>Fidelo</div></div>
   <div class="card"><div class="ctop"><span class="tier"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 5 5.6.6-4.2 3.8 1.2 5.6L12 19.8 6.9 17l1.2-5.6L4 7.6 9.6 7z"/></svg><span id="tier">Client</span></span></div>
     <div class="cname" id="name">…</div><div class="csince" id="since"></div>
     <div class="brandmark" id="brandMark"></div>
@@ -348,7 +348,7 @@ const PAY=()=>'FIDELO:'+M.client.card;
 function tier(p){return p>=20?'Membre VIP Or':p>=10?'Client fidèle':p>=3?'Client habitué':'Nouveau client';}
 async function api(a,d={}){const b=new URLSearchParams({a,c:CARD,...d});const r=await fetch(BASE+'/carte.php',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:b});return r.json();}
 let firstLoad=true;
-async function load(){const r=await api('get');if(!r.ok)return;M=r;VAPID=r.vapidPub||'';render();firstLoad=false;maybeShowWelcome();}
+async function load(){let r;try{r=await api('get');}catch(e){if(!M)toast('Pas de connexion — votre carte s\'affichera au retour du réseau.');return;}if(!r.ok)return;M=r;VAPID=r.vapidPub||'';render();firstLoad=false;maybeShowWelcome();}
 function showMsg(){const m=M&&M.msg;const box=$('#msgBox');if(!box)return;
   if(m&&m.body){$('#msgT').textContent=m.title||'Fidelo';$('#msgB').textContent=m.body;box.classList.add('on');}
   else box.classList.remove('on');}
@@ -364,7 +364,7 @@ function render(){const s=M.shop,c=M.client,rw=M.rewards.slice().sort((a,b)=>a.p
   const bm=$('#brandMark');
   if(bm)bm.style.backgroundImage='url("'+BASE+'/brand.php?s='+encodeURIComponent(s.id)+'&t=logo&v='+(s.brandAt||1)+'")';$('#name').textContent=c.name;$('#fw').textContent=c.name;
   $('#tier').textContent=tier(c.points);$('#since').textContent=c.visits+' visites';
-  $('#qmImg').innerHTML='<img src="'+qrURL(PAY(),4)+'">';$('#fq').src=qrURL(PAY(),8);$('#fc').textContent=PAY();
+  $('#qmImg').innerHTML='<img src="'+qrURL(PAY(),4)+'" alt="QR code de votre carte">';$('#fq').src=qrURL(PAY(),8);$('#fc').textContent=PAY();
   if(firstLoad){let v=0;const iv=setInterval(()=>{v+=Math.max(1,Math.ceil(c.points/20));if(v>=c.points){v=c.points;clearInterval(iv);}$('#pts').textContent=v;},34);}
   else $('#pts').textContent=c.points;
   const nx=rw.find(r=>r.pts>c.points),claim=[...rw].reverse().find(r=>r.pts<=c.points);

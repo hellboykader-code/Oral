@@ -801,7 +801,7 @@ select.st{padding:7px 10px;border-radius:9px;border:1.5px solid var(--line);back
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--deep);color:#eef7f2;padding:12px 18px;border-radius:12px;font-size:14px;z-index:200;opacity:0;transition:.3s;pointer-events:none}.toast.on{opacity:1}
 @media(max-width:680px){.tbl thead{display:none}.tbl,.tbl tbody,.tbl tr,.tbl td{display:block}.tbl tr{border:1px solid var(--line);border-radius:14px;margin-bottom:10px;padding:6px}.tbl td{border:0;padding:6px 12px}.tbl td.r{text-align:left}}
 .flogo{width:1.35em;height:1.35em;display:inline-block;vertical-align:-.32em;margin-right:.32em}
-</style><link rel="stylesheet" href="cash-theme.css?v=3">
+</style><link rel="stylesheet" href="cash-theme.css?v=4">
 </head><body>
 <?php if(!$isAdmin): ?>
 <div class="gate">
@@ -1147,7 +1147,7 @@ async function openBackups(){
       <button class="btn btn-g rst" data-f="${escH(x.f)}" style="padding:7px 11px;font-size:12px">Restaurer</button>
     </div>`).join('') : '<div class="sub" style="padding:12px 0">Aucune sauvegarde pour le moment — la première est créée demain.</div>';
   $('#dlg').innerHTML=`<h3>💾 Sauvegardes</h3>
-    <div class="sub">Une archive complète par jour : 14 quotidiennes, puis une par mois sur 12 mois. Restaurer remplace les données actuelles — l'état d'avant est archivé lui aussi.</div>
+    <div class="sub">Une archive complète par jour, gardée 30 jours. Restaurer remplace les données actuelles — l'état d'avant est archivé lui aussi.</div>
     <div style="max-height:46vh;overflow:auto;margin-top:10px">${rows}</div>
     <button class="btn btn-p" id="bkNow" style="width:100%;margin-top:12px">💾 Sauvegarder maintenant</button>
     <div class="drow"><button class="btn btn-g" id="bkX">Retour</button></div>`;

@@ -103,7 +103,7 @@ input:focus{outline:none;border-color:#00d64f}
 button{width:100%;margin-top:18px;padding:15px;border:0;border-radius:13px;background:#00d64f;color:#000;font-weight:700;font-size:15px;font-family:inherit;cursor:pointer}
 .err{border:1px solid #ff5a4f;color:#ff5a4f;padding:11px 13px;border-radius:12px;font-size:14px}
 a{color:#00d64f;font-weight:600;text-decoration:none}.hp{position:absolute;left:-9999px}
-</style></head><body><div class="wrap">
+</style></head><body><div class="wrap" role="main">
 <h1>Mot de passe oublié</h1>
 <?php if ($err): ?><div class="err"><?= e($err) ?></div><?php endif; ?>
 
@@ -111,7 +111,7 @@ a{color:#00d64f;font-weight:600;text-decoration:none}.hp{position:absolute;left:
   <p>Indiquez l'e-mail de votre compte commerçant : vous recevrez un lien pour choisir un nouveau mot de passe.</p>
   <form method="post" action="motdepasse.php">
     <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
-    <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off">
+    <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
     <label for="em">E-mail</label><input id="em" type="email" name="email" required autocomplete="username">
     <button type="submit">Recevoir le lien</button>
   </form>

@@ -79,7 +79,11 @@ if (in_array($type, ['checkout.session.completed', 'checkout.session.async_payme
   $st = $obj['status'] ?? '';
   if ($shopId !== '') {
     $s = &shop_ref($db, $shopId);
-    if ($s) {
+    /* Stripe ne garantit pas l'ordre des évènements. Un « active » reçu après la
+       fin de l'abonnement redonnait le statut « Actif » sans formule payée (accès
+       jamais suspendu) ; un impayé de l'ancien abonnement bloquait un commerce
+       passé à vie. On ne touche donc qu'à un abonnement Stripe en cours. */
+    if ($s && in_array($s['plan'] ?? '', ['mensuel', 'annuel'], true) && ($s['billing'] ?? 'stripe') !== 'gplay') {
       if (in_array($st, ['past_due', 'unpaid'], true)) {
         if (($s['status'] ?? '') !== 'impaye') $s['impayeDepuis'] = now();
         $s['status'] = 'impaye';

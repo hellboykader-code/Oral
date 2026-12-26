@@ -1282,3 +1282,26 @@ limite de durée » ni de « 10 jours en illimité » : ne plus l'écrire nulle 
   `sauvegardes/avant-mois-gratuit/` (PHP compris).
 - App (`fidelo-merchant-app`) et fiche Play : textes changés dans git, visibles
   seulement à la prochaine version. Vidéos `fidelo-video` : textes changés, à refaire.
+
+### Contrôle complet boutons / accessibilité / référencement (26/12/2026, PAS ENCORE EN LIGNE)
+Méthode : guides du dépôt ECC, sur une copie isolée, 19 vérifications rejouées avant/après.
+- **Scans hors ligne du web** : la file ne marchait jamais (`fetch` rejette sans réseau,
+  `api()` ne l'attrapait pas) → le point était perdu. `api()` renvoie maintenant toujours
+  un objet (`error:'net'`) et rejoue une fois après un refus `csrf`. File : même carte
+  < 90 s ignorée, passages espacés tous crédités (`force`), scans gardés pendant une
+  suspension. Même règle dans l'app (`storage/queue.ts`, prochaine version).
+- **Retour de Stripe** : `?paid=1&plan=…` → `payReturn()` attend la confirmation et ouvre
+  tout sans recharger (avant : le commerçant voyait encore « suspendu »).
+- **Webhook Stripe** : `subscription.updated` n'agit que sur un commerce Mensuel/Annuel
+  payé par Stripe. Avant, un message en retard rendait le statut « Actif » (jamais
+  suspendu) après la fin de l'abonnement, ou mettait un « à vie » en impayé.
+- Récompenses au même prix : `redeem` accepte `t` (libellé) ; `dedup` garde les anciennes
+  cartes (alias) des deux fiches ; recherche client : la dernière frappe gagne ;
+  « Appareils » se rafraîchit ; planche de cartes vierges ouverte par un vrai lien.
+- Messages : `errTxt(r)` donne le vrai motif ; ne plus écrire « Erreur » seul.
+- Accessibilité : gris éclaircis (`cash-theme.css?v=4`), fenêtres au clavier (Échap,
+  focus, `inert`), étiquettes reliées aux champs par `sheet()`.
+- Référencement : titres, descriptions, adresse canonique, données structurées. Pages
+  marketing (hors git) : Mac `refonte7.py`, sortie `ecc/pret/`, version en ligne `ecc/live/`.
+- À décider par le propriétaire : le parrainage offre 60 jours illimités aux deux dès
+  l'inscription, sans paiement ni plafond ; `PARRAIN`/`QUARTIER` illimités.

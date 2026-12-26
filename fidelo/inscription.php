@@ -60,7 +60,10 @@ $curType = $_POST['type'] ?? 'Café';
 <!doctype html><html lang="fr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="<?= e($base) ?>/favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="<?= e($base) ?>/logo.svg"><link rel="apple-touch-icon" href="<?= e($base) ?>/apple-touch-icon.png">
-<title>Créer mon compte — Fidelo</title><meta name="theme-color" content="#000000">
+<title>Créer ma carte de fidélité digitale — Fidelo</title>
+<link rel="canonical" href="https://fidelo.site/inscription.php">
+<meta name="description" content="Créez la carte de fidélité digitale de votre commerce : premier mois offert, jusqu'à 20 clients, sans commission. Vos clients n'installent rien.">
+<meta name="theme-color" content="#000000">
 <link rel="preload" href="fonts/outfit-800.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 :root{--em:#00d64f;--em-d:#00b843;--em-btn:#00d64f;--or:#00d64f;--lien:#00d64f;--iv:#000000;--me:#111111;--me-d:#2a2a2a;--card:#fff;--line:#2a2a2a;--text:#1c2a25;--muted:#5a675f;--faint:#6f7c76;--deep:#000000;--bad:#ff5a4f;
@@ -83,7 +86,7 @@ h1{font-size:clamp(26px,5vw,34px);margin:8px 0 6px}.lead{color:var(--muted);font
 @media(max-width:480px){.couls{display:grid;grid-template-columns:repeat(4,44px);gap:12px 18px}}
 .sep{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin:22px 0 12px;padding-top:16px;border-top:1px solid var(--line)}
 .code{max-width:150px;text-align:center;letter-spacing:.5em;font-family:var(--mono);font-size:20px;font-weight:600}
-.btn{width:100%;padding:15px;border-radius:13px;background:var(--em-btn);color:#fff;font-weight:700;font-size:15px;margin-top:8px}.btn:hover{background:#00b843}
+.btn{width:100%;padding:15px;border-radius:13px;background:var(--em-btn);color:#000;font-weight:700;font-size:15px;margin-top:8px}.btn:hover{background:#00b843}
 .alt{text-align:center;margin-top:16px;font-size:14px;color:var(--muted)}.alt a{color:var(--lien);font-weight:600;text-decoration:none}
 .trial{display:inline-flex;align-items:center;gap:7px;background:var(--me);border:1px solid var(--me-d);color:var(--em-d);padding:6px 12px;border-radius:16px;line-height:1.5;font-size:13px;font-weight:600;margin-bottom:16px}
 .gsearch{display:flex;gap:8px}.gsearch[hidden]{display:none}.gsearch .inp{flex:1}
@@ -98,10 +101,10 @@ h1{font-size:clamp(26px,5vw,34px);margin:8px 0 6px}.lead{color:var(--muted);font
 .gpicked div{flex:1;min-width:0}.gpicked b{display:block;font-size:14px}.gpicked span{display:block;font-size:12.5px;color:#8b8b8b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gpicked button{background:none;color:#00d64f;font-weight:600;font-size:13px}
 .flogo{width:1.35em;height:1.35em;display:inline-block;vertical-align:-.32em;margin-right:.32em}
-</style><link rel="stylesheet" href="cash-theme.css?v=3">
+</style><link rel="stylesheet" href="cash-theme.css?v=4">
 </head><body>
 <div class="top"><span class="brand"><svg class="flogo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#00d64f"/><path d="M11 8h11v3.6h-7v3.4h5v3.5h-5V24h-4z" fill="#000"/><circle cx="22" cy="16.8" r="2.1" fill="#fff"/></svg>Fidelo</span></div>
-<div class="wrap">
+<div class="wrap" role="main">
   <span class="kick">Inscription commerçant</span>
   <h1>Créez votre compte</h1>
   <p class="lead">3 minutes, et vos clients cumulent des points dès aujourd'hui.</p>
