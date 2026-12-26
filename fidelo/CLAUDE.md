@@ -1230,4 +1230,16 @@ envoi sous un nom provisoire `.php`, comparaison, puis renommage ; jamais `data/
 - En-tête opaque hors du film, icônes SVG maison (`#i-…`) au lieu des emoji, textes
   ≥ 12 px, gris éclaircis. « Le plus choisi » → « Le plus avantageux », « Places
   limitées » et « Réserver ma place » retirés (rien ne les prouvait).
-- Film 3D conservé (choix du propriétaire). Scripts appelés avec `?v=3`.
+- Film 3D conservé (choix du propriétaire). Scripts appelés avec `?v=4`.
+
+### Film 3D sur téléphone (26/12, en ligne)
+
+- Avant, `accueil3.js` coupait le film sur les téléphones annonçant ≤ 4 cœurs ou ≤ 4 Go
+  (Safari iPhone n'annonce pas le vrai nombre de cœurs). Ce test est retiré : le film se
+  lance partout, sauf ≤ 2 Go annoncés, économie de données ou « Réduire les animations ».
+- Finesse 1,5 → 1,1 → 0,8 si l'appareil peine, puis carte fixe (`onSlow`). Image noire
+  détectée → carte fixe. Rendu en pause sous le film. `#stage` en `100lvh`.
+- Écran vertical : sujet au-dessus du texte pendant une scène, plein cadre entre deux.
+- Sur le Mac : `refonte2.py`, sortie `film-tel/`, version précédente dans
+  `sauvegardes/avant-film-tel/` (accueil.php, accueil3.js, fidelo3-scene.js).
+- Fluidité non mesurée sur un vrai téléphone.
