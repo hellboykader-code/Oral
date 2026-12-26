@@ -1283,7 +1283,7 @@ limite de durée » ni de « 10 jours en illimité » : ne plus l'écrire nulle 
 - App (`fidelo-merchant-app`) et fiche Play : textes changés dans git, visibles
   seulement à la prochaine version. Vidéos `fidelo-video` : textes changés, à refaire.
 
-### Contrôle complet boutons / accessibilité / référencement (26/12/2026, PAS ENCORE EN LIGNE)
+### Contrôle complet boutons / accessibilité / référencement (26/12/2026, EN LIGNE)
 Méthode : guides du dépôt ECC, sur une copie isolée, 19 vérifications rejouées avant/après.
 - **Scans hors ligne du web** : la file ne marchait jamais (`fetch` rejette sans réseau,
   `api()` ne l'attrapait pas) → le point était perdu. `api()` renvoie maintenant toujours
@@ -1305,3 +1305,13 @@ Méthode : guides du dépôt ECC, sur une copie isolée, 19 vérifications rejou
   marketing (hors git) : Mac `refonte7.py`, sortie `ecc/pret/`, version en ligne `ecc/live/`.
 - À décider par le propriétaire : le parrainage offre 60 jours illimités aux deux dès
   l'inscription, sans paiement ni plafond ; `PARRAIN`/`QUARTIER` illimités.
+- Mis en ligne le 26/12 (18 fichiers, vérifiés) ; retour arrière : Mac
+  `sauvegardes/avant-ecc/`.
+
+### ▶️ Application publiée sur Google Play (constaté le 26/12/2026)
+- Fiche publique : https://play.google.com/store/apps/details?id=site.fidelo.merchant
+  (bouton « Installer », PEGI 3). L'e-mail « IARC Live Rating Notice » = classement
+  d'âge actif, rien à faire.
+- La fiche affiche encore l'ancienne offre (« gratuite jusqu'à 20 clients ») : coller le
+  paragraphe FORMULES de `fidelo-merchant-app/store/fiche-play-store.txt`.
+- L'app publiée (1.0.2) garde les anciens textes d'offre → prévoir une 1.0.3.
