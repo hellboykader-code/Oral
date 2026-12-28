@@ -1104,6 +1104,23 @@ claude/session-yk6nza)
    Cash=100€, Total=300€) — vérifié identique au centime près en sortie,
    plus capture Playwright du rendu.
 
+4. **Vitrines & inventaire** (28 déc. 2026, EN LIGNE ; fichiers relus identiques sur
+   le serveur, écrans connectés vérifiés seulement sur copie de test) :
+   `vitrines-lib.php` (fonctions communes), `pages/vitrines.php` (`?p=vitrines`,
+   tri par lots), `pages/prix.php` (`?p=prix`, saisie rapide, Entrée = suivant),
+   `inventaire.php` (feuille A4 par vitrine ou tout le magasin). Produit :
+   `vitrine` = 1-7, 99 = réserve, 0/absent = pas rangé ; noms dans
+   `settings.vitrines`. API : `vitrine_set` (ids[] en une écriture),
+   `vitrine_noms`, `product_set` (UN seul champ cost/price/qty).
+   - **Prix non saisi = case vide** sur la feuille ; un total incomplet ne
+     s'imprime jamais. Même ordre + même Réf (id produit) sur papier et à l'écran.
+   - **Vente sans prix d'achat** : `profit=0` + `costMissing=true` (« à compléter »),
+     recalculé par `ventes_completer()` quand le prix arrive. Les ventes d'avant
+     cette date ne sont pas corrigées (bénéfice = prix entier).
+   - `lib.php` n'a pas été modifié → la clé du portail ne transite jamais.
+   - Copies sur le Mac : `fidelo-pc/cityphone/avant-inventaire/` (retour arrière)
+     et `neuf/`. Envoi : nom `.tmp` → relecture/diff → renommage ; `data/` jamais touché.
+
 ## Discussion en cours — City Phone & Vape
 
 Le propriétaire veut connecter un **service de recharge mobile par API**
