@@ -28,6 +28,12 @@
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "ios": {
+        "appName": "Fidelo – Carte de fidélité",
+        "sku": "fidelo-merchant",
+        "language": "fr-FR"
+      }
+    }
   }
 }
