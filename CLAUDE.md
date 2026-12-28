@@ -1115,6 +1115,17 @@ claude/session-yk6nza)
    - Copies sur le Mac : `fidelo-pc/cityphone/avant-inventaire/` (retour arrière)
      et `neuf/`. Envoi : nom `.tmp` → relecture/diff → renommage ; `data/` jamais touché.
 
+5. **Impression sur téléphone** (`imprimer.js`, EN LIGNE pour `inventaire.php`) :
+   l'appli installée sur iPhone ignore `window.print()`. Le script fabrique un vrai
+   PDF de `.sheet` (cadre caché à la largeur A4, règles `@media print`, coupure
+   entre deux lignes, en-tête de tableau répété) puis ouvre le menu de partage.
+   Ordinateur : impression normale. Pour une autre feuille, ajouter seulement
+   `<script src="imprimer.js?1"></script>` avant `</body>`. Testé sur copie avec
+   `print, jour, semaine, mois, rachat, piecesprint` (pas encore envoyés : accord
+   du propriétaire à demander). Menu réel iPhone à confirmer par lui.
+6. `.htaccess` : `zip` ajouté aux fichiers jamais servis (le serveur répondait
+   déjà 403 sur un `.zip` avant ce changement).
+
 ## Discussion en cours — City Phone & Vape
 
 Le propriétaire veut connecter un **service de recharge mobile par API**
