@@ -108,15 +108,15 @@ export default function ShopInfoScreen() {
         placeholder="https://g.page/r/…"
       />
       <Field
-        label="Message de proximité (Google Wallet)"
-        hint="Affiché sur la carte Google Wallet de vos clients ; Google peut la montrer quand ils passent près de votre boutique (adresse Google requise)."
+        label="Message de proximité (Wallet)"
+        hint="Affiché sur la carte Wallet de vos clients ; leur téléphone peut la montrer quand ils passent près de votre boutique (adresse requise)."
         value={proxMsg}
         onChangeText={setProxMsg}
         placeholder="ex : Marhba ! Votre café vous attend ☕"
         maxLength={120}
       />
       <Label style={{ marginTop: spacing(7) }}>Couleur de la carte</Label>
-      <Sub>Sur la carte de vos clients, votre logo automatique et Google Wallet.</Sub>
+      <Sub>Sur la carte de vos clients, votre logo automatique et leur Wallet.</Sub>
       <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing(3), paddingHorizontal: spacing(6), marginTop: spacing(3) }}>
         {COULEURS.map(([id, nom, c]) => (
           <Pressable

@@ -350,7 +350,12 @@ export function placeSet(placeId: string) {
 /* Achat Google Play : le serveur vérifie le jeton auprès de Google avant
    d'activer la formule (voir fidelo/playbilling.php). */
 export function gplayVerify(productId: string, token: string) {
-  return apiCall<ShopResult>('gplay_verify', { productId, token });
+  return apiCall<ShopResult & { resilier?: boolean }>('gplay_verify', { productId, token });
+}
+/* Achat App Store : transaction signée par Apple, vérifiée par le serveur
+   (voir fidelo/appstore.php). */
+export function appleVerify(jws: string) {
+  return apiCall<ShopResult & { resilier?: boolean }>('apple_verify', { jws });
 }
 /* Kit comptoir (bien physique, 19 €) : renvoie l'URL de paiement Stripe. */
 export function kitCheckout(dl: 'livraison' | 'retrait') {

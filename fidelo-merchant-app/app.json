@@ -9,8 +9,48 @@
     "userInterfaceStyle": "dark",
     "backgroundColor": "#000000",
     "ios": {
-      "supportsTablet": true,
-      "bundleIdentifier": "site.fidelo.merchant"
+      "supportsTablet": false,
+      "bundleIdentifier": "site.fidelo.merchant",
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "fr",
+        "CFBundleLocalizations": [
+          "fr"
+        ],
+        "NSCameraUsageDescription": "Fidelo utilise la caméra uniquement pour scanner la carte QR de vos clients."
+      },
+      "privacyManifests": {
+        "NSPrivacyTracking": false,
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "CA92.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "C617.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "35F9.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryDiskSpace",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "E174.1"
+            ]
+          }
+        ]
+      }
     },
     "android": {
       "package": "site.fidelo.merchant",
@@ -56,7 +96,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Fidelo ouvre vos photos uniquement pour que vous choisissiez le logo de votre commerce.",
+          "photosPermission": "Fidelo ouvre vos photos uniquement pour que vous choisissiez le logo et les photos du menu de votre commerce.",
           "microphonePermission": false
         }
       ],

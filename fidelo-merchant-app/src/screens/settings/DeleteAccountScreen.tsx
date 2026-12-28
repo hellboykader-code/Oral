@@ -23,6 +23,9 @@ export default function DeleteAccountScreen() {
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
+  // abonnement pris dans l'app iPhone : seul le client peut le résilier (règle Apple)
+  const apple = shop?.billing === 'apple' && (shop?.plan === 'mensuel' || shop?.plan === 'annuel');
+
   const ready = pass.length > 0 && confirm.trim().toUpperCase() === 'SUPPRIMER';
 
   const run = async () => {
@@ -51,7 +54,20 @@ export default function DeleteAccountScreen() {
     <Screen scroll dock={<Button title="Supprimer mon compte" variant="danger" icon="trash-outline" onPress={ask} loading={loading} disabled={!ready} />}>
       <NavBar />
       <Title>Supprimer mon compte</Title>
-      <Sub>La suppression est immédiate et définitive. Un abonnement en cours est résilié automatiquement.</Sub>
+      <Sub>La suppression est immédiate et définitive.{apple ? '' : ' Un abonnement en cours est résilié automatiquement.'}</Sub>
+      {apple ? (
+        <View style={{ marginHorizontal: spacing(6), marginTop: spacing(4), backgroundColor: colors.card, borderRadius: 26, padding: spacing(5) }}>
+          <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.text }}>
+            Résiliez d’abord votre abonnement auprès d’Apple : la suppression du compte n’arrête pas les prélèvements.
+          </Text>
+          <Text
+            onPress={() => Linking.openURL('https://apps.apple.com/account/subscriptions')}
+            style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.accent, marginTop: spacing(3) }}
+          >
+            Ouvrir mes abonnements Apple
+          </Text>
+        </View>
+      ) : null}
 
       <Label>Ce qui sera effacé</Label>
       <View style={{ marginHorizontal: spacing(6), backgroundColor: colors.card, borderRadius: 26, padding: spacing(5), gap: spacing(3) }}>

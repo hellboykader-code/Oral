@@ -49,7 +49,7 @@ export default function SecurityScreen() {
     setPinLoading(false);
     if (r.ok) {
       await clearCachedPin(); // l'ancien code mémorisé pour l'empreinte ne vaut plus rien
-      setPinMsg({ ok: true, text: 'Code changé. Le déverrouillage par empreinte sera reproposé.' });
+      setPinMsg({ ok: true, text: 'Code changé. Le déverrouillage par visage ou empreinte sera reproposé.' });
       setPinPass('');
       setNewPin('');
     } else setPinMsg({ ok: false, text: PIN_ERR[r.error ?? ''] ?? api.errorText(r) });

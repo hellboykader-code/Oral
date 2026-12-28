@@ -1,2 +1,4 @@
-/* Version affichée dans Réglages — garder alignée sur "version" de app.json. */
-export const APP_VERSION = '1.0.0';
+import { expo } from '../../app.json';
+
+/* Version affichée dans Réglages : toujours celle de app.json. */
+export const APP_VERSION = expo.version;

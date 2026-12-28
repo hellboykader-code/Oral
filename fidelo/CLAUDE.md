@@ -503,7 +503,7 @@ projet passe par `git commit` + `git push`, jamais seulement par
 ## ✅ Notification de proximité Google Wallet — LIVRÉE (21 déc. 2026)
 
 (Anciennement « en attente du bda ».) Phase 1 = Google Wallet ; Apple Wallet
-reste impossible sans compte Apple Developer (99 $/an) + génération .pkpass.
+voir la section « Apple » en fin de fichier (code prêt, attend le compte développeur).
 - Position = `lat/lng` du commerce, venant de Google Places (`place_set` /
   inscription) — PAS de géocodage Nominatim ni de GPS (l'app ne demande
   aucune permission de localisation).
@@ -1329,3 +1329,27 @@ Méthode : guides du dépôt ECC, sur une copie isolée, 19 vérifications rejou
   pages), script `refonte8.py` sur le Mac. `index.php` : sur Android, le bouton
   d'installation ouvre la fiche Play.
 - Reste : envoi du site (accord), dépôt de l'AAB dans la Play Console (propriétaire).
+
+## 🍎 Apple : cartes Wallet + app iPhone (28/12/2026) — CODE PRÊT, PAS ENCORE EN LIGNE
+Attend : l'activation du compte développeur (individuel) et l'accord pour l'envoi sur
+fidelo.site. Jamais essayé sur un vrai iPhone ni avec les vrais serveurs Apple.
+- **`applewallet.php`** : fabrique le `.pkpass` (zip, manifeste SHA1, signature PKCS7),
+  service web Apple `/v1/…` (PATH_INFO), avis APNs. La clé privée est créée SUR le serveur
+  par la console (bouton 🍎 Apple : demande → Apple → `pass.cer`), rangée dans
+  `settings.aw`. iPhones inscrits : `data/aw/`. Le bouton client n'apparaît que sur iPhone
+  et si `aw_live`. Toute mise à jour passe par `gw_sync_later` / `gw_class_refresh_later`,
+  qui appellent aussi `aw_sync_later` : tout fichier qui change points ou message doit
+  donc charger `gwallet.php` (oubli trouvé dans `push.php`, corrigé).
+- **`appstore.php`** : vérifie les transactions signées (JWS, racine Apple G3) et reçoit
+  les notifications serveur V2. Produits `fidelo_mensuel`, `fidelo_annuel`, `fidelo_avie`.
+  `shop.billing='apple'`. Apple interdit au serveur de résilier : l'app et la suppression
+  de compte le disent au commerçant.
+- **App** : achats iPhone dans `OffersScreen`, « Restaurer mes achats », code promo retiré
+  sur iPhone (seul le code parrain reste), aucun nom Google/Android à propos des achats
+  ou du Wallet sur iPhone. Version affichée = `app.json`.
+- **Dossier** `fidelo-merchant-app/store/` : `fiche-app-store.txt`, `captures-iphone/`,
+  `guide-apple.html` (étapes pour le propriétaire, en arabe). Construction : EAS (pas de Xcode).
+- **Essais** : 49/49 en copie isolée avec une fausse autorité Apple (certificats, cartes,
+  points, messages, faux achats, remboursements, suppression) + achats joués à l'écran.
+- **Le jour de l'envoi** : ajouter Apple à la page Confidentialité (paiements iPhone,
+  Apple Wallet), en partant de la version en ligne.

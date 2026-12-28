@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { Linking, Text, View } from 'react-native';
+import { Linking, Platform, Text, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { BASE_URL, type Place } from '../api/client';
 import { PlaceSearch } from '../components/PlaceSearch';
 import { Button, Chip, Field, Label, Message, NavBar, Screen, Sub, Title } from '../components/ui';
 import { colors, fonts, spacing } from '../theme/theme';
 
+/* iPhone : les codes promo passent par l'App Store, l'app ne prend que le code parrain (règle Apple 3.1.1). */
+const IOS = Platform.OS === 'ios';
 const TYPES = ['Café', 'Restaurant', 'Boulangerie', 'Salon', 'Commerce'];
 
 const ERROR_LABELS: Record<string, string> = {
@@ -41,7 +43,7 @@ export default function SignupScreen() {
     }
     setLoading(true);
     setErr(null);
-    const r = await doSignup({ owner: owner.trim(), placeId: place?.id, name: name.trim(), email: email.trim(), pass, pin, type, promo: promo.trim() || undefined, p: promo.trim() || undefined });
+    const r = await doSignup({ owner: owner.trim(), placeId: place?.id, name: name.trim(), email: email.trim(), pass, pin, type, promo: IOS ? undefined : promo.trim() || undefined, p: promo.trim() || undefined });
     setLoading(false);
     if (!r.ok) setErr(ERROR_LABELS[r.error ?? ''] ?? 'Erreur — vérifiez vos informations.');
   };
@@ -97,7 +99,7 @@ export default function SignupScreen() {
         maxLength={4}
         placeholder="••••"
       />
-      <Field label="Code promo ou parrain (facultatif)" value={promo} onChangeText={setPromo} autoCapitalize="characters" placeholder="—" />
+      <Field label={IOS ? 'Code parrain (facultatif)' : 'Code promo ou parrain (facultatif)'} value={promo} onChangeText={setPromo} autoCapitalize="characters" placeholder="—" />
       <Message text={err} />
     </Screen>
   );

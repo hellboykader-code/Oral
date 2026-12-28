@@ -105,7 +105,7 @@ export default function PinScreen() {
               <Icon name="finger-print" size={60} color={colors.accentInk} />
             </View>
           </View>
-          <Title style={{ textAlign: 'center' }}>Déverrouillage{'\n'}par empreinte ?</Title>
+          <Title style={{ textAlign: 'center' }}>Déverrouillage{'\n'}rapide ?</Title>
           <Sub style={{ textAlign: 'center' }}>La prochaine fois, votre empreinte ou votre visage suffira sur ce téléphone.</Sub>
         </View>
       </Screen>
@@ -138,7 +138,7 @@ export default function PinScreen() {
           </Pressable>
         ))}
         {bioAvailable ? (
-          <Pressable style={({ pressed }) => [styles.key, pressed && styles.keyPressed]} onPress={unlockWithBiometrics} accessibilityLabel="Empreinte">
+          <Pressable style={({ pressed }) => [styles.key, pressed && styles.keyPressed]} onPress={unlockWithBiometrics} accessibilityLabel="Visage ou empreinte">
             <Icon name="finger-print" size={34} color={colors.accent} />
           </Pressable>
         ) : (

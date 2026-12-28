@@ -1,18 +1,24 @@
 import { isUserCancelledError, useIAP, type Purchase } from 'expo-iap';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Platform, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Platform, Text, View } from 'react-native';
 import * as api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { Button, Card, Message, NavBar, Pill, Screen, Sub, Title } from '../../components/ui';
 import { colors, fonts, spacing } from '../../theme/theme';
 
-/* « Nos offres » : formules Fidelo achetées via Google Play Billing.
-   L'achat n'est JAMAIS validé par l'app seule : le jeton d'achat part au
-   serveur (api.php?a=gplay_verify), qui interroge Google Play, vérifie
+/* « Nos offres » : formules Fidelo achetées via Google Play (Android) ou
+   l'App Store (iPhone). L'achat n'est JAMAIS validé par l'app seule : la
+   preuve d'achat part au serveur (gplay_verify / apple_verify), qui vérifie
    produit + compte, puis active la formule. Ensuite seulement on termine
-   la transaction (finishTransaction = accusé de réception côté Google).
+   la transaction (finishTransaction).
+   ⚠️ iPhone : aucun nom d'une autre plateforme à l'écran (règle Apple 2.3.10).
    Un commerce déjà abonné par carte sur fidelo.site ne voit pas d'achat
    (une seule source de paiement, jamais deux prélèvements). */
+const IOS = Platform.OS === 'ios';
+const STORE = IOS ? 'l’App Store' : 'Google Play';
+const COMPTE = IOS ? 'compte Apple' : 'compte Google Play';
+const EULA = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
+const GERER = IOS ? 'https://apps.apple.com/account/subscriptions' : 'https://play.google.com/store/account/subscriptions';
 const SUBS = ['fidelo_mensuel', 'fidelo_annuel'];
 const ONE = ['fidelo_avie'];
 const OFFRES: { id: string; plan: string; title: string; unit: string; desc: string; best?: boolean }[] = [
@@ -22,29 +28,32 @@ const OFFRES: { id: string; plan: string; title: string; unit: string; desc: str
 ];
 const PLAN_NOM: Record<string, string> = { decouverte: 'Mois offert', mensuel: 'Mensuel', annuel: 'Annuel', avie: 'À vie' };
 const ERREURS: Record<string, string> = {
-  account: 'Cet achat appartient à un autre compte Google Play.',
+  account: `Cet achat a été fait pour un autre commerce avec ce ${COMPTE}.`,
   used: 'Cet achat est déjà rattaché à un autre commerce.',
-  pending: 'Paiement en attente de validation par Google Play. La formule s’activera dès sa confirmation.',
+  pending: `Paiement en attente de validation par ${STORE}. La formule s’activera dès sa confirmation.`,
   inactive: 'Cet achat n’est plus actif.',
-  stripe: 'Votre abonnement est déjà géré par carte bancaire sur fidelo.site.',
-  gplay_off: 'Paiement Google Play pas encore disponible. Contactez le support.',
-  check: 'Google Play ne répond pas pour le moment. Réessayez dans un instant.',
+  stripe: 'Votre abonnement est déjà payé par carte bancaire.',
+  gplay_off: 'Paiement pas encore disponible. Contactez le support.',
+  check: 'Achat non vérifié pour le moment. Réessayez dans un instant.',
 };
 
 export default function OffersScreen() {
   const { shop, refresh } = useAuth();
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  /* load = on attend Google Play ; fin = réponse reçue (ou délai dépassé) */
+  /* load = on attend la boutique ; fin = réponse reçue (ou délai dépassé) */
   const [charge, setCharge] = useState<'load' | 'fin'>('load');
   const [essai, setEssai] = useState(0);
   const finishRef = useRef<((p: Purchase) => Promise<void>) | null>(null);
   const repris = useRef(new Set<string>());
+  const demande = useRef(false); // « Restaurer » touché : ses erreurs doivent se voir
 
   const plan = (shop?.plan as string) || 'decouverte';
   const billing = (shop?.billing as string) || '';
   const viaStripe = billing === 'stripe' && plan !== 'decouverte';
-  const viaPlay = billing === 'gplay' && plan !== 'decouverte';
+  const viaStore = billing === (IOS ? 'apple' : 'gplay') && plan !== 'decouverte';
+  // formule prise dans l'autre application (Android ↔ iPhone) : rien à vendre ici
+  const ailleurs = billing === (IOS ? 'gplay' : 'apple') && plan !== 'decouverte';
   const abo = plan === 'mensuel' || plan === 'annuel';
   const fin = (shop?.quotaFin as number) || 0;
   const jour = fin ? new Date(fin * 1000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '';
@@ -61,12 +70,18 @@ export default function OffersScreen() {
       if (!token) return;
       repris.current.add(token);
       setBusy(p.productId);
-      const r = await api.gplayVerify(p.productId, token);
+      const r = IOS ? await api.appleVerify(token) : await api.gplayVerify(p.productId, token);
       if (r.ok) {
         await finishRef.current?.(p).catch(() => undefined);
         await refresh();
         setMsg({ ok: true, text: 'Merci ! Votre formule ' + (OFFRES.find((o) => o.id === p.productId)?.title ?? '') + ' est active. 💚' });
-      } else if (!reprise || r.error === 'pending') {
+        // Apple interdit au serveur de résilier : sans ce rappel, le client paierait encore l'abonnement
+        if (r.resilier)
+          Alert.alert('Pensez à résilier', 'Votre formule « À vie » est active. Résiliez votre ancien abonnement dans les réglages Apple pour ne plus être prélevé.', [
+            { text: 'Plus tard', style: 'cancel' },
+            { text: 'Résilier', onPress: () => void Linking.openURL(GERER) },
+          ]);
+      } else if (!reprise || demande.current || r.error === 'pending') {
         // à la reprise, l'achat d'un autre commerce du même compte Google reste silencieux
         setMsg({ ok: false, text: ERREURS[r.error ?? ''] ?? api.errorText(r) });
       }
@@ -75,7 +90,7 @@ export default function OffersScreen() {
     [refresh]
   );
 
-  const { connected, products, subscriptions, availablePurchases, fetchProducts, getAvailablePurchases, reconnect, requestPurchase, finishTransaction } = useIAP({
+  const { connected, products, subscriptions, availablePurchases, fetchProducts, getAvailablePurchases, restorePurchases, reconnect, requestPurchase, finishTransaction } = useIAP({
     onPurchaseSuccess: (p) => {
       void onPurchase(p);
     },
@@ -90,9 +105,8 @@ export default function OffersScreen() {
   }, [finishTransaction]);
 
   useEffect(() => {
-    if (Platform.OS !== 'android') return;
     let vivant = true;
-    // Play Store absent ou muet : on ne laisse pas tourner l'attente sans fin
+    // boutique absente ou muette : on ne laisse pas tourner l'attente sans fin
     const t = setTimeout(() => vivant && setCharge('fin'), 12000);
     if (connected) {
       void Promise.allSettled([fetchProducts({ skus: SUBS, type: 'subs' }), fetchProducts({ skus: ONE, type: 'in-app' })]).then(() => {
@@ -116,14 +130,30 @@ export default function OffersScreen() {
      plus tard) : on le renvoie au serveur, une fois par ouverture. Sinon Google
      le rembourserait sous 3 jours et la formule ne s'activerait pas. */
   useEffect(() => {
-    if (viaStripe || plan === 'avie' || busy) return;
+    if (viaStripe || ailleurs || plan === 'avie' || busy) return;
     const p = availablePurchases.find(
       (x) => !!x.purchaseToken && !repris.current.has(x.purchaseToken) && (abo ? ONE : [...SUBS, ...ONE]).includes(x.productId)
     );
     if (!p?.purchaseToken) return;
     repris.current.add(p.purchaseToken);
     void onPurchase(p, true);
-  }, [availablePurchases, viaStripe, plan, abo, busy, onPurchase]);
+  }, [availablePurchases, viaStripe, ailleurs, plan, abo, busy, onPurchase]);
+
+  /* Bouton exigé par Apple : nouvel iPhone, réinstallation, autre appareil.
+     On oublie les achats déjà tentés pour que la reprise ci-dessus les revoie. */
+  const restaurer = async () => {
+    setMsg(null);
+    setBusy('restaurer');
+    repris.current.clear();
+    demande.current = true;
+    try {
+      await restorePurchases();
+      setMsg({ ok: true, text: 'Recherche terminée. Un achat encore valable s’active automatiquement.' });
+    } catch {
+      setMsg({ ok: false, text: 'Restauration impossible pour le moment. Réessayez.' });
+    }
+    setBusy(null);
+  };
 
   const prix = (id: string): string | null => {
     const s = subscriptions.find((x) => x.id === id);
@@ -138,7 +168,11 @@ export default function OffersScreen() {
     setBusy(id);
     const acct = shop.gpAcct as string;
     try {
-      if (SUBS.includes(id)) {
+      if (IOS) {
+        // jeton propre au commerce : rattache l'achat au bon compte Fidelo
+        const apple = { sku: id, appAccountToken: shop.apAcct as string };
+        await requestPurchase(SUBS.includes(id) ? { type: 'subs', request: { apple } } : { type: 'in-app', request: { apple } });
+      } else if (SUBS.includes(id)) {
         const sub = subscriptions.find((x) => x.id === id);
         const offerToken = sub?.subscriptionOffers?.[0]?.offerTokenAndroid ?? '';
         await requestPurchase({
@@ -150,19 +184,19 @@ export default function OffersScreen() {
       }
     } catch (e) {
       setBusy(null);
-      if (!isUserCancelledError(e)) setMsg({ ok: false, text: 'Impossible d’ouvrir le paiement Google Play.' });
+      if (!isUserCancelledError(e)) setMsg({ ok: false, text: `Impossible d’ouvrir le paiement ${STORE}.` });
     }
   };
 
   /* Déjà abonné (mensuel/annuel) : seul le passage « à vie » s'achète ici ;
-     changer de rythme se fait depuis le Play Store. */
-  const peut = (id: string) => !viaStripe && plan !== 'avie' && (!abo || id === 'fidelo_avie') && OFFRES.find((o) => o.id === id)?.plan !== plan;
+     changer de rythme se fait depuis la boutique (Google Play ou réglages Apple). */
+  const peut = (id: string) => !viaStripe && !ailleurs && plan !== 'avie' && (!abo || id === 'fidelo_avie') && OFFRES.find((o) => o.id === id)?.plan !== plan;
 
   return (
     <Screen scroll>
       <NavBar />
       <Title>Nos offres</Title>
-      <Sub>Clients illimités, cartes Google Wallet, messages, menu, parrainage, badges NFC.</Sub>
+      <Sub>Clients illimités, cartes dans le téléphone de vos clients, messages, menu, parrainage, badges NFC.</Sub>
 
       <Card style={{ marginHorizontal: spacing(6), marginTop: spacing(5) }}>
         <Text style={{ color: colors.muted, fontFamily: fonts.medium, fontSize: 12, letterSpacing: 1 }}>FORMULE ACTUELLE</Text>
@@ -170,20 +204,22 @@ export default function OffersScreen() {
         {etat ? <Text style={{ color: colors.muted, fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, marginTop: 6 }}>{etat}</Text> : null}
         {viaStripe ? (
           <Text style={{ color: colors.muted, fontFamily: fonts.regular, fontSize: 14, marginTop: 6 }}>
-            Votre abonnement est géré par carte bancaire sur fidelo.site.
+            Votre abonnement est payé par carte bancaire.
           </Text>
         ) : null}
-        {viaPlay ? (
+        {viaStore && abo ? (
           <Text style={{ color: colors.muted, fontFamily: fonts.regular, fontSize: 14, marginTop: 6 }}>
-            Abonnement Google Play — modification ou résiliation depuis le Play Store.
+            {IOS ? 'Modification ou résiliation dans Réglages → votre nom → Abonnements.' : 'Abonnement Google Play : modification ou résiliation depuis le Play Store.'}
+          </Text>
+        ) : null}
+        {ailleurs ? (
+          <Text style={{ color: colors.muted, fontFamily: fonts.regular, fontSize: 14, marginTop: 6 }}>
+            Cette formule a été prise sur un autre appareil. Elle se gère depuis celui-ci.
           </Text>
         ) : null}
       </Card>
 
-      {Platform.OS !== 'android' ? (
-        <Sub style={{ marginTop: spacing(6) }}>Les formules s’achètent depuis l’application Android.</Sub>
-      ) : (
-        OFFRES.map((o) => {
+      {OFFRES.map((o) => {
           const cur = o.plan === plan;
           const p = prix(o.id);
           const can = peut(o.id);
@@ -217,30 +253,51 @@ export default function OffersScreen() {
               ) : null}
             </Card>
           );
-        })
-      )}
+        })}
 
-      {Platform.OS === 'android' && charge === 'fin' && OFFRES.some((o) => !prix(o.id)) ? (
+      {charge === 'fin' && OFFRES.some((o) => !prix(o.id)) ? (
         <>
-          <Sub style={{ marginTop: spacing(5) }}>Google Play n’a pas encore communiqué tous les prix.</Sub>
+          <Sub style={{ marginTop: spacing(5) }}>{IOS ? 'L’App Store' : 'Google Play'} n’a pas encore communiqué tous les prix.</Sub>
           <Button title="Réessayer" variant="secondary" style={{ marginHorizontal: spacing(6), marginTop: spacing(3) }} onPress={reessayer} />
         </>
       ) : null}
-      {viaPlay && Platform.OS === 'android' ? (
+      {viaStore && abo ? (
         <Button
-          title="Gérer sur Google Play"
+          title={IOS ? 'Gérer mon abonnement' : 'Gérer sur Google Play'}
           variant="secondary"
           style={{ marginHorizontal: spacing(6), marginTop: spacing(5) }}
-          onPress={() => Linking.openURL('https://play.google.com/store/account/subscriptions')}
+          onPress={() => Linking.openURL(GERER)}
+        />
+      ) : null}
+      {IOS && !viaStripe && !ailleurs ? (
+        <Button
+          title="Restaurer mes achats"
+          variant="secondary"
+          style={{ marginHorizontal: spacing(6), marginTop: spacing(4) }}
+          loading={busy === 'restaurer'}
+          disabled={busy !== null && busy !== 'restaurer'}
+          onPress={restaurer}
         />
       ) : null}
       <Message text={msg?.text} ok={msg?.ok} />
-      <Sub style={{ marginTop: spacing(4) }}>Paiement sécurisé par Google Play. Les abonnements se renouvellent automatiquement et se résilient à tout moment depuis le Play Store.</Sub>
+      <Sub style={{ marginTop: spacing(4) }}>
+        {IOS
+          ? 'Le paiement est prélevé sur votre compte Apple à la confirmation. L’abonnement mensuel ou annuel se renouvelle automatiquement au même prix, sauf résiliation au moins 24 heures avant la fin de la période, dans Réglages → votre nom → Abonnements.'
+          : 'Paiement sécurisé par Google Play. Les abonnements se renouvellent automatiquement et se résilient à tout moment depuis le Play Store.'}
+      </Sub>
       <Sub style={{ marginTop: spacing(3), marginBottom: spacing(8) }}>
         <Text style={{ color: colors.text, textDecorationLine: 'underline' }} onPress={() => Linking.openURL(`${api.BASE_URL}/confidentialite.php`)}>
           Politique de confidentialité
         </Text>
         {'  ·  '}
+        {IOS ? (
+          <>
+            <Text style={{ color: colors.text, textDecorationLine: 'underline' }} onPress={() => Linking.openURL(EULA)}>
+              Conditions d’utilisation
+            </Text>
+            {'  ·  '}
+          </>
+        ) : null}
         <Text style={{ color: colors.text, textDecorationLine: 'underline' }} onPress={() => Linking.openURL(`${api.BASE_URL}/mentions-legales.php`)}>
           Mentions légales
         </Text>

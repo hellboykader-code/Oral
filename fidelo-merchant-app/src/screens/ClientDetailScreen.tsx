@@ -99,7 +99,7 @@ export default function ClientDetailScreen() {
         navigation.replace('ClientDetail', { mode: 'view', cid: created.id });
         navigation.navigate('QrShare', {
           title: (r as { existing?: boolean }).existing ? `${created.name} a déjà une carte` : `Carte de ${created.name}`,
-          sub: 'Le client scanne ce code avec son téléphone : sa carte de fidélité s’ouvre, il peut l’ajouter à Google Wallet.',
+          sub: 'Le client scanne ce code avec son téléphone : sa carte de fidélité s’ouvre, il peut l’ajouter à son Wallet.',
           url: `${api.BASE_URL}/carte.php?c=${created.card}`,
           caption: `fidelo.site/carte.php?c=${created.card}`,
           printUrl: `${api.BASE_URL}/carteimp.php?c=${created.card}`,
