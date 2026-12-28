@@ -83,7 +83,7 @@ if (in_array($type, ['checkout.session.completed', 'checkout.session.async_payme
        fin de l'abonnement redonnait le statut « Actif » sans formule payée (accès
        jamais suspendu) ; un impayé de l'ancien abonnement bloquait un commerce
        passé à vie. On ne touche donc qu'à un abonnement Stripe en cours. */
-    if ($s && in_array($s['plan'] ?? '', ['mensuel', 'annuel'], true) && ($s['billing'] ?? 'stripe') !== 'gplay') {
+    if ($s && in_array($s['plan'] ?? '', ['mensuel', 'annuel'], true) && !in_array($s['billing'] ?? 'stripe', ['gplay', 'apple'], true)) {
       if (in_array($st, ['past_due', 'unpaid'], true)) {
         if (($s['status'] ?? '') !== 'impaye') $s['impayeDepuis'] = now();
         $s['status'] = 'impaye';

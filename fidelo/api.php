@@ -4,7 +4,7 @@
    Toute action portant sur des clients est cloisonnée au commerce
    en SESSION : jamais un id de commerce venu de la requête.
    ================================================================== */
-require __DIR__ . '/lib.php'; require __DIR__ . '/gwallet.php'; require __DIR__ . '/stripe.php'; require __DIR__ . '/compte.php'; require __DIR__ . '/lieu.php'; require __DIR__ . '/menu.php'; require __DIR__ . '/playbilling.php'; require __DIR__ . '/relance.php'; require __DIR__ . '/kit.php';
+require __DIR__ . '/lib.php'; require __DIR__ . '/gwallet.php'; require __DIR__ . '/stripe.php'; require __DIR__ . '/compte.php'; require __DIR__ . '/lieu.php'; require __DIR__ . '/menu.php'; require __DIR__ . '/playbilling.php'; require __DIR__ . '/appstore.php'; require __DIR__ . '/relance.php'; require __DIR__ . '/kit.php';
 fidelo_session();
 /* Verrou et chargement limités AU commerce connecté : deux commerces
    différents ne s'attendent plus, et on ne lit pas les clients des autres. */
@@ -238,7 +238,7 @@ case 'stripe_checkout': {
   $plan = $_POST['plan'] ?? '';
   if (!in_array($plan, ['mensuel','annuel','avie'], true)) json_out(['ok'=>false,'error'=>'plan'],400);
   /* Exclusivité : un abonnement pris sur Google Play se gère sur Google Play. */
-  if (($ref['billing'] ?? '') === 'gplay' && plan_illimite($ref)) json_out(['ok'=>false,'error'=>'gplay']);
+  if (in_array($ref['billing'] ?? '', ['gplay','apple'], true) && plan_illimite($ref)) json_out(['ok'=>false,'error'=>$ref['billing']]);
   if (!st_on($db)) json_out(['ok'=>false,'error'=>'stripe_off']);
   if (plan_of($ref) === 'avie') json_out(['ok'=>false,'error'=>'deja']);
   /* Déjà abonné (mensuel/annuel) : changer de rythme passe par le portail,
@@ -256,7 +256,7 @@ case 'gplay_verify': {
   if (!gp_on($db)) json_out(['ok'=>false,'error'=>'gplay_off']);
   if (!rate_hit($db, 'gpv:' . $sid, 30, 3600)) { db_save($db); json_out(['ok'=>false,'error'=>'ratelimit'],429); }
   /* Exclusivité : déjà abonné par carte bancaire (Stripe) sur le site. */
-  if (($ref['billing'] ?? '') === 'stripe' && plan_illimite($ref)) { db_save($db); json_out(['ok'=>false,'error'=>'stripe']); }
+  if (in_array($ref['billing'] ?? '', ['stripe','apple'], true) && plan_illimite($ref)) { db_save($db); json_out(['ok'=>false,'error'=>$ref['billing']]); }
   $chk = gp_check($db, $pid, $tok);
   if (!$chk['ok']) { db_save($db); json_out(['ok'=>false,'error'=>'check','detail'=>$chk['error']],502); }
   if ($chk['acct'] !== gp_account_id($sid)) { db_save($db); json_out(['ok'=>false,'error'=>'account'],403); }
@@ -273,6 +273,26 @@ case 'gplay_verify': {
   /* Passage d'un abonnement Play à l'achat « à vie » : on arrête l'ancien. */
   if ($pid === 'fidelo_avie' && ($ancien['gplayToken'] ?? '') !== '' && ($ancien['gplayToken'] ?? '') !== $tok) gp_cancel_shop($db, $ancien);
   json_out(['ok'=>true, 'shop'=>shop_public($ref)]);
+}
+
+/* Achat App Store : transaction signée par Apple, vérifiée ici. */
+case 'apple_verify': {
+  if (!rate_hit($db, 'apv:' . $sid, 40, 3600)) { db_save($db); json_out(['ok'=>false,'error'=>'ratelimit'],429); }
+  if (in_array($ref['billing'] ?? '', ['stripe','gplay'], true) && plan_illimite($ref)) { db_save($db); json_out(['ok'=>false,'error'=>$ref['billing']]); }
+  $chk = as_check($db, (string)($_POST['jws'] ?? ''));
+  if (!$chk['ok']) { db_save($db); json_out(['ok'=>false,'error'=>'check','detail'=>$chk['error']],400); }
+  $m = $db['settings']['appleTx'][$chk['otx']] ?? null;
+  if ($m && $m['s'] !== $sid) { db_save($db); json_out(['ok'=>false,'error'=>'used'],409); }
+  /* Sans jeton (réabonnement depuis les réglages de l'iPhone) : accepté, la
+     preuve d'achat signée suffit et l'achat se rattache à ce commerce. */
+  if ($chk['acct'] !== '' && $chk['acct'] !== apple_account_token($sid)) { db_save($db); json_out(['ok'=>false,'error'=>'account'],403); }
+  if (!$chk['active'] || in_array($chk['tx'], $m['r'] ?? [], true)) { db_save($db); json_out(['ok'=>false,'error'=>'inactive']); }
+  $abo = in_array(plan_of($ref), ['mensuel','annuel'], true) && ($ref['billing'] ?? '') === 'apple';
+  $db['settings']['appleTx'][$chk['otx']] = ($m ?? []) + ['s'=>$sid];
+  as_apply($ref, $chk);
+  db_save($db);
+  /* Apple n'autorise pas le serveur à résilier : l'app invite à le faire. */
+  json_out(['ok'=>true, 'shop'=>shop_public($ref), 'resilier'=>$abo && $chk['pid'] === 'fidelo_avie']);
 }
 
 /* Kit comptoir (bien physique, paiement unique Stripe — aussi depuis l'app :
@@ -461,6 +481,7 @@ case 'logo_set': {
   if ($raw === 'none') {                                  // retour au monogramme
     @unlink(__DIR__ . '/data/brand/' . $sid . '-logo.png');
     $ref['brandAt'] = now(); db_save($db);
+    if (function_exists('aw_sync_later')) aw_sync_later($sid, '*');
     json_out(['ok'=>true,'logo'=>false]);
   }
   if (!preg_match('#^data:image/(png|jpe?g|webp);base64,#i', $raw, $m)) json_out(['ok'=>false,'error'=>'format'],400);
@@ -484,6 +505,7 @@ case 'logo_set': {
   imagedestroy($src); imagedestroy($out);
   foreach (glob($dir . '/' . $sid . '-*-*.png') ?: [] as $old) @unlink($old);   // vide le cache
   $ref['brandAt'] = now(); db_save($db);
+    if (function_exists('aw_sync_later')) aw_sync_later($sid, '*');
   json_out(['ok'=>true,'logo'=>true]);
 }
 
@@ -633,6 +655,7 @@ case 'rewards_set': {
   }
   if (!$clean) json_out(['ok'=>false,'error'=>'empty'],400);
   $ref['rewards']=$clean; db_save($db);
+  if (function_exists('aw_sync_later')) aw_sync_later($sid, '*');   // cadeaux affichés sur les cartes iPhone
   json_out(['ok'=>true,'rewards'=>$clean]);
 }
 
@@ -836,6 +859,7 @@ case 'relance': {
   $hasPush = !empty($c['push']);
   db_save($db);
   if ($hasPush) winback_push_later($sid, [(string)$c['card']]);
+  if (function_exists('aw_sync_later')) aw_sync_later($sid, (string)($c['card'] ?? ''));
   json_out(['ok'=>true,'push'=>$hasPush]);
 }
 

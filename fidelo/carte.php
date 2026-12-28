@@ -83,6 +83,7 @@ if ($a !== '') {
       'vapidPub' => vapid_ensure($db),
       'msg' => $found['client']['msg'] ?? null,
       'gw' => gw_live($db),
+      'aw' => function_exists('aw_live') && aw_live($db),
     ]);
   }
   if ($a === 'gwsave') {
@@ -267,6 +268,8 @@ h1,h2,h3{font-family:var(--disp);font-weight:600;letter-spacing:-.02em;margin:0}
 .wl-stars{color:#fbbc04;letter-spacing:3px;font-size:16px;margin-top:3px}
 .wl-step .wl-btn{margin-top:13px}
 .wl-w{background:#000;color:#fff;border:1.5px solid #333}
+.btn-aw{text-decoration:none}.btn-aw[hidden]{display:none}
+.wl-awi{width:28px;height:21px;border-radius:5px;flex:none;border:1px solid rgba(255,255,255,.25);background:linear-gradient(#3aa0e8 0 22%,#f6b93b 22% 42%,#5bbf5a 42% 62%,#e8574a 62% 78%,#d8d5cc 78%)}
 .wl-gwi{width:26px;height:18px;border-radius:4px;flex:none;background:linear-gradient(#4285f4 0 25%,#34a853 25% 50%,#fbbc04 50% 75%,#ea4335 75%)}
 .wl-step.done .wl-btn{opacity:.55}
 .qr-full{position:fixed;inset:0;z-index:100;background:rgba(6,14,11,.72);display:none;place-items:center;padding:24px}.qr-full.on{display:grid}
@@ -307,6 +310,7 @@ h1,h2,h3{font-family:var(--disp);font-weight:600;letter-spacing:-.02em;margin:0}
   <button class="btn btn-gw" id="gwBtn" hidden>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/><circle cx="17.5" cy="14.5" r="1.6" fill="currentColor" stroke="none"/></svg>
     Ajouter à Google Wallet</button>
+  <a class="btn btn-gw btn-aw" id="awBtn" hidden><span class="wl-awi"></span>Ajouter à Apple Wallet</a>
   <div class="sect">Mes récompenses</div><div id="rwList"></div>
   <div class="foot">Carte propulsée par <b>Fidelo</b><i>.</i><br>Vos points sont crédités par le commerçant.<br>Aucune application à installer.</div>
 </div>
@@ -408,13 +412,13 @@ function maybeShowWelcome(){
     $('#wGoalC').textContent=c.points+'/'+nx.pts;$('#wGoalF').style.width='0';setTimeout(()=>$('#wGoalF').style.width=Math.min(100,c.points/nx.pts*100)+'%',120);}
   // Étape 1 — Wallet : Google Wallet sur Android (si actif), sinon écran d'accueil.
   // Masquée si la carte est déjà installée (PWA) ou déjà ajoutée depuis ce téléphone.
-  const android=/Android/i.test(navigator.userAgent), gw=!!(M.gw&&android);
+  const android=/Android/i.test(navigator.userAgent), gw=!!(M.gw&&android), aw=!!(M.aw&&surIphone());
   let saved=false; try{saved=localStorage.getItem(WKEY)==='1';}catch(e){}
   const show1=!standalone&&!(saved&&gotPoint), show2=!!s.googleReview;
   $('#wStep1').hidden=!show1; $('#wStep2').hidden=!show2;
-  $('#wWallet').innerHTML=gw?'<span class="wl-gwi"></span>Ajouter à Google Wallet'
+  $('#wWallet').innerHTML=gw?'<span class="wl-gwi"></span>Ajouter à Google Wallet':aw?'<span class="wl-awi"></span>Ajouter à Apple Wallet'
     :'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Ajouter à l\'écran d\'accueil';
-  $('#wS1d').textContent=gw?'Toujours dans votre poche':'Retrouvez-la en un geste';
+  $('#wS1d').textContent=gw||aw?'Toujours dans votre poche':'Retrouvez-la en un geste';
   $('#wN1').textContent='1'; $('#wN2').textContent=show1?'2':'1';
   $('#wStep1').className='wl-step'+(show1?' act':''); $('#wStep2').className='wl-step'+(!show1&&show2?' act':'');
   const nSteps=(show1?1:0)+(show2?1:0);
@@ -437,10 +441,10 @@ $('#wShare').onclick=async()=>{
 function wlDone(n){const st=$('#wStep'+n);st.classList.remove('act');st.classList.add('done');$('#wN'+n).textContent='✓';
   const o=$('#wStep'+(n===1?2:1)); if(n===1&&!o.hidden&&!o.classList.contains('done'))o.classList.add('act');}
 $('#wWallet').onclick=()=>{
-  const gw=!!(M.gw&&/Android/i.test(navigator.userAgent));
+  const gw=!!(M.gw&&/Android/i.test(navigator.userAgent)), aw=!!(M.aw&&surIphone());
   try{localStorage.setItem(WKEY,'1');}catch(e){}
   wlDone(1);
-  if(gw) $('#gwBtn').click(); else $('#installBtn').click();
+  if(gw) $('#gwBtn').click(); else if(aw) $('#awBtn').click(); else $('#installBtn').click();
 };
 $('#wReview').onclick=()=>{ if(/^https?:\/\//i.test(M.shop.googleReview||'')){ wlDone(2); api('avis').catch(()=>{}); window.open(M.shop.googleReview,'_blank','noopener'); } };
 $('#wMsgToggle').onclick=()=>{$('#wMsgForm').hidden=false;$('#wMsgToggle').hidden=true;$('#wMsgText').focus();};
@@ -465,9 +469,12 @@ function b64u(s){const p='='.repeat((4-s.length%4)%4);const b=atob((s+p).replace
 /* Google Wallet — Android : la carte entre dans le portefeuille et les
    points s'y actualisent tout seuls. Le QR du pass est le même que le
    nôtre, donc le commerçant le scanne directement depuis Wallet. */
+function surIphone(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);}
 function gwShow(){const b=$('#gwBtn');if(!b)return;
   const android=/Android/i.test(navigator.userAgent);
-  b.hidden=!(M&&M.gw&&android);}
+  b.hidden=!(M&&M.gw&&android);
+  const w=$('#awBtn');w.hidden=!(M&&M.aw&&surIphone());
+  if(!w.hidden)w.href=BASE+'/applewallet.php?c='+encodeURIComponent(M.client.card);}
 $('#gwBtn').onclick=async()=>{
   const b=$('#gwBtn');b.disabled=true;const t=b.textContent;b.textContent='Préparation…';
   try{const r=await api('gwsave');

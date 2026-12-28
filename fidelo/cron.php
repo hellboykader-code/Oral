@@ -13,6 +13,7 @@
 require __DIR__ . '/lib.php';
 require __DIR__ . '/gwallet.php';
 require __DIR__ . '/relance.php';
+require __DIR__ . '/appstore.php';
 require __DIR__ . '/instagram.php';
 
 $cli = PHP_SAPI === 'cli';
@@ -33,12 +34,16 @@ foreach ($ids as $sid) {
   $L = db_lock($sid);
   try {
     $db = db_load($sid);
+    $sa = &shop_ref($db, $sid);
+    if ($sa && as_expire($sa)) db_save($db);
+    unset($sa);
     $r = daily_auto($db, $sid, $t);
     $tot['commerces']++; $tot['relances'] += $r['relances']; $tot['rapports'] += $r['rapport'] ? 1 : 0;
   } catch (Throwable $e) { error_log('Fidelo cron ' . $sid . ' : ' . $e->getMessage()); }
   if ($L) flock($L, LOCK_UN);
 }
 echo date('Y-m-d H:i') . ' — ' . json_encode($tot) . "\n";
+if (function_exists('aw_purge')) aw_purge();
 /* Instagram en dernier : un Reel peut prendre quelques minutes. */
 try { echo ig_quotidien() . "\n"; }
 catch (Throwable $e) { error_log('Fidelo cron instagram : ' . $e->getMessage()); }

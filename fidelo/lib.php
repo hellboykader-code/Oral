@@ -836,6 +836,13 @@ function shop_has_menu(array $s): bool {
   return !empty($m['on']) && (!empty($m['photos']) || !empty($m['cats']));
 }
 
+/* Jeton de compte transmis à Apple lors d'un achat (format UUID exigé) :
+   relie l'achat à UN commerce sans exposer son identifiant. */
+function apple_account_token(string $shopId): string {
+  $h = hash('sha256', 'fidelo-apple:' . $shopId);
+  return substr($h, 0, 8) . '-' . substr($h, 8, 4) . '-5' . substr($h, 13, 3) . '-a' . substr($h, 17, 3) . '-' . substr($h, 20, 12);
+}
+
 function shop_public(array $s): array {
   return [
     'id'      => $s['id'],
@@ -854,10 +861,11 @@ function shop_public(array $s): array {
     'trialDays' => trial_days($s),
     'plan'    => plan_of($s),
     'essai'   => essai_actif($s),
-    'billing' => in_array($s['billing'] ?? '', ['stripe','gplay'], true) ? $s['billing'] : '',
+    'billing' => in_array($s['billing'] ?? '', ['stripe','gplay','apple'], true) ? $s['billing'] : '',
     'portal'  => !empty($s['stripeCustomer']),
     'gpAcct'  => hash('sha256', 'fidelo-gplay:' . $s['id']),
     'gpProduct' => (string)($s['gplayProduct'] ?? ''),
+    'apAcct'  => apple_account_token((string)$s['id']),
     'nfcDayMax' => (int)($s['nfcDayMax'] ?? 1),
     'trialEnds' => offre_fin($s),
     'freeMax' => PLAN_FREE_MAX,
@@ -1089,6 +1097,7 @@ function shop_broadcast_set(array &$ref, string $title, string $body, ?array $ta
   foreach ($ref['clients'] as $i => $c) {
     if ($targetIds !== null && !in_array($c['id'], $targetIds, true)) continue;
     $ref['clients'][$i]['msg'] = ['title' => $title, 'body' => $body, 'at' => now()];
+    if (function_exists('aw_sync_later')) aw_sync_later((string)$ref['id'], (string)($c['card'] ?? ''));
     $n++;
   }
   return $n;
@@ -1138,6 +1147,7 @@ function bday_gifts_process(array &$ref, int $t): int {
     $ref['clients'][$i]['msg'] = ['title' => 'Joyeux anniversaire 🎂',
       'body' => 'Un point cadeau de la part de ' . ($ref['name'] ?? 'votre commerce') . ' !', 'at' => $t];
     $ref['events'][] = ['at' => $t, 'type' => 'bday', 'cid' => $c['id']];
+    if (function_exists('gw_sync_later')) gw_sync_later((string)$ref['id'], (string)($c['card'] ?? ''));
     $n++;
   }
   return $n;

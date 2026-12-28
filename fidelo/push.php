@@ -7,6 +7,7 @@
    ================================================================== */
 require __DIR__ . '/lib.php'; fidelo_session();
 require __DIR__ . '/pushlib.php';
+require __DIR__ . '/gwallet.php';   // cartes iPhone : le message y est affiché aussi
 
 /* ---------------- routage ---------------- */
 $a = $_GET['a'] ?? ($_POST['a'] ?? '');

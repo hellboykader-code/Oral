@@ -4,7 +4,7 @@
    La clé n'est JAMAIS renvoyée au navigateur ni stockée en clair côté
    client : elle ouvre une session admin, puis on travaille en session.
    ================================================================== */
-require __DIR__ . '/lib.php'; require __DIR__ . '/gwallet.php'; require __DIR__ . '/stripe.php'; require __DIR__ . '/lieu.php'; require __DIR__ . '/badge.php'; require __DIR__ . '/playbilling.php'; require __DIR__ . '/kit.php'; require __DIR__ . '/compte.php'; require __DIR__ . '/instagram.php'; fidelo_session();
+require __DIR__ . '/lib.php'; require __DIR__ . '/gwallet.php'; require __DIR__ . '/stripe.php'; require __DIR__ . '/lieu.php'; require __DIR__ . '/badge.php'; require __DIR__ . '/playbilling.php'; require __DIR__ . '/appstore.php'; require __DIR__ . '/kit.php'; require __DIR__ . '/compte.php'; require __DIR__ . '/instagram.php'; fidelo_session();
 $LOCK = db_lock();   // sérialise les écritures concurrentes (lecture-modification-écriture)
 $base = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
 
@@ -686,6 +686,53 @@ if ($a !== '') {
     json_out(['ok'=>true,'ready'=>gp_on($db)]);
   }
 
+  if ($a === 'ap_csr') {
+    /* Apple Wallet : la clé privée est créée et gardée ici ; seule la
+       demande (sans secret) est téléchargée. */
+    $csr = aw_csr($db);
+    if ($csr === null) json_out(['ok'=>false,'hint'=>'OpenSSL refuse de créer la clé sur ce serveur : ' . (openssl_error_string() ?: 'raison inconnue')]);
+    if (!db_save($db)) json_out(['ok'=>false,'hint'=>'Écriture impossible dans data/.']);
+    json_out(['ok'=>true,'csr'=>$csr]);
+  }
+  if ($a === 'ap_cert') {
+    $bin = (string)base64_decode((string)($_POST['cer'] ?? ''), true);
+    if ($bin === '' || strlen($bin) > 20000) json_out(['ok'=>false,'hint'=>'Fichier illisible.']);
+    $err = aw_cert_set($db, $bin);
+    if ($err !== '') json_out(['ok'=>false,'hint'=>$err]);
+    db_save($db);
+    json_out(['ok'=>true]);
+  }
+  if ($a === 'ap_set') {
+    if (isset($db['settings']['aw'])) $db['settings']['aw']['live'] = !empty($_POST['live']);
+    $db['settings']['apple'] = $db['settings']['apple'] ?? [];
+    $db['settings']['apple']['sansTest'] = empty($_POST['test']);
+    db_save($db);
+    json_out(['ok'=>true]);
+  }
+  if ($a === 'ap_test') {
+    /* Chaîne complète : signature, service web, liaison avec les serveurs Apple. */
+    $c = aw_conf($db); $r = [];
+    if (!$c['ok']) json_out(['ok'=>false,'l'=>[[false,'Aucun certificat Apple Wallet enregistré.']]]);
+    $r[] = [$c['exp'] > now(), 'Certificat valable jusqu’au ' . date('d/m/Y', $c['exp'])];
+    $faux = ['id'=>'test','name'=>'Test','rewards'=>[['pts'=>10,'t'=>'Un café']]];
+    $r[] = [aw_build($db, $faux, ['points'=>3,'name'=>'Test'], 'TEST') !== null, 'Création et signature d’une carte'];
+    $ch = curl_init(aw_base() . '/applewallet.php/v1/ping');
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER=>true, CURLOPT_TIMEOUT=>10, CURLOPT_HTTPHEADER=>['Authorization: ApplePass essai']]);
+    $rep = trim((string)curl_exec($ch)); curl_close($ch);
+    $r[] = [$rep === 'ok', 'Mise à jour des cartes' . ($rep === 'entete' ? ' : le serveur efface l’en-tête Authorization' : ($rep === 'ok' ? '' : ' : adresse injoignable'))];
+    $h2 = defined('CURL_VERSION_HTTP2') && (curl_version()['features'] & CURL_VERSION_HTTP2);
+    if ($h2) {
+      /* jeton d'iPhone volontairement faux : « BadDeviceToken » prouve que le certificat est accepté */
+      $pem = tempnam(AW_DIR, 'k'); file_put_contents($pem, $c['cert'] . "\n" . $c['key']);
+      $ch = curl_init(AW_APNS . str_repeat('0', 64));
+      curl_setopt_array($ch, [CURLOPT_POST=>true, CURLOPT_POSTFIELDS=>'{}', CURLOPT_RETURNTRANSFER=>true, CURLOPT_TIMEOUT=>15,
+        CURLOPT_HTTP_VERSION=>CURL_HTTP_VERSION_2_0, CURLOPT_SSLCERT=>$pem, CURLOPT_HTTPHEADER=>['apns-topic: ' . $c['pass']]]);
+      $rep = (string)curl_exec($ch); $e = curl_error($ch); curl_close($ch); @unlink($pem);
+      $r[] = [str_contains($rep, 'BadDeviceToken'), 'Notifications Apple' . (str_contains($rep, 'BadDeviceToken') ? '' : ' : ' . mb_substr($rep . $e, 0, 120))];
+    } else $r[] = [false, 'Notifications Apple : HTTP/2 absent de cet hébergement'];
+    json_out(['ok'=>!array_filter($r, fn($x) => !$x[0]), 'l'=>$r]);
+  }
+
   if ($a === 'gp_test') {
     if (!gp_on($db)) json_out(['ok'=>false,'hint'=>'Aucun compte de service enregistré.']);
     if (!gp_token($db)) json_out(['ok'=>false,'hint'=>'Clé du compte de service refusée par Google.']);
@@ -873,6 +920,7 @@ select.st{padding:7px 10px;border-radius:9px;border:1.5px solid var(--line);back
     <button class="btn btn-g" id="gwBtn" style="background:var(--card);border:1.5px solid var(--line);color:var(--text)"><?= gw_live($db)?'💳 Wallet actif':(gw_on($db)?'💳 Wallet en attente':'💳 Google Wallet') ?></button>
     <button class="btn btn-g" id="stBtn" style="background:var(--card);border:1.5px solid var(--line);color:var(--text)"><?= st_on($db)?(empty(st_conf($db)['prices'])?'💰 Stripe (tarifs à créer)':'💰 Stripe actif'):'💰 Stripe' ?></button>
     <button class="btn btn-g" id="gpBtn" style="background:var(--card);border:1.5px solid var(--line);color:var(--text)"><?= gp_on($db)?'▶️ Google Play actif':'▶️ Google Play' ?></button>
+    <button class="btn btn-g" id="apBtn" style="background:var(--card);border:1.5px solid var(--line);color:var(--text)"><?= aw_live($db)?'🍎 Apple Wallet actif':'🍎 Apple' ?></button>
     <button class="btn btn-g" id="igBtn" style="background:var(--card);border:1.5px solid var(--line);color:var(--text)"><?= !empty(ig_conf($db)['actif'])?'📸 Instagram actif':'📸 Instagram' ?></button>
     <button class="btn btn-g" id="plBtn" style="background:var(--card);border:1.5px solid var(--line);color:var(--text)"><?= places_on($db)?'📍 Google Places actif':'📍 Google Places' ?></button>
     <button class="btn btn-p" id="addBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg> Ajouter un commerce</button>
@@ -1027,6 +1075,45 @@ $('#gpBtn').onclick=()=>{
     $('#gpMsg').textContent='Test en cours…';
     const r=await api('gp_test');
     $('#gpMsg').innerHTML=r.ok?'✅ Google Play répond. Abonnements trouvés : '+escH((r.subs||[]).join(', ')||'aucun'):'❌ '+escH(r.hint||'échec')+(r.detail?'<br><span class="mono" style="font-size:11px">'+escH(r.detail)+'</span>':'');};
+};
+
+/* ---- Apple : cartes Wallet + achats de l'app iPhone ---- */
+<?php $awC = aw_conf($db); $apS = $db['settings']['apple'] ?? []; ?>
+const AP=<?= json_encode(['ok'=>$awC['ok'], 'pass'=>$awC['pass'], 'exp'=>$awC['exp'] ? date('d/m/Y', $awC['exp']) : '', 'bientot'=>$awC['ok'] && $awC['exp'] < now() + 30 * 86400,
+  'live'=>!empty($db['settings']['aw']['live']), 'attente'=>!empty($db['settings']['aw']['keyNew']), 'test'=>as_test_ok($db),
+  'hook'=>aw_base() . '/appstore.php', 'vu'=>!empty($apS['vu']) ? date('d/m/Y H:i', $apS['vu']) : ''], JSON_HEX_TAG) ?>;
+$('#apBtn').onclick=()=>{
+  $('#dlg').innerHTML=`<h3>🍎 Apple</h3>
+    <label>1 · Cartes Apple Wallet</label>
+    <div class="sub">${AP.ok?'Certificat <b>'+escH(AP.pass)+'</b>, valable jusqu\'au '+escH(AP.exp)+(AP.bientot?' · <b style="color:#ffb020">à renouveler maintenant</b>':'')
+      :'a. Téléchargez la demande. b. Chez Apple : Certificates → + → <b>Pass Type ID Certificate</b>, déposez-la. c. Envoyez ici le fichier <span class="mono">pass.cer</span> reçu.'}${AP.attente?'<br>Une demande attend son certificat.':''}</div>
+    <div class="drow" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn btn-g" id="apR">${AP.ok?'Renouveler : demande':'Télécharger la demande'}</button><button class="btn btn-g" id="apC">Envoyer pass.cer</button><input type="file" id="apF" accept=".cer,.pem,.crt" hidden></div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="apL" ${AP.live?'checked':''} ${AP.ok?'':'disabled'}> Afficher « Ajouter à Apple Wallet » aux clients iPhone</label>
+    <label style="margin-top:16px">2 · Achats dans l'app iPhone</label>
+    <div class="sub">Produits à créer dans App Store Connect : <span class="mono">fidelo_mensuel</span>, <span class="mono">fidelo_annuel</span> (abonnements, même groupe) et <span class="mono">fidelo_avie</span> (non consommable). Adresse des notifications serveur (version 2), à coller en Production et en Sandbox :</div>
+    <div class="mono" style="font-size:12px;word-break:break-all;padding:8px 10px;margin-top:6px;border:1px solid var(--line);border-radius:10px">${escH(AP.hook)}</div>
+    ${AP.vu?`<div class="sub">Dernière notification de test reçue : ${escH(AP.vu)}</div>`:''}
+    <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="apS" ${AP.test?'checked':''}> Accepter les achats de test (à laisser coché : Apple en fait un à chaque contrôle)</label>
+    <div id="apMsg" class="sub" style="margin-top:8px"></div>
+    <div class="drow"><button class="btn btn-g" id="apX">Fermer</button><button class="btn btn-g" id="apT">Tester</button><button class="btn btn-p" id="apO">Enregistrer</button></div>`;
+  $('#mask').classList.add('on');
+  const msg=h=>{$('#apMsg').innerHTML=h;};
+  $('#apX').onclick=()=>$('#mask').classList.remove('on');
+  $('#apR').onclick=async()=>{
+    msg('Création de la clé…');
+    const r=await api('ap_csr').catch(()=>({}));
+    if(!r.ok){msg('❌ '+escH(r.hint||'échec'));return;}
+    const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([r.csr],{type:'application/pkcs10'}));l.download='Fidelo.certSigningRequest';l.click();
+    msg('✅ Demande téléchargée. N\'en créez pas une autre avant d\'avoir envoyé le certificat.');};
+  $('#apC').onclick=()=>$('#apF').click();
+  $('#apF').onchange=async e=>{
+    const f=e.target.files[0];if(!f)return;msg('Vérification…');
+    const o=new Uint8Array(await f.arrayBuffer());let b='';o.forEach(x=>b+=String.fromCharCode(x));
+    const r=await api('ap_cert',{cer:btoa(b)}).catch(()=>({}));
+    if(r.ok){toast('✓ Certificat Apple enregistré');setTimeout(()=>location.reload(),900);}else msg('❌ '+escH(r.hint||'échec'));e.target.value='';};
+  $('#apO').onclick=async()=>{const r=await api('ap_set',{live:$('#apL').checked?'1':'',test:$('#apS').checked?'1':''});if(r.ok){toast('Enregistré');setTimeout(()=>location.reload(),700);}};
+  $('#apT').onclick=async()=>{msg('Test en cours…');const r=await api('ap_test').catch(()=>({}));
+    msg((r.l||[[false,'échec']]).map(x=>(x[0]?'✅ ':'❌ ')+escH(x[1])).join('<br>'));};
 };
 
 /* ---- Instagram : publication automatique ---- */

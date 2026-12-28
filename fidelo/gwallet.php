@@ -241,6 +241,7 @@ function gw_sync(array &$db, array $shop, array $client): bool {
 /* Après un changement de nom/lieu/message dans les Réglages : met à jour le
    modèle de carte chez Google APRÈS la réponse (jamais bloquant). */
 function gw_class_refresh_later(string $shopId): void {
+  if (function_exists('aw_sync_later')) aw_sync_later($shopId, '*');
   register_shutdown_function(function () use ($shopId) {
     if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
     elseif (function_exists('litespeed_finish_request')) litespeed_finish_request();
@@ -258,6 +259,7 @@ function gw_class_refresh_later(string $shopId): void {
    ajouté leur carte au Wallet (drapeau posé au moment du « Save »).
    ------------------------------------------------------------------ */
 function gw_sync_later(string $shopId, string $card): void {
+  if (function_exists('aw_sync_later')) aw_sync_later($shopId, $card);   // iPhone : même déclencheur
   static $queued = [];
   $k = $shopId . '|' . $card;
   if (isset($queued[$k])) return;
@@ -280,3 +282,6 @@ function gw_sync_later(string $shopId, string $card): void {
     } catch (Throwable $e) { /* jamais bloquant */ }
   });
 }
+
+/* Pendant iPhone (Apple Wallet) : suit les mêmes changements. */
+if (is_file(__DIR__ . '/applewallet.php')) require_once __DIR__ . '/applewallet.php';

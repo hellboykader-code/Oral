@@ -16,6 +16,7 @@ function shop_delete_account(array &$db, string $id): int {
   foreach ($db['shops'] as $o) if ($o['id'] === $id) { $nCli = (int)($o['nClients'] ?? count(real_clients($o['clients'] ?? []))); break; }
   $db['shops'] = array_values(array_filter($db['shops'], fn($o) => $o['id'] !== $id));
   db_save($db);
+  $cartes = array_keys(array_filter(cards_load(), fn($s) => $s === $id));
   cards_sync($id, []);                                          // retire ses cartes de l'index global
   @unlink(shard_file($id));                                     // clients + historique
   @unlink(stats_file($id));                                     // compteurs mensuels
@@ -28,5 +29,6 @@ function shop_delete_account(array &$db, string $id): int {
   if ($BL) flock($BL, LOCK_UN);
   foreach (glob(DATA_DIR . '/brand/' . preg_replace('/[^A-Za-z0-9_-]/', '', $id) . '-*') ?: [] as $f) @unlink($f);
   @unlink(DATA_DIR . '/.lock-' . preg_replace('/[^A-Za-z0-9_-]/', '', $id));
+  if (function_exists('aw_purge')) aw_purge(array_map('strval', $cartes));   // iPhone inscrits aux mises à jour
   return $nCli;
 }

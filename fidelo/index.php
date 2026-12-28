@@ -594,11 +594,11 @@ const OFFRES=[
   {k:'avie',t:'À vie',p:'525 €',u:'une seule fois',d:'Payé une fois, illimité pour toujours.'}];
 const PLAN_NOM={decouverte:'Mois offert',mensuel:'Mensuel',annuel:'Annuel',avie:'À vie'};
 function openOffers(msg){
-  const pl=SHOP.plan||'decouverte', abo=pl==='mensuel'||pl==='annuel', gp=SHOP.billing==='gplay'&&pl!=='decouverte';
+  const pl=SHOP.plan||'decouverte', abo=pl==='mensuel'||pl==='annuel', ap=SHOP.billing==='apple'&&pl!=='decouverte', gp=ap||(SHOP.billing==='gplay'&&pl!=='decouverte');
   const etat=pl==='decouverte'
     ? (SHOP.essai?`Offert jusqu'au <b>${finMois()}</b>, puis une formule au choix.`:SHOP.alert==='quota_off'?'Terminé. Choisissez une formule pour reprendre.':`Jusqu'au <b>${finMois()}</b>, ${PLAN_MAX} clients au maximum. Ensuite, une formule au choix.`)
     : (pl==='avie'?'Clients illimités, pour toujours. Merci ! 💚':'Clients illimités.');
-  const avant=['Clients illimités','Cartes Google Wallet','Messages & notifications','Menu, parrainage, NFC','Support prioritaire'];
+  const avant=['Clients illimités','Cartes Apple et Google Wallet','Messages & notifications','Menu, parrainage, NFC','Support prioritaire'];
   const carte=o=>{const cur=o.k===pl;
     const peut=!gp&&!cur&&pl!=='avie'&&(!abo||o.k==='avie');
     return `<div class="ofr${o.best?' best':''}${cur?' cur':''}">
@@ -619,7 +619,7 @@ function openOffers(msg){
       <div style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)">Formule actuelle</div>
       <div style="font-weight:700;font-size:16px;margin-top:2px">${PLAN_NOM[pl]||esc(pl)}</div>
       <div style="font-size:12.5px;color:var(--muted);margin-top:3px">${etat}</div></div>
-    ${gp?`<div style="margin-top:10px;font-size:13px;padding:12px 14px;border-radius:14px;border:1px solid var(--line)">Votre abonnement est géré sur <b>Google Play</b> : modification ou résiliation depuis le Play Store → Paiements et abonnements.</div>`:''}
+    ${gp?`<div style="margin-top:10px;font-size:13px;padding:12px 14px;border-radius:14px;border:1px solid var(--line)">${ap?'Votre formule a été prise dans <b>l\'app iPhone</b> : modification ou résiliation dans Réglages → votre nom → Abonnements.':'Votre abonnement est géré sur <b>Google Play</b> : modification ou résiliation depuis le Play Store → Paiements et abonnements.'}</div>`:''}
     <div class="ofl">${avant.map(a=>`<span>✓ ${a}</span>`).join('')}</div>
     ${OFFRES.map(carte).join('')}
     ${!gp&&SHOP.portal?`<button class="btn btn-g" id="ofPortal" style="width:100%;margin-top:12px">Gérer mon abonnement · factures</button>`:''}
@@ -630,7 +630,7 @@ function openOffers(msg){
     const r=await api('stripe_checkout',{plan:b.dataset.plan});
     if(r.ok&&r.url){location.href=r.url;return;}
     $$('.upP').forEach(x=>x.disabled=false);
-    $('#upMsg').textContent={stripe_off:'Paiement pas encore configuré — contactez-nous.',gplay:'Abonnement géré sur Google Play.',
+    $('#upMsg').textContent={stripe_off:'Paiement pas encore configuré — contactez-nous.',gplay:'Abonnement géré sur Google Play.',apple:'Abonnement géré dans l\'App Store.',
       deja:'Vous avez déjà la formule à vie.',portal_needed:'Changez de rythme depuis « Gérer mon abonnement ».'}[r.error]||ERR[r.error]||'Erreur, réessayez.';
   });
   const po=$('#ofPortal'); if(po)po.onclick=async()=>{

@@ -72,6 +72,7 @@ function winback_process(array &$db, string $sid, int $t): int {
     $c['notif'] = ['title' => $ref['name'] ?? 'Fidelo', 'body' => $txt, 'url' => '/carte.php?c=' . ($c['card'] ?? ''), 'at' => $t];
     $ref['events'][] = ['at' => $t, 'type' => 'winback', 'cid' => $c['id'], 'pts' => $cfg['gift']];
     if (!empty($c['push'])) $push[] = $c['card'];
+    if (function_exists('aw_sync_later')) aw_sync_later($sid, (string)($c['card'] ?? ''));
     if (!empty($c['gw']) && $cfg['gift'] > 0) $gw[] = (string)$c['card'];
     unset($c);
   }

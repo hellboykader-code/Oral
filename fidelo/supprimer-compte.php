@@ -3,7 +3,7 @@
    Exigence Google Play : un lien public permettant de demander la
    suppression du compte créé dans l'application, sans devoir la réinstaller.
    Même logique que l'action API account_delete (lib.php / stripe.php). */
-require __DIR__ . '/lib.php'; require __DIR__ . '/stripe.php'; require __DIR__ . '/compte.php'; require __DIR__ . '/playbilling.php';
+require __DIR__ . '/lib.php'; require __DIR__ . '/stripe.php'; require __DIR__ . '/compte.php'; require __DIR__ . '/gwallet.php'; require __DIR__ . '/playbilling.php';
 fidelo_session();
 header('Cache-Control: no-store, private');
 $LOCK = db_lock();
@@ -68,7 +68,7 @@ button{width:100%;margin-top:22px;padding:15px;border:0;border-radius:999px;back
 <?php if ($done): ?>
   <h1>Compte supprimé</h1>
   <p class="ok">Votre compte Fidelo et toutes les données associées ont été supprimés.</p>
-  <p>Vos clients, leurs cartes et leurs points ont été effacés. Les copies de sauvegarde techniques disparaissent automatiquement sous 30 jours. Si vous aviez un abonnement, il a été résilié et ne sera plus prélevé.</p>
+  <p>Vos clients, leurs cartes et leurs points ont été effacés. Les copies de sauvegarde techniques disparaissent automatiquement sous 30 jours. Si vous aviez un abonnement, il a été résilié et ne sera plus prélevé. Exception : un abonnement pris sur iPhone se résilie dans Réglages → votre nom → Abonnements (Apple ne nous permet pas de le faire à votre place).</p>
 <?php else: ?>
   <h1>Supprimer mon compte Fidelo</h1>
   <p>Cette page permet de supprimer définitivement votre compte commerçant, que vous l’ayez créé sur le site ou dans l’application Fidelo. Vous pouvez aussi le faire dans l’application : <strong>Réglages → Supprimer mon compte</strong>.</p>
