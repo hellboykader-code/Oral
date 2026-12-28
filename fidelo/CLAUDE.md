@@ -1353,3 +1353,7 @@ fidelo.site. Jamais essayé sur un vrai iPhone ni avec les vrais serveurs Apple.
   points, messages, faux achats, remboursements, suppression) + achats joués à l'écran.
 - **Le jour de l'envoi** : ajouter Apple à la page Confidentialité (paiements iPhone,
   Apple Wallet), en partant de la version en ligne.
+- **Construction EAS** : projet Expo « fidelo-merchant-app » (`extra.eas.projectId`), lancé
+  depuis le Mac dans `~/Desktop/fidelo-iphone/app` (copie du dossier de l'app, `owner`
+  ajouté seulement là) avec `EAS_NO_VCS=1 EAS_PROJECT_ROOT=<dossier>`. Profil `simulateur` =
+  sans compte Apple ; profil `production` = App Store (connexion Apple faite par le propriétaire).

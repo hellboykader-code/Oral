@@ -11,7 +11,6 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "site.fidelo.merchant",
-      "buildNumber": "1",
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -119,6 +118,11 @@
         }
       ],
       "expo-sharing"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "09421d8f-d2be-4edb-aaa5-5289b544df9a"
+      }
+    }
   }
 }
