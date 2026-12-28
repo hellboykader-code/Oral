@@ -997,12 +997,11 @@ Application de gestion pour une boutique de téléphonie/vape réelle,
 architectural que Fidelo (pas de framework, JSON-file DB, sessions PHP).
 
 **⚠️ Ce code n'est PAS dans ce dépôt git** — il vit uniquement sur le même
-compte d'hébergement cPanel que fidelo.site, à l'URL
-`https://fidelo.site/g-c663f6d1/` (dossier `public_html/g-c663f6d1/` sur le
-serveur — un sous-dossier sans rapport avec Fidelo, juste hébergé côte à
-côte). Jamais commité, jamais de copie locale persistante entre sessions
+compte d'hébergement cPanel que fidelo.site, dans un **dossier caché** (sans
+rapport avec Fidelo, juste hébergé côte à côte). **Ce dépôt est PUBLIC : ne
+JAMAIS y écrire l'adresse de ce dossier, ni une clé, ni un mot de passe.** Jamais commité, jamais de copie locale persistante entre sessions
 hors scratchpad temporaire → **toujours redemander le zip du dossier complet
-à l'utilisateur** (cPanel File Manager → `g-c663f6d1` → sélectionner tout →
+à l'utilisateur** (cPanel File Manager → le dossier caché → sélectionner tout →
 Compress → télécharger → envoyer dans le chat) avant toute modification,
 travailler sur une copie scratchpad, puis renvoyer UNIQUEMENT les fichiers
 PHP modifiés/créés en zip (**jamais `data/`** — ce sont les vraies données
@@ -1010,18 +1009,13 @@ clients/ventes de la boutique, ne jamais les redemander inutilement ni les
 renvoyer dans un zip de livraison).
 
 **Accès (deux portes, comme console.php de Fidelo)** :
-1. `gate.php?k=<GATE_KEY>` — portail secret (pose un cookie `koko_pass`,
-   60 jours). `GATE_KEY` définie dans `lib.php` avec un **fallback codé en
-   dur** (`getenv('KOKO_GATE') ?: 'koko-...'`) — contrairement à Fidelo, ce
-   n'est PAS un risque critique puisque ce code n'est jamais poussé sur un
-   dépôt public, mais rester prudent si ce code devait un jour être commité
-   quelque part.
-2. `login.php` — Identifiant/Mot de passe du compte boutique (`auth_login()`
-   dans `lib.php`, table `users`). Compte par défaut créé par
-   `seed_if_empty()` au premier lancement : `admin` / `koko123456`
-   (`mustChange: true` — à changer en prod, probablement déjà fait).
+1. Un portail à clé secrète (`gate.php`) ; la clé vit dans `lib.php` sur le
+   serveur, jamais ici.
+2. `login.php` — identifiant/mot de passe du compte boutique (`auth_login()`
+   dans `lib.php`, table `users`). Le compte créé au premier lancement doit
+   changer de mot de passe (`mustChange`).
 
-**Architecture fichiers** (racine du dossier `g-c663f6d1/`) :
+**Architecture fichiers** (racine du dossier caché) :
 - `lib.php` — modèle de données + helpers (équivalent du `lib.php` de
   Fidelo). Fonctions clés : `jread/jwrite` (un fichier JSON par collection
   sous `data/`), `col($name)/col_insert($name,$row)` (ajoute un id
@@ -1098,7 +1092,7 @@ claude/session-yk6nza)
    `.grid2`→`.grid3`) et `pages/reports.php` (écran Rapports dédié,
    `.grid2`→`.grid3`).
 3. Testé en isolation : copie scratchpad, `data/` vidé (seed auto via
-   `seed_if_empty()` → admin/koko123456), données synthétiques de septembre
+   `seed_if_empty()`), données synthétiques de septembre
    injectées directement dans `sales.json`/`repairs.json` reproduisant
    l'exemple exact donné par le propriétaire (1er sept. : CB=200€,
    Cash=100€, Total=300€) — vérifié identique au centime près en sortie,
