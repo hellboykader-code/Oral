@@ -1380,3 +1380,13 @@ vertical 0-100) → `{photo, apercu}` ; `apercu` = le vrai bandeau rendu. Foncti
 `applewallet.php`. Fichier `data/brand/<sid>-photo.jpg` (effacé avec le compte). Sert au
 bandeau Apple Wallet et au hero Google (`brand.php`). Interfaces : Réglages web et
 `CardPhotoScreen` dans l'app (Réglages → Photo de la carte).
+
+### App Store Connect : état au 29/12/2026
+- Contrat « applications payantes », banque et formulaires fiscaux : actifs. Les prix sont
+  apparus dans l'app (TestFlight) moins d'une heure après, sans nouvelle version.
+- Achat de test « Mensuel » accepté par Apple (prix affichés : 29 €, 250 €, 439,99 €).
+- Brouillon de soumission : groupe + Mensuel + Annuel + À vie. La version 1.0.3 s'ajoute
+  en dernier, puis « Envoyer pour vérification ». Mise en vente manuelle.
+- Ne jamais tester un achat avec le compte de démonstration donné à Apple : il doit rester
+  en « Mois offert » pour que le contrôleur voie les boutons d'achat.
+- `confidentialite.php` (en ligne, hors git) cite l'app iPhone et la photo du commerce.

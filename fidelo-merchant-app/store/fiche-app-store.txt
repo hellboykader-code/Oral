@@ -61,7 +61,7 @@ Copyright : 2026 Fidelo
 Langue principale : Français (France)
 Identifiant du lot (bundle ID) : site.fidelo.merchant
 UGS (SKU) : fidelo-merchant
-Classification par âge : répondre « Aucun / Non » partout (aucun contenu sensible, pas de navigateur libre, pas de jeu d’argent)
+Classification par âge : « Messagerie et chat » = Oui (messages du commerce à ses clients) ; tout le reste « Aucun / Non ». Résultat obtenu : 4+
 Captures iPhone 6,9 pouces : store/captures-iphone/iphone-1.png à iphone-6.png (1320 × 2868)
 
 -----------------------------------------------------------
@@ -76,7 +76,7 @@ Groupe d’abonnements : Formules Fidelo (niveau 1 : Annuel, niveau 2 : Mensuel)
 2) Abonnement 1 an            Identifiant : fidelo_annuel      Prix : 250 €
    Nom affiché : Fidelo Annuel
    Description : Clients illimités, renouvelé chaque année
-3) Achat non consommable      Identifiant : fidelo_avie        Prix : 439 € (prix de lancement choisi par le propriétaire, 525 € ensuite)
+3) Achat non consommable      Identifiant : fidelo_avie        Prix : 439,99 € (prix de lancement choisi par le propriétaire, 525 € ensuite)
    Nom affiché : Fidelo À vie
    Description : Un seul paiement, clients illimités
 Partage familial : non pour les trois. Si le prix exact n’existe pas, prendre le plus proche.
