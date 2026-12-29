@@ -1332,8 +1332,9 @@ Méthode : guides du dépôt ECC, sur une copie isolée, 19 vérifications rejou
 
 ## 🍎 Apple : cartes Wallet + app iPhone (28-29/12/2026) — SERVEUR EN LIGNE, APP À CONSTRUIRE
 Compte développeur actif. 14 fichiers PHP + Confidentialité envoyés sur fidelo.site
-(retour arrière : `sauvegardes/avant-apple/` sur le Mac). Bouton Wallet masqué tant que le
-certificat n'est pas dans la console. Attend : connexion Apple du propriétaire. Jamais essayé sur un vrai iPhone ni avec les vrais serveurs Apple.
+(retour arrière : `sauvegardes/avant-apple/` sur le Mac). Certificat Wallet `pass.site.fidelo.carte`
+installé le 29/12 (expire le 28/01/2028, à renouveler avant), « Tester » : 4/4. Reste à
+essayer une carte sur un vrai iPhone. Attend : connexion Apple du propriétaire. Jamais essayé sur un vrai iPhone ni avec les vrais serveurs Apple.
 - **`applewallet.php`** : fabrique le `.pkpass` (zip, manifeste SHA1, signature PKCS7),
   service web Apple `/v1/…` (PATH_INFO), avis APNs. La clé privée est créée SUR le serveur
   par la console (bouton 🍎 Apple : demande → Apple → `pass.cer`), rangée dans
