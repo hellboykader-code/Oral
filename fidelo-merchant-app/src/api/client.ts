@@ -377,6 +377,16 @@ export function setLogo(dataUri: string | 'none') {
   return apiCall<ApiResult & { logo: boolean }>('logo_set', { img: dataUri });
 }
 
+/* Photo du commerce sur la carte Wallet : le serveur la recadre (y = 0 en haut,
+   100 en bas) et renvoie le bandeau tel que les clients le verront. */
+export type CardPhoto = ApiResult & { photo: boolean; apercu: string };
+export function getCardPhoto() {
+  return apiCall<CardPhoto>('photo_get');
+}
+export function setCardPhoto(dataUri: string | 'none', y = 50) {
+  return apiCall<CardPhoto>('photo_set', { img: dataUri, y: String(Math.round(y)) });
+}
+
 /* ---------------- Menu (facultatif) ----------------
    Photos du menu papier (6 max, ré-encodées côté serveur) et/ou carte écrite.
    Visible chez les clients seulement si `on` ET non vide. */

@@ -116,8 +116,7 @@ function aw_auth(array $db, string $serial): string { return hash_hmac('sha256',
 
 /* ---------------- images ---------------- */
 function aw_png($im): string { ob_start(); imagepng($im, null, 6); return (string)ob_get_clean(); }
-/* Logo carré du commerce : le sien, sinon son écusson déjà dessiné par
-   brand.php, sinon ses initiales. */
+/* Logo carré du commerce : le sien, sinon son écusson automatique. */
 function aw_logo(array $shop, int $n): ?string {
   if (!function_exists('imagecreatetruecolor')) return null;
   $im = imagecreatetruecolor($n, $n);
@@ -132,13 +131,12 @@ function aw_logo(array $shop, int $n): ?string {
     imagecopyresampled($im, $src, (int)(($n - $w) / 2), (int)(($n - $h) / 2), 0, 0, $w, $h, imagesx($src), imagesy($src));
     return aw_png($im);
   }
-  $c = rgb($light); imagefill($im, 0, 0, imagecolorallocate($im, $c[0], $c[1], $c[2]));
-  $f = __DIR__ . '/fonts/brand-bold.ttf';
-  if (is_file($f) && function_exists('imagettftext')) {
-    $m = monogram($shop['name']); $s = $n * 0.36; $b = imagettfbbox($s, 0, $f, $m);
-    while ($b[2] - $b[0] > $n * 0.64 && $s > 6) { $s *= 0.93; $b = imagettfbbox($s, 0, $f, $m); }
-    imagettftext($im, $s, 0, (int)(($n - ($b[2] - $b[0])) / 2 - $b[0]), (int)($n / 2 - ($b[1] + $b[7]) / 2), imagecolorallocate($im, 255, 255, 255), $f, $m);
-  }
+  static $ecu = [];                                   // le même écusson que sur la carte web, sur carreau clair
+  $id = $sid . '-' . $shop['name'] . '-' . $dark;
+  if (!isset($ecu[$id])) { require_once __DIR__ . '/ecusson.php'; $ecu[$id] = ecusson_im($shop); }
+  imagefill($im, 0, 0, imagecolorallocate($im, 255, 255, 255));
+  $w = (int)round($n * 1.02); $o = (int)round(($n - $w) / 2);
+  imagecopyresampled($im, $ecu[$id], $o, $o, 0, 0, $w, $w, 660, 660);
   return aw_png($im);
 }
 /* Couleurs de la carte : fond profond (couleur du commerce assombrie), accent clair. */
@@ -191,17 +189,42 @@ function aw_entete(array $shop, int $k): ?string {
   $o = aw_vide(160 * $k, 50 * $k); imagecopyresampled($o, $im, 0, 0, 0, 0, 160 * $k, 50 * $k, $W, $H);
   return aw_png($o);
 }
-/* Bandeau : photo du métier fondue dans la couleur de la carte, puis un tampon
+/* Bandeau : photo du commerce (sinon du métier) fondue dans la couleur de la carte, puis un tampon
    par point jusqu'au prochain cadeau ; le dernier, doré, est le cadeau (barre
    au-delà de 20). media/wallet-tampons.png : cases de 256, disque de 200 ;
    ligne 0 obtenus, ligne 1 à gagner ; colonnes = métiers puis cadeau. */
+/* Photo du commerce (facultative) : déjà recadrée au format du bandeau. Elle
+   remplace la photo du métier, ici et sur le bandeau Google Wallet (brand.php). */
+function aw_photo(string $sid): string { return DATA_DIR . '/brand/' . preg_replace('/[^A-Za-z0-9_-]/', '', $sid) . '-photo.jpg'; }
+/* Image reçue en data:URI + hauteur du cadrage (0 = haut, 100 = bas) → '' ou l'erreur. */
+function aw_photo_set(string $sid, string $raw, int $y): string {
+  if (!preg_match('#^data:image/(png|jpe?g|webp);base64,#i', $raw)) return 'format';
+  $bin = base64_decode(substr($raw, strpos($raw, ',') + 1) ?: '', true);
+  if ($bin === false || strlen($bin) > 6 * 1024 * 1024) return 'size';
+  if (!img_dims_ok($bin) || !($src = @imagecreatefromstring($bin))) return 'image';
+  $W = 1125; $H = 432; $sw = imagesx($src); $sh = imagesy($src);
+  if ($sw < 300 || $sh < 120) return 'petite';
+  $h = min($sh, (int)round($sw * $H / $W)); $w = min($sw, (int)round($h * $W / $H));
+  $o = imagecreatetruecolor($W, $H); imagefill($o, 0, 0, imagecolorallocate($o, 255, 255, 255));   // réencodée : ni EXIF ni GPS
+  imagecopyresampled($o, $src, 0, 0, intdiv($sw - $w, 2), (int)round(($sh - $h) * max(0, min(100, $y)) / 100), $W, $H, $w, $h);
+  $f = aw_photo($sid); if (!is_dir(dirname($f))) @mkdir(dirname($f), 0775, true);
+  return imagejpeg($o, $f . '.tmp', 88) && @rename($f . '.tmp', $f) ? '' : 'write';
+}
+/* Le bandeau tel que les clients le verront, à mi-parcours du premier cadeau. */
+function aw_apercu(array $shop): string {
+  $but = (int)((next_reward($shop['rewards'] ?? [], 0) ?? ['pts' => 10])['pts']);
+  $im = @imagecreatefromstring((string)aw_strip($shop, intdiv($but + 1, 2), $but, 2)); if (!$im) return '';
+  ob_start(); imagejpeg($im, null, 86); return 'data:image/jpeg;base64,' . base64_encode((string)ob_get_clean());
+}
 const AW_METIERS = ['Café' => 'cafe', 'Restaurant' => 'restaurant', 'Boulangerie' => 'boulangerie', 'Salon' => 'salon', 'Commerce' => 'commerce'];
 function aw_strip(array $shop, int $pts, int $but, int $k): ?string {
   if (!function_exists('imagecreatefromjpeg')) return null;
   $W = 375 * $k; $H = 144 * $k; $t = aw_tons($shop); $M = __DIR__ . '/media/wallet-';
   $type = isset(AW_METIERS[$shop['type'] ?? '']) ? $shop['type'] : 'Commerce'; $c = (int)array_search($type, array_keys(AW_METIERS), true);
   $im = imagecreatetruecolor($W, $H); imagefill($im, 0, 0, imagecolorallocate($im, ...$t['fond']));
-  if (($ph = @imagecreatefromjpeg($M . AW_METIERS[$type] . '.jpg')) && ($vo = @imagecreatefrompng($M . 'voile.png'))) {
+  $sien = aw_photo((string)$shop['id']);
+  $ph = is_file($sien) ? @imagecreatefromjpeg($sien) : false;
+  if (($ph = $ph ?: @imagecreatefromjpeg($M . AW_METIERS[$type] . '.jpg')) && ($vo = @imagecreatefrompng($M . 'voile.png'))) {
     imagealphablending($vo, false); aw_teinte($vo, $t['fond']); imagecopy($ph, $vo, 0, 0, 0, 0, imagesx($vo), imagesy($vo));
     imagecopyresampled($im, $ph, 0, 0, 0, 0, $W, $H, imagesx($ph), imagesy($ph));
   }

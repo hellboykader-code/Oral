@@ -25,6 +25,7 @@ import DevicesScreen from '../screens/settings/DevicesScreen';
 import TrashScreen from '../screens/settings/TrashScreen';
 import RewardsScreen from '../screens/settings/RewardsScreen';
 import LogoScreen from '../screens/settings/LogoScreen';
+import CardPhotoScreen from '../screens/settings/CardPhotoScreen';
 import MenuScreen from '../screens/settings/MenuScreen';
 import OffersScreen from '../screens/settings/OffersScreen';
 import KitScreen from '../screens/settings/KitScreen';
@@ -116,6 +117,7 @@ function AuthedStack() {
       <Stack.Screen name="Trash" component={TrashScreen} />
       <Stack.Screen name="Rewards" component={RewardsScreen} />
       <Stack.Screen name="Logo" component={LogoScreen} />
+      <Stack.Screen name="CardPhoto" component={CardPhotoScreen} />
       <Stack.Screen name="Menu" component={MenuScreen} />
       <Stack.Screen name="Offers" component={OffersScreen} />
       <Stack.Screen name="Kit" component={KitScreen} />

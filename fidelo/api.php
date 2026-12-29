@@ -509,6 +509,21 @@ case 'logo_set': {
   json_out(['ok'=>true,'logo'=>true]);
 }
 
+/* Photo du commerce sur la carte Wallet (facultative). photo_set : img en
+   data:URI (« none » = photo automatique), y = cadrage vertical 0 à 100. */
+case 'photo_get':
+case 'photo_set': {
+  if (!function_exists('aw_photo_set')) json_out(['ok'=>false,'error'=>'gd'],500);
+  if ($a === 'photo_set') {
+    $raw = (string)($_POST['img'] ?? '');
+    if ($raw === 'none') @unlink(aw_photo($sid));
+    elseif (($er = aw_photo_set($sid, $raw, (int)($_POST['y'] ?? 50))) !== '') json_out(['ok'=>false,'error'=>$er],400);
+    $ref['brandAt'] = max(now(), (int)($ref['brandAt'] ?? 0) + 1); db_save($db);
+    gw_class_refresh_later($sid);                          // cartes iPhone et bandeau Google
+  }
+  json_out(['ok'=>true,'photo'=>is_file(aw_photo($sid)),'apercu'=>aw_apercu($ref)]);
+}
+
 /* Le commerçant modifie la fiche d'un de SES clients (nom, téléphone). */
 case 'client_edit': {
   $c = &client_ref($ref, (string)($_POST['cid'] ?? ''));
@@ -660,7 +675,8 @@ case 'rewards_set': {
 }
 
 case 'settings_set': {
-  if (isset($_POST['name'])) { $n=trim($_POST['name']); if($n!=='') $ref['name']=mb_substr($n,0,60); }
+  if (isset($_POST['name'])) { $n=mb_substr(trim($_POST['name']),0,60);
+    if ($n !== '' && $n !== $ref['name']) { $ref['name'] = $n; $ref['brandAt'] = max(now(), (int)($ref['brandAt'] ?? 0) + 1); } }   // initiales de l'écusson
   if (isset($_POST['goal'])) $ref['goal']=max(1,min(100000,(int)$_POST['goal']));
   if (isset($_POST['city'])) $ref['city']=mb_substr(trim($_POST['city']),0,60);
   // Couleur de la carte ('' = automatique) : le logo et le bandeau sont redessinés.

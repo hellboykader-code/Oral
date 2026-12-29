@@ -986,6 +986,11 @@ un **écusson/blason** (choix du propriétaire parmi 5 styles présentés) :
 - Livré en zip : `brand.php` + `fonts/brand-serif.ttf` (à mettre dans
   `public_html/` et `public_html/fonts/`).
 
+- **29/12/2026** : le dessin vit dans `ecusson.php` (`ecusson_im($shop)`, 660×660),
+  partagé par `brand.php` ET `applewallet.php`. Apple Wallet affichait encore les
+  simples initiales (ancien logo refusé) : ne plus jamais dessiner de monogramme à
+  part. Changer le nom du commerce renouvelle l'écusson (`brandAt`).
+
 ## ⏳ Formule gratuite complète → suspension à 15 jours + suppression d'un commerce (22 déc. 2026)
 
 ⚠️ La règle des 15 jours ci-dessous est REMPLACÉE depuis le 26/12/2026 par « Premier mois offert » (fin de ce fichier) ; suppression d'un commerce et correctif `db_save` restent valables.
@@ -1363,3 +1368,11 @@ photos Unsplash (usage commercial permis), icônes Lucide (ISC). Bandeau storeCa
   depuis le Mac dans `~/Desktop/fidelo-iphone/app` (copie du dossier de l'app, `owner`
   ajouté seulement là) avec `EAS_NO_VCS=1 EAS_PROJECT_ROOT=<dossier>`. Profil `simulateur` =
   sans compte Apple ; profil `production` = App Store (connexion Apple faite par le propriétaire).
+
+### Photo du commerce sur la carte (29/12/2026)
+Facultative. `api.php` `photo_get` / `photo_set` (`img` data:URI ou `none`, `y` = cadrage
+vertical 0-100) → `{photo, apercu}` ; `apercu` = le vrai bandeau rendu. Fonctions
+`aw_photo`, `aw_photo_set` (6 Mo max, réencodée 1125×432, sans EXIF), `aw_apercu` dans
+`applewallet.php`. Fichier `data/brand/<sid>-photo.jpg` (effacé avec le compte). Sert au
+bandeau Apple Wallet et au hero Google (`brand.php`). Interfaces : Réglages web et
+`CardPhotoScreen` dans l'app (Réglages → Photo de la carte).

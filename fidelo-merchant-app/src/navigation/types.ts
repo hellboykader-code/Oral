@@ -12,6 +12,7 @@ export type RootStackParamList = {
   Trash: undefined;
   Rewards: undefined;
   Logo: undefined;
+  CardPhoto: undefined;
   Menu: undefined;
   Offers: undefined;
   Kit: undefined;

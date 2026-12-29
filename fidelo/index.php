@@ -1077,7 +1077,15 @@ $('#btnSet').onclick=()=>{sheet(`<h3 style="font-size:18px">Réglages</h3>
     </div>
   </div>
   <input type="file" id="sLogoFile" accept="image/png,image/jpeg,image/webp" hidden>
-  <div id="sLogoMsg" style="font-size:12px;color:var(--muted);margin-top:6px">Il apparaît sur la carte du client, l'affichette et Google Wallet.</div>
+  <div id="sLogoMsg" style="font-size:12px;color:var(--muted);margin-top:6px">Il apparaît sur la carte du client, l'affichette, Apple Wallet et Google Wallet.</div>
+  <label style="display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:14px 0 6px">Photo de votre commerce <span style="font-weight:400;color:var(--faint)">(facultatif)</span></label>
+  <div id="sPhBox" style="aspect-ratio:375/144;border-radius:14px;overflow:hidden;background:var(--line);position:relative"><img id="sPhImg" alt="Aperçu du bandeau de la carte" style="width:100%;height:100%;object-fit:cover;display:block;opacity:0"></div>
+  <div id="sPhCad" hidden style="margin-top:8px"><label for="sPhY" style="font-size:12px;color:var(--muted)">Monter ou descendre la photo</label><input type="range" id="sPhY" min="0" max="100" value="50" style="width:100%;height:32px;accent-color:var(--em)">
+    <div style="display:flex;gap:8px"><button class="btn btn-g" id="sPhNo" style="flex:1">Annuler</button><button class="btn btn-p" id="sPhOk" style="flex:1">Utiliser cette photo</button></div></div>
+  <div id="sPhAct" style="margin-top:8px"><button class="btn btn-g" id="sPhPick" style="width:100%">🖼️ Choisir une photo</button>
+    <button class="link" id="sPhDel" hidden style="color:var(--muted);font-size:12px;margin-top:6px">Revenir à la photo automatique</button></div>
+  <input type="file" id="sPhFile" accept="image/*" hidden>
+  <div id="sPhMsg" role="status" style="font-size:12px;color:var(--muted);margin-top:6px">Votre vitrine, votre salle ou un produit : elle décore la carte de vos clients dans Apple Wallet et Google Wallet.</div>
   <button class="btn btn-p" id="sOk" style="width:100%;margin-top:14px">Enregistrer</button>
   <button class="btn btn-g" id="sBilan" style="width:100%;margin-top:8px">💚 Relance auto & bilan mensuel</button>
   <button class="btn btn-g" id="sKit" style="width:100%;margin-top:8px">📦 Mon kit comptoir</button>
@@ -1112,6 +1120,28 @@ $('#btnSet').onclick=()=>{sheet(`<h3 style="font-size:18px">Réglages</h3>
   $('#sLogoDel').onclick=async()=>{const r=await api('logo_set',{img:'none'});
     if(r.ok){$('#sLogoImg').src=BASE+'/brand.php?s='+SHOP.id+'&t=logo&v='+Date.now();
       $('#sLogoMsg').textContent='Logo automatique rétabli.';}};
+  /* Photo de la carte : réduite ici (1600 px), cadrée à l'écran, puis envoyée. */
+  {let brut='',avant='';const I=$('#sPhImg'),M=t=>{$('#sPhMsg').textContent=t;};
+  const vue=r=>{brut='';avant=r.apercu||'';I.src=avant;I.style.opacity=avant?1:0;I.style.objectPosition='';$('#sPhCad').hidden=true;$('#sPhAct').hidden=false;$('#sPhDel').hidden=!r.photo;};
+  api('photo_get').then(r=>{if(r.ok&&!brut&&$('#sPhImg')===I)vue(r);}).catch(()=>{});
+  $('#sPhPick').onclick=()=>$('#sPhFile').click();
+  $('#sPhY').oninput=e=>{I.style.objectPosition='50% '+e.target.value+'%';};
+  $('#sPhFile').onchange=async e=>{
+    const f=e.target.files[0];e.target.value='';if(!f)return;const u=URL.createObjectURL(f);
+    try{const g=new Image();g.src=u;await g.decode();
+      const k=Math.min(1,1600/Math.max(g.naturalWidth,g.naturalHeight)),c=document.createElement('canvas');
+      c.width=Math.round(g.naturalWidth*k);c.height=Math.round(g.naturalHeight*k);
+      const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(g,0,0,c.width,c.height);
+      brut=c.toDataURL('image/jpeg',.85);I.src=brut;I.style.opacity=1;$('#sPhY').value=50;I.style.objectPosition='50% 50%';
+      $('#sPhCad').hidden=false;$('#sPhAct').hidden=true;M('Placez le plus beau en haut : les tampons s\'affichent en bas de la photo.');
+    }catch(_){M('Image illisible. Essayez une autre photo (JPEG ou PNG).');}
+    URL.revokeObjectURL(u);};
+  $('#sPhNo').onclick=()=>{brut='';I.src=avant;I.style.objectPosition='';I.style.opacity=avant?1:0;$('#sPhCad').hidden=true;$('#sPhAct').hidden=false;M('');};
+  const envoi=async(d,ok)=>{const B=[$('#sPhOk'),$('#sPhDel')];B.forEach(b=>b.disabled=true);M('Envoi…');
+    try{const r=await api('photo_set',d);if(r.ok){vue(r);M(ok);toast(ok);}else M(r.error==='petite'?'Photo trop petite.':r.error==='size'?'Photo trop lourde.':'Photo refusée. Essayez-en une autre.');}
+    catch(_){M('Pas de connexion. Réessayez.');}B.forEach(b=>b.disabled=false);};
+  $('#sPhOk').onclick=()=>envoi({img:brut,y:$('#sPhY').value},'✓ Photo enregistrée');
+  $('#sPhDel').onclick=()=>envoi({img:'none'},'✓ Photo automatique rétablie');}
   /* Export CSV : téléchargement via fetch (l'API exige un jeton CSRF). */
   $('#sMenu').onclick=openMenu;
   $('#sParrain').onclick=async()=>{
