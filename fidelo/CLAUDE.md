@@ -1070,6 +1070,10 @@ Testé avec un Google Play simulé (11 cas), puis en réel (voir ci-dessous).
   → Test de licence). N'y mettre aucun vrai client (achats gratuits).
 - « À vie » affiché 437,50 € dans l'app : choix du propriétaire pour un mois
   environ, puis retour à 525 € (prix du site, inchangé).
+  App Store (29 déc. 2026) : `fidelo_avie` créé à 439 €, même logique ; au retour
+  à 525 €, changer aussi App Store Connect et `store/captures-iphone/achats-controle.png`.
+  Produits Apple : France seule, « App Store » seul, sans achats multipostes
+  (le serveur ne gère qu'un achat par commerce).
 - Release de production 1.0.2 (versionCode 3) enregistrée, France visée.
 
 ## Console « 🎟️ Codes promo » + tâche planifiée (24 déc. 2026)

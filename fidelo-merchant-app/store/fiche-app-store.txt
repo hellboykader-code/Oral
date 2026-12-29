@@ -76,7 +76,7 @@ Groupe d’abonnements : Formules Fidelo (niveau 1 : Annuel, niveau 2 : Mensuel)
 2) Abonnement 1 an            Identifiant : fidelo_annuel      Prix : 250 €
    Nom affiché : Fidelo Annuel
    Description : Clients illimités, renouvelé chaque année
-3) Achat non consommable      Identifiant : fidelo_avie        Prix : 525 €
+3) Achat non consommable      Identifiant : fidelo_avie        Prix : 439 € (prix de lancement choisi par le propriétaire, 525 € ensuite)
    Nom affiché : Fidelo À vie
    Description : Un seul paiement, clients illimités
 Partage familial : non pour les trois. Si le prix exact n’existe pas, prendre le plus proche.
