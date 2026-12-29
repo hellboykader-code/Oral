@@ -135,49 +135,126 @@ function aw_logo(array $shop, int $n): ?string {
   $c = rgb($light); imagefill($im, 0, 0, imagecolorallocate($im, $c[0], $c[1], $c[2]));
   $f = __DIR__ . '/fonts/brand-bold.ttf';
   if (is_file($f) && function_exists('imagettftext')) {
-    $m = monogram($shop['name']); $s = $n * 0.4; $b = imagettfbbox($s, 0, $f, $m);
-    while ($b[2] - $b[0] > $n * 0.76 && $s > 6) { $s *= 0.93; $b = imagettfbbox($s, 0, $f, $m); }
+    $m = monogram($shop['name']); $s = $n * 0.36; $b = imagettfbbox($s, 0, $f, $m);
+    while ($b[2] - $b[0] > $n * 0.64 && $s > 6) { $s *= 0.93; $b = imagettfbbox($s, 0, $f, $m); }
     imagettftext($im, $s, 0, (int)(($n - ($b[2] - $b[0])) / 2 - $b[0]), (int)($n / 2 - ($b[1] + $b[7]) / 2), imagecolorallocate($im, 255, 255, 255), $f, $m);
   }
   return aw_png($im);
 }
-/* Bandeau : une pastille par point jusqu'au prochain cadeau (barre au-delà de 20). */
+/* Couleurs de la carte : fond profond (couleur du commerce assombrie), accent clair. */
+function aw_mix(array $a, array $b, float $p): array { return [(int)round($a[0] + ($b[0] - $a[0]) * $p), (int)round($a[1] + ($b[1] - $a[1]) * $p), (int)round($a[2] + ($b[2] - $a[2]) * $p)]; }
+function aw_tons(array $shop): array {
+  [$d, $l] = brand_colors($shop); $d = rgb($d); $l = rgb($l);
+  $chaud = $d[0] > $d[1] && $d[1] > $d[2];              // bruns : vers le chocolat, pas le kaki
+  return ['fond' => aw_mix($d, $chaud ? [24, 2, 12] : [6, 6, 8], $chaud ? 0.56 : 0.5), 'vif' => $l, 'or' => aw_mix($l, [255, 255, 255], 0.5)];
+}
+/* Image blanche transparente recolorée (la transparence est gardée). */
+function aw_teinte($im, array $c): void { imagefilter($im, IMG_FILTER_COLORIZE, $c[0] - 255, $c[1] - 255, $c[2] - 255); }
+function aw_vide(int $w, int $h, array $c = [255, 255, 255]) {
+  $im = imagecreatetruecolor($w, $h); imagealphablending($im, false); imagesavealpha($im, true);
+  imagefill($im, 0, 0, imagecolorallocatealpha($im, $c[0], $c[1], $c[2], 127)); return $im;
+}
+/* En-tête : logo du commerce + son nom, sur deux lignes au besoin (Apple le
+   coupait dès 18 lettres). Null sans police : le nom revient en texte. */
+function aw_entete(array $shop, int $k): ?string {
+  $f = __DIR__ . '/fonts/brand-bold.ttf';
+  if (!function_exists('imagettftext') || !is_file($f)) return null;
+  /* arabe, emoji… absents de la police : l'iPhone écrit le nom lui-même */
+  if (preg_match('/[^\x{20}-\x{24F}\x{1E00}-\x{1EFF}\x{2010}-\x{2026}€]/u', (string)$shop['name']) !== 0) return null;
+  $S = 2; $u = $k * $S; $W = 160 * $u; $H = 50 * $u; $t = 42 * $u; $x = 53 * $u; $place = $W - $x;
+  $lg = @imagecreatefromstring((string)aw_logo($shop, $t)); if (!$lg) return null;
+  $im = aw_vide($W, $H); $y0 = intdiv($H - $t, 2); $r = 11 * $u;
+  imagecopy($im, $lg, 0, $y0, 0, 0, $t, $t);
+  $rien = imagecolorallocatealpha($im, 255, 255, 255, 127);
+  for ($i = 0; $i < $r; $i++) {                       // coins arrondis
+    $c = (int)ceil($r - sqrt($r * $r - ($r - $i - 0.5) ** 2));
+    if ($c > 0) foreach ([$y0 + $i, $y0 + $t - 1 - $i] as $y) { imageline($im, 0, $y, $c - 1, $y, $rien); imageline($im, $t - $c, $y, $t - 1, $y, $rien); }
+  }
+  $larg = function (string $s, float $p) use ($f) { $b = imagettfbbox($p, 0, $f, $s); return $b[2] - $b[0]; };
+  $nom = trim(preg_replace('/\s+/u', ' ', (string)$shop['name'])); $mots = explode(' ', $nom);
+  $essais = [[$nom]];
+  for ($i = 1; $i < count($mots); $i++) $essais[] = [implode(' ', array_slice($mots, 0, $i)), implode(' ', array_slice($mots, $i))];
+  $best = null; $px = 0.0;
+  foreach ($essais as $e) {
+    $m = max(array_map(fn($l) => $larg($l, 100), $e));
+    $p = min((count($e) > 1 ? 13.5 : 15.5) * $u, 100 * $place / max(1, $m));
+    if ($p > $px + 0.01) { $px = $p; $best = $e; }
+  }
+  if ($px < 9 * $u) {                                 // nom très long : on coupe proprement
+    $px = 9 * $u;
+    foreach ($best as &$l) if ($larg($l, $px) > $place) { while (mb_strlen($l) > 1 && $larg($l . '…', $px) > $place) $l = mb_substr($l, 0, -1); $l = rtrim($l) . '…'; }
+    unset($l);
+  }
+  imagealphablending($im, true); $blanc = imagecolorallocate($im, 255, 255, 255);
+  $b = imagettfbbox($px, 0, $f, 'H'); $hx = -$b[7]; $pas = $px * 1.42; $n = count($best);
+  foreach ($best as $i => $l) imagettftext($im, $px, 0, $x, (int)($H / 2 + $hx / 2 + ($i - ($n - 1) / 2) * $pas), $blanc, $f, $l);
+  $o = aw_vide(160 * $k, 50 * $k); imagecopyresampled($o, $im, 0, 0, 0, 0, 160 * $k, 50 * $k, $W, $H);
+  return aw_png($o);
+}
+/* Un tampon : obtenu (plein, icône foncée) ou à gagner (anneau). Dessiné en 4×. */
+function aw_tampon(int $d, int $ico, bool $ok, bool $cadeau, array $t) {
+  $S = 4; $N = $d * $S; $c = $N / 2; $or = $t['or']; $trait = $cadeau ? $or : [255, 255, 255];
+  $plein = $cadeau ? $or : [255, 252, 246];
+  $g = aw_vide($N, $N, $ok ? $plein : $trait);
+  $e = function (float $dia, int $col) use ($g, $c) { imagefilledellipse($g, (int)$c, (int)$c, (int)$dia, (int)$dia, $col); };
+  if ($ok) $e($N - 2, imagecolorallocate($g, ...$plein));
+  else {
+    $e($N - 2, imagecolorallocatealpha($g, $trait[0], $trait[1], $trait[2], $cadeau ? 18 : 62));
+    $e($N * ($cadeau ? 0.93 : 0.95), imagecolorallocatealpha($g, $trait[0], $trait[1], $trait[2], $cadeau ? 100 : 112));
+  }
+  $src = @imagecreatefrompng(__DIR__ . '/media/wallet-icones.png');
+  $o = aw_vide($d, $d, $ok ? $plein : $trait); imagecopyresampled($o, $g, 0, 0, 0, 0, $d, $d, $N, $N);
+  if ($src) {
+    $n = (int)round($d * 0.56); $i = aw_vide($n, $n); imagecopyresampled($i, $src, 0, 0, $ico * 192, 0, $n, $n, 192, 192);
+    if ($ok) aw_teinte($i, $t['fond']);
+    else imagefilter($i, IMG_FILTER_COLORIZE, $trait[0] - 255, $trait[1] - 255, $trait[2] - 255, $cadeau ? 0 : 58);
+    imagealphablending($o, true); imagecopy($o, $i, intdiv($d - $n, 2), intdiv($d - $n, 2), 0, 0, $n, $n);
+  }
+  return $o;
+}
+/* Bandeau : un tampon par point jusqu'au prochain cadeau, le dernier est le
+   cadeau (barre au-delà de 20). Ses bords rejoignent la couleur de la carte. */
 function aw_strip(array $shop, int $pts, int $but, int $k): ?string {
   if (!function_exists('imagecreatetruecolor')) return null;
-  $W = 375 * $k; $H = 123 * $k; $im = imagecreatetruecolor($W, $H);
-  [$d, $l] = brand_colors($shop); $a = rgb($d); $b = rgb($l);
-  for ($x = 0; $x < $W; $x++) { $p = $x / $W;
-    imageline($im, $x, 0, $x, $H, imagecolorallocate($im, (int)($a[0] + ($b[0] - $a[0]) * $p), (int)($a[1] + ($b[1] - $a[1]) * $p), (int)($a[2] + ($b[2] - $a[2]) * $p))); }
-  $on = imagecolorallocate($im, 255, 255, 255); $off = imagecolorallocatealpha($im, 255, 255, 255, 92);
-  $but = max(1, $but); $ok = min($pts, $but);
+  $W = 375 * $k; $H = 144 * $k; $t = aw_tons($shop); $im = imagecreatetruecolor($W, $H);
+  imagefill($im, 0, 0, imagecolorallocate($im, ...$t['fond']));
+  if ($lum = @imagecreatefrompng(__DIR__ . '/media/wallet-lumiere.png')) {
+    imagealphablending($lum, false); aw_teinte($lum, $t['vif']);
+    if ($k === 3) imagecopy($im, $lum, 0, 0, 0, 0, $W, $H);
+    else imagecopyresampled($im, $lum, 0, 0, 0, 0, $W, $H, imagesx($lum), imagesy($lum));
+  }
+  $but = max(1, $but); $ok = min(max(0, $pts), $but); $or = $t['or'];
+  $ico = array_search($shop['type'] ?? '', ['Café', 'Restaurant', 'Boulangerie', 'Salon', 'Commerce'], true); if ($ico === false) $ico = 4;
   if ($but <= 20) {
-    $lig = $but > 10 ? 2 : 1; $col = (int)ceil($but / $lig);
-    $pas = min(34 * $k, (int)(($W - 40 * $k) / $col)); $r = (int)($pas * 0.74); $dy = $r + 12 * $k;
-    /* dessinées en double taille puis réduites : bords lisses */
-    $G = imagecreatetruecolor($r * 2, $r * 2);
+    $lig = $but > 6 ? 2 : 1; $col = (int)ceil($but / $lig);
+    $pas = min(94 * $k, (int)(($W - 32 * $k) / $col)); $d = (int)min(($lig > 1 ? 54 : 70) * $k, $pas * 0.84); $dy = $d + 9 * $k;
+    $T = [aw_tampon($d, $ico, false, false, $t), aw_tampon($d, $ico, true, false, $t), aw_tampon($d, 5, $ok >= $but, true, $t)];
+    $fil = max(1, (int)round(1.5 * $k));
     for ($i = 0; $i < $but; $i++) {
       $L = intdiv($i, $col); $n = $L === 0 ? $col : $but - $col;
       $cx = (int)($W / 2 + (($i % $col) - ($n - 1) / 2) * $pas); $cy = (int)($H / 2 + ($L - ($lig - 1) / 2) * $dy);
-      imagecopyresampled($G, $im, 0, 0, $cx - intdiv($r, 2), $cy - intdiv($r, 2), $r * 2, $r * 2, $r, $r);
-      imagefilledellipse($G, $r, $r, $r * 2 - 2, $r * 2 - 2, $i < $ok ? $on : $off);
-      imagecopyresampled($im, $G, $cx - intdiv($r, 2), $cy - intdiv($r, 2), 0, 0, $r, $r, $r * 2, $r * 2);
+      if ($i % $col < $n - 1 && $pas - $d > 5 * $k)      // fil entre deux tampons
+        imagefilledrectangle($im, $cx + intdiv($d, 2) + 2 * $k, $cy - intdiv($fil, 2), $cx + $pas - intdiv($d, 2) - 2 * $k, $cy - intdiv($fil, 2) + $fil - 1,
+          imagecolorallocatealpha($im, 255, 255, 255, $i + 1 < $ok ? 10 : 88));
+      imagecopy($im, $T[$i === $but - 1 ? 2 : ($i < $ok ? 1 : 0)], $cx - intdiv($d, 2), $cy - intdiv($d, 2), 0, 0, $d, $d);
     }
   } else {
-    $x0 = 28 * $k; $x1 = $W - 28 * $k; $h = 16 * $k; $y = intdiv($H, 2);
-    $barre = function (int $fin, int $c) use ($im, $x0, $h, $y) {
-      imagesetthickness($im, 1); imagealphablending($im, false);
-      imagefilledrectangle($im, $x0, $y - intdiv($h, 2), $fin, $y + intdiv($h, 2), $c); imagealphablending($im, true);
+    $S = 3; $w = $W - 104 * $k; $h = 16 * $k; $x0 = 24 * $k; $y = intdiv($H, 2);
+    $pilule = function (int $l, array $c, int $a) use ($im, $S, $h, $x0, $y) {
+      $g = aw_vide($l * $S, $h * $S, $c); $q = imagecolorallocatealpha($g, $c[0], $c[1], $c[2], $a); $R = $h * $S;
+      imagefilledellipse($g, intdiv($R, 2), intdiv($R, 2), $R - 1, $R - 1, $q); imagefilledellipse($g, $l * $S - intdiv($R, 2), intdiv($R, 2), $R - 1, $R - 1, $q);
+      imagefilledrectangle($g, intdiv($R, 2), 0, $l * $S - intdiv($R, 2), $R - 1, $q);
+      imagecopyresampled($im, $g, $x0, $y - intdiv($h, 2), 0, 0, $l, $h, $l * $S, $R);
     };
-    $m = fn($v) => (int)($v + (255 - $v) * 0.28);
-    $barre($x1, imagecolorallocate($im, $m($b[0]), $m($b[1]), $m($b[2])));
-    if ($ok > 0) $barre((int)($x0 + ($x1 - $x0) * $ok / $but), $on);
+    $pilule($w, [255, 255, 255], 98);
+    if ($ok > 0) $pilule(max($h, (int)($w * $ok / $but)), [255, 252, 246], 0);
+    $d = 52 * $k; imagecopy($im, aw_tampon($d, 5, $ok >= $but, true, $t), $W - 20 * $k - $d, $y - intdiv($d, 2), 0, 0, $d, $d);
   }
   return aw_png($im);
 }
 
 /* ---------------- la carte ---------------- */
-function aw_rgb(string $hex): string { return 'rgb(' . implode(',', rgb($hex)) . ')'; }
-function aw_pass_json(array $db, array $shop, array $client, string $serial): array {
+function aw_pass_json(array $db, array $shop, array $client, string $serial, bool $sansLogo = false): array {
   $c = aw_conf($db); $pts = (int)($client['points'] ?? 0); $rw = array_values($shop['rewards'] ?? []);
   $next = next_reward($rw, $pts); $eu = claimable($rw, $pts);
   $nom = mb_substr((string)$shop['name'], 0, 40); $lien = aw_base() . '/carte.php?c=' . $serial;
@@ -197,19 +274,21 @@ function aw_pass_json(array $db, array $shop, array $client, string $serial): ar
           ['key' => 'cadeaux', 'label' => 'Vos cadeaux', 'value' => $rw ? implode("\n", array_map(fn($r) => (int)$r['pts'] . ' points : ' . $r['t'], $rw)) : 'Demandez à votre commerçant.'],
           ['key' => 'lien', 'label' => 'Votre carte en ligne', 'value' => $lien, 'attributedValue' => '<a href="' . $lien . '">Ouvrir ma carte</a>']];
   if (trim((string)($shop['address'] ?? '')) !== '') $dos[] = ['key' => 'adr', 'label' => 'Adresse', 'value' => (string)$shop['address']];
+  $dos[] = ['key' => 'num', 'label' => 'Numéro de carte', 'value' => $serial];
   $dos[] = ['key' => 'conf', 'label' => 'Vos données', 'value' => 'Carte gérée par Fidelo pour ' . $nom . '. ' . aw_base() . '/confidentialite.php'];
-  $qr = ['format' => 'PKBarcodeFormatQR', 'message' => 'FIDELO:' . $serial, 'messageEncoding' => 'iso-8859-1', 'altText' => $serial];
+  $qr = ['format' => 'PKBarcodeFormatQR', 'message' => 'FIDELO:' . $serial, 'messageEncoding' => 'iso-8859-1', 'altText' => 'À présenter en caisse'];
   $j = [
     'formatVersion' => 1, 'passTypeIdentifier' => $c['pass'], 'teamIdentifier' => $c['team'],
-    'serialNumber' => $serial, 'organizationName' => $nom, 'description' => 'Carte de fidélité ' . $nom, 'logoText' => $nom,
+    'serialNumber' => $serial, 'organizationName' => $nom, 'description' => 'Carte de fidélité ' . $nom,
     'webServiceURL' => aw_base() . '/applewallet.php', 'authenticationToken' => aw_auth($db, $serial),
     'sharingProhibited' => true,
-    'backgroundColor' => aw_rgb(brand_colors($shop)[0]), 'foregroundColor' => 'rgb(255,255,255)', 'labelColor' => 'rgb(222,226,224)',
+    'backgroundColor' => 'rgb(' . implode(',', aw_tons($shop)['fond']) . ')', 'foregroundColor' => 'rgb(255,255,255)', 'labelColor' => 'rgb(' . implode(',', aw_tons($shop)['or']) . ')',
     'barcode' => $qr, 'barcodes' => [$qr],
     'storeCard' => [
       'headerFields' => [['key' => 'pts', 'label' => 'POINTS', 'value' => $pts, 'changeMessage' => 'Vous avez maintenant %@ point(s).', 'textAlignment' => 'PKTextAlignmentRight']],
       'primaryFields' => [], 'secondaryFields' => $sec, 'auxiliaryFields' => $aux, 'backFields' => $dos],
   ];
+  if ($sansLogo) $j['logoText'] = $nom;
   if (gw_has_loc($shop)) {
     $m = gw_prox_msg($shop);
     $j['locations'] = [['latitude' => (float)$shop['lat'], 'longitude' => (float)$shop['lng'], 'relevantText' => $m !== '' ? $m : 'Votre carte ' . $nom . ' est prête.']];
@@ -243,11 +322,12 @@ function aw_sign(array $db, string $manifest): ?string {
 function aw_build(array $db, array $shop, array $client, string $serial): ?string {
   $rw = $shop['rewards'] ?? []; $pts = (int)($client['points'] ?? 0);
   $but = (int)((next_reward($rw, $pts) ?? claimable($rw, $pts) ?? ['pts' => 10])['pts']);
-  $f = ['pass.json' => json_encode(aw_pass_json($db, $shop, $client, $serial), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)];
+  $tete = aw_entete($shop, 1);
+  $f = ['pass.json' => json_encode(aw_pass_json($db, $shop, $client, $serial, $tete === null), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)];
   foreach ([1 => '', 2 => '@2x', 3 => '@3x'] as $k => $suf) {
     $ic = aw_logo($shop, 29 * $k) ?? (string)@file_get_contents(__DIR__ . '/icon-192.png');
     $f["icon$suf.png"] = $ic;
-    $f["logo$suf.png"] = aw_logo($shop, 50 * $k) ?? $ic;
+    $f["logo$suf.png"] = ($tete !== null ? ($k === 1 ? $tete : aw_entete($shop, $k)) : aw_logo($shop, 50 * $k)) ?? $ic;
     if ($k > 1 && ($st = aw_strip($shop, $pts, $but, $k))) $f["strip$suf.png"] = $st;
   }
   $man = json_encode(array_map('sha1', $f), JSON_UNESCAPED_SLASHES);
