@@ -1,0 +1,39 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "version": "1.0.3",
+    "copyright": "2026 Fidelo",
+    "categories": [
+      "BUSINESS",
+      "PRODUCTIVITY"
+    ],
+    "release": {
+      "automaticRelease": false
+    },
+    "info": {
+      "fr-FR": {
+        "title": "Fidelo – Carte de fidélité",
+        "subtitle": "Faites revenir vos clients",
+        "promoText": "Le premier mois est offert, jusqu’à 20 clients. Créez votre carte de fidélité digitale, choisissez vos cadeaux et commencez à scanner.",
+        "description": "Fidelo remplace la carte de fidélité en carton de votre commerce par une carte digitale. Vos clients l’ouvrent dans leur téléphone, sans installer d’application. Vous, vous gérez tout depuis Fidelo.\n\nBoulangerie, café, restaurant, salon de coiffure, institut, épicerie, boutique : Fidelo est fait pour les commerces de proximité.\n\nCOMMENT ÇA MARCHE\n1. Votre client scanne le QR code de votre commerce et reçoit sa carte.\n2. À chaque passage, vous scannez sa carte et il gagne un point.\n3. Quand il a assez de points, il débloque le cadeau que vous avez choisi.\n\nCE QUE VOUS POUVEZ FAIRE\n• Scanner la carte d’un client et ajouter un point en quelques secondes\n• Ajouter un client à la main, même sans son téléphone\n• Choisir vos cadeaux et le nombre de points nécessaires\n• Voir vos clients, leurs points et leurs visites\n• Suivre vos passages et vos cadeaux dans les statistiques\n• Envoyer un message à vos clients\n• Relancer les clients qui ne viennent plus\n• Offrir un bonus de bienvenue et un point d’anniversaire\n• Afficher votre logo sur la carte de vos clients\n• Partager le menu de votre restaurant\n• Continuer à scanner sans réseau : les points sont ajoutés au retour de la connexion\n\nSIMPLE ET PROTÉGÉ\n• Accès par e-mail et mot de passe, puis code à 4 chiffres, Face ID ou Touch ID\n• Données transmises de façon chiffrée\n• Aucune publicité dans l’application\n• Suppression du compte à tout moment depuis l’application\n\nFORMULES\nLe premier mois est offert, jusqu’à 20 clients. Pour continuer après ce mois ou au-delà de 20 clients, choisissez une formule dans l’application : Mensuel ou Annuel (abonnements), ou À vie (paiement unique). Le prix est affiché avant l’achat.\nLe paiement est prélevé sur votre compte Apple à la confirmation. Les abonnements se renouvellent automatiquement, sauf résiliation au moins 24 heures avant la fin de la période en cours. Vous pouvez les gérer et les résilier dans les réglages de votre compte Apple.\n\nFidelo est destiné aux commerçants. Vos clients n’ont pas besoin d’installer cette application.\n\nConditions d’utilisation : https://www.apple.com/legal/internet-services/itunes/dev/stdeula/\nPolitique de confidentialité : https://fidelo.site/confidentialite.php",
+        "keywords": [
+          "commerce",
+          "commerçant",
+          "points",
+          "récompense",
+          "boutique",
+          "café",
+          "restaurant",
+          "boulangerie",
+          "salon",
+          "QR",
+          "tampon",
+          "cadeau"
+        ],
+        "marketingUrl": "https://fidelo.site",
+        "supportUrl": "https://fidelo.site/contact.php",
+        "privacyPolicyUrl": "https://fidelo.site/confidentialite.php"
+      }
+    }
+  }
+}
