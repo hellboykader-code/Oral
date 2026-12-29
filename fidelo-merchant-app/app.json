@@ -3,7 +3,7 @@
     "name": "Fidelo",
     "slug": "fidelo-merchant-app",
     "scheme": "fidelo-merchant",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -53,7 +53,7 @@
     },
     "android": {
       "package": "site.fidelo.merchant",
-      "versionCode": 4,
+      "versionCode": 5,
       "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#000000",
@@ -95,7 +95,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Fidelo ouvre vos photos uniquement pour que vous choisissiez le logo et les photos du menu de votre commerce.",
+          "photosPermission": "Fidelo ouvre vos photos uniquement pour que vous choisissiez le logo, la photo et le menu de votre commerce.",
           "microphonePermission": false
         }
       ],
