@@ -191,64 +191,44 @@ function aw_entete(array $shop, int $k): ?string {
   $o = aw_vide(160 * $k, 50 * $k); imagecopyresampled($o, $im, 0, 0, 0, 0, 160 * $k, 50 * $k, $W, $H);
   return aw_png($o);
 }
-/* Un tampon : obtenu (plein, icône foncée) ou à gagner (anneau). Dessiné en 4×. */
-function aw_tampon(int $d, int $ico, bool $ok, bool $cadeau, array $t) {
-  $S = 4; $N = $d * $S; $c = $N / 2; $or = $t['or']; $trait = $cadeau ? $or : [255, 255, 255];
-  $plein = $cadeau ? $or : [255, 252, 246];
-  $g = aw_vide($N, $N, $ok ? $plein : $trait);
-  $e = function (float $dia, int $col) use ($g, $c) { imagefilledellipse($g, (int)$c, (int)$c, (int)$dia, (int)$dia, $col); };
-  if ($ok) $e($N - 2, imagecolorallocate($g, ...$plein));
-  else {
-    $e($N - 2, imagecolorallocatealpha($g, $trait[0], $trait[1], $trait[2], $cadeau ? 18 : 62));
-    $e($N * ($cadeau ? 0.93 : 0.95), imagecolorallocatealpha($g, $trait[0], $trait[1], $trait[2], $cadeau ? 100 : 112));
-  }
-  $src = @imagecreatefrompng(__DIR__ . '/media/wallet-icones.png');
-  $o = aw_vide($d, $d, $ok ? $plein : $trait); imagecopyresampled($o, $g, 0, 0, 0, 0, $d, $d, $N, $N);
-  if ($src) {
-    $n = (int)round($d * 0.56); $i = aw_vide($n, $n); imagecopyresampled($i, $src, 0, 0, $ico * 192, 0, $n, $n, 192, 192);
-    if ($ok) aw_teinte($i, $t['fond']);
-    else imagefilter($i, IMG_FILTER_COLORIZE, $trait[0] - 255, $trait[1] - 255, $trait[2] - 255, $cadeau ? 0 : 58);
-    imagealphablending($o, true); imagecopy($o, $i, intdiv($d - $n, 2), intdiv($d - $n, 2), 0, 0, $n, $n);
-  }
-  return $o;
-}
-/* Bandeau : un tampon par point jusqu'au prochain cadeau, le dernier est le
-   cadeau (barre au-delà de 20). Ses bords rejoignent la couleur de la carte. */
+/* Bandeau : photo du métier fondue dans la couleur de la carte, puis un tampon
+   par point jusqu'au prochain cadeau ; le dernier, doré, est le cadeau (barre
+   au-delà de 20). media/wallet-tampons.png : cases de 256, disque de 200 ;
+   ligne 0 obtenus, ligne 1 à gagner ; colonnes = métiers puis cadeau. */
+const AW_METIERS = ['Café' => 'cafe', 'Restaurant' => 'restaurant', 'Boulangerie' => 'boulangerie', 'Salon' => 'salon', 'Commerce' => 'commerce'];
 function aw_strip(array $shop, int $pts, int $but, int $k): ?string {
-  if (!function_exists('imagecreatetruecolor')) return null;
-  $W = 375 * $k; $H = 144 * $k; $t = aw_tons($shop); $im = imagecreatetruecolor($W, $H);
-  imagefill($im, 0, 0, imagecolorallocate($im, ...$t['fond']));
-  if ($lum = @imagecreatefrompng(__DIR__ . '/media/wallet-lumiere.png')) {
-    imagealphablending($lum, false); aw_teinte($lum, $t['vif']);
-    if ($k === 3) imagecopy($im, $lum, 0, 0, 0, 0, $W, $H);
-    else imagecopyresampled($im, $lum, 0, 0, 0, 0, $W, $H, imagesx($lum), imagesy($lum));
+  if (!function_exists('imagecreatefromjpeg')) return null;
+  $W = 375 * $k; $H = 144 * $k; $t = aw_tons($shop); $M = __DIR__ . '/media/wallet-';
+  $type = isset(AW_METIERS[$shop['type'] ?? '']) ? $shop['type'] : 'Commerce'; $c = (int)array_search($type, array_keys(AW_METIERS), true);
+  $im = imagecreatetruecolor($W, $H); imagefill($im, 0, 0, imagecolorallocate($im, ...$t['fond']));
+  if (($ph = @imagecreatefromjpeg($M . AW_METIERS[$type] . '.jpg')) && ($vo = @imagecreatefrompng($M . 'voile.png'))) {
+    imagealphablending($vo, false); aw_teinte($vo, $t['fond']); imagecopy($ph, $vo, 0, 0, 0, 0, imagesx($vo), imagesy($vo));
+    imagecopyresampled($im, $ph, 0, 0, 0, 0, $W, $H, imagesx($ph), imagesy($ph));
   }
-  $but = max(1, $but); $ok = min(max(0, $pts), $but); $or = $t['or'];
-  $ico = array_search($shop['type'] ?? '', ['Café', 'Restaurant', 'Boulangerie', 'Salon', 'Commerce'], true); if ($ico === false) $ico = 4;
+  $src = @imagecreatefrompng($M . 'tampons.png'); if (!$src) return aw_png($im);
+  $pose = function (int $col, bool $ok, int $cx, int $cy, int $d) use ($im, $src) {
+    $n = (int)round($d * 1.28); imagecopyresampled($im, $src, $cx - intdiv($n, 2), $cy - intdiv($n, 2), $col * 256, $ok ? 0 : 256, $n, $n, 256, 256);
+  };
+  $but = max(1, $but); $ok = min(max(0, $pts), $but);
   if ($but <= 20) {
-    $lig = $but > 6 ? 2 : 1; $col = (int)ceil($but / $lig);
-    $pas = min(94 * $k, (int)(($W - 32 * $k) / $col)); $d = (int)min(($lig > 1 ? 54 : 70) * $k, $pas * 0.84); $dy = $d + 9 * $k;
-    $T = [aw_tampon($d, $ico, false, false, $t), aw_tampon($d, $ico, true, false, $t), aw_tampon($d, 5, $ok >= $but, true, $t)];
-    $fil = max(1, (int)round(1.5 * $k));
+    $lig = $but > 10 ? 2 : 1; $col = (int)ceil($but / $lig); $L = $W - 28 * $k;
+    $d = (int)min(($lig > 1 ? 33 : 47) * $k, $L / ($col + ($col - 1) * 0.1)); $pas = $col > 1 ? min((int)($d * 1.24), (int)(($L - $d) / ($col - 1))) : 0;
+    $bas = $H - 14 * $k - intdiv($d, 2) - ($lig === 1 ? (int)((47 * $k - $d) / 4) : 0);
     for ($i = 0; $i < $but; $i++) {
-      $L = intdiv($i, $col); $n = $L === 0 ? $col : $but - $col;
-      $cx = (int)($W / 2 + (($i % $col) - ($n - 1) / 2) * $pas); $cy = (int)($H / 2 + ($L - ($lig - 1) / 2) * $dy);
-      if ($i % $col < $n - 1 && $pas - $d > 5 * $k)      // fil entre deux tampons
-        imagefilledrectangle($im, $cx + intdiv($d, 2) + 2 * $k, $cy - intdiv($fil, 2), $cx + $pas - intdiv($d, 2) - 2 * $k, $cy - intdiv($fil, 2) + $fil - 1,
-          imagecolorallocatealpha($im, 255, 255, 255, $i + 1 < $ok ? 10 : 88));
-      imagecopy($im, $T[$i === $but - 1 ? 2 : ($i < $ok ? 1 : 0)], $cx - intdiv($d, 2), $cy - intdiv($d, 2), 0, 0, $d, $d);
+      $l = intdiv($i, $col); $n = $l === 0 ? $col : $but - $col;
+      $pose($i === $but - 1 ? 5 : $c, $i < $ok, (int)($W / 2 + (($i % $col) - ($n - 1) / 2) * $pas), $bas - ($lig - 1 - $l) * ($d + 5 * $k), $d);
     }
   } else {
-    $S = 3; $w = $W - 104 * $k; $h = 16 * $k; $x0 = 24 * $k; $y = intdiv($H, 2);
+    $S = 3; $d = 50 * $k; $w = $W - 28 * $k - $d - 10 * $k; $h = 14 * $k; $x0 = 14 * $k; $y = $H - 14 * $k - intdiv($d, 2);
     $pilule = function (int $l, array $c, int $a) use ($im, $S, $h, $x0, $y) {
       $g = aw_vide($l * $S, $h * $S, $c); $q = imagecolorallocatealpha($g, $c[0], $c[1], $c[2], $a); $R = $h * $S;
       imagefilledellipse($g, intdiv($R, 2), intdiv($R, 2), $R - 1, $R - 1, $q); imagefilledellipse($g, $l * $S - intdiv($R, 2), intdiv($R, 2), $R - 1, $R - 1, $q);
       imagefilledrectangle($g, intdiv($R, 2), 0, $l * $S - intdiv($R, 2), $R - 1, $q);
       imagecopyresampled($im, $g, $x0, $y - intdiv($h, 2), 0, 0, $l, $h, $l * $S, $R);
     };
-    $pilule($w, [255, 255, 255], 98);
-    if ($ok > 0) $pilule(max($h, (int)($w * $ok / $but)), [255, 252, 246], 0);
-    $d = 52 * $k; imagecopy($im, aw_tampon($d, 5, $ok >= $but, true, $t), $W - 20 * $k - $d, $y - intdiv($d, 2), 0, 0, $d, $d);
+    $pilule($w, [255, 255, 255], 92);
+    if ($ok > 0) $pilule(max($h, (int)($w * $ok / $but)), [243, 210, 138], 0);
+    $pose(5, $ok >= $but, $W - 14 * $k - intdiv($d, 2), $y, $d);
   }
   return aw_png($im);
 }

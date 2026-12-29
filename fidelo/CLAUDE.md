@@ -1335,9 +1335,9 @@ Compte développeur actif. 14 fichiers PHP + Confidentialité envoyés sur fidel
 (retour arrière : `sauvegardes/avant-apple/` sur le Mac). Certificat Wallet `pass.site.fidelo.carte`
 installé le 29/12 (expire le 28/01/2028, à renouveler avant), « Tester » : 4/4. Essai d'
 une carte sur un vrai iPhone : ajout OK le 29/12.
-**Dessin de la carte** : `aw_tons` (couleurs), `aw_entete` (logo + nom), `aw_tampon`/`aw_strip`
-(tampons avec l'icône du métier, dernier = cadeau) ; images `media/wallet-lumiere.png` et
-`media/wallet-icones.png` (icônes Lucide, licence ISC). Bandeau storeCard = 375×144 pt. Attend : connexion Apple du propriétaire. Jamais essayé sur un vrai iPhone ni avec les vrais serveurs Apple.
+**Dessin de la carte** : `aw_tons` (couleurs), `aw_entete` (logo + nom), `aw_strip` (photo du
+métier fondue dans la couleur + tampons, dernier doré = cadeau). Images `media/wallet-*` :
+photos Unsplash (usage commercial permis), icônes Lucide (ISC). Bandeau storeCard = 375×144 pt. Attend : connexion Apple du propriétaire. Jamais essayé sur un vrai iPhone ni avec les vrais serveurs Apple.
 - **`applewallet.php`** : fabrique le `.pkpass` (zip, manifeste SHA1, signature PKCS7),
   service web Apple `/v1/…` (PATH_INFO), avis APNs. La clé privée est créée SUR le serveur
   par la console (bouton 🍎 Apple : demande → Apple → `pass.cer`), rangée dans
