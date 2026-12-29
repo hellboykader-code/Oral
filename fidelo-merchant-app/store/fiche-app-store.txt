@@ -88,10 +88,12 @@ Données collectées, toutes « liées à l’identité », usage « Fonctionnal
 • Nom                          (commerçant et ses clients)
 • Adresse e-mail               (commerçant)
 • Numéro de téléphone          (clients, facultatif)
-• Photos ou vidéos             (logo et photos du menu choisis par le commerçant)
+• Adresse physique             (adresse du commerce)
+• Photos ou vidéos             (logo, photo du commerce et photos du menu choisis par le commerçant)
 • Autre contenu utilisateur    (cadeaux, menu, messages, anniversaire des clients)
 • Historique des achats        (formule Fidelo)
 • Identifiant de l’utilisateur (compte du commerce)
+• Identifiant de l’appareil    (appareils de confiance du commerçant)
 La caméra lit seulement le QR code : aucune image n’est enregistrée.
 Face ID reste dans l’iPhone : rien n’est envoyé.
 
