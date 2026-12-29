@@ -1330,9 +1330,10 @@ Méthode : guides du dépôt ECC, sur une copie isolée, 19 vérifications rejou
   d'installation ouvre la fiche Play.
 - Reste : envoi du site (accord), dépôt de l'AAB dans la Play Console (propriétaire).
 
-## 🍎 Apple : cartes Wallet + app iPhone (28/12/2026) — CODE PRÊT, PAS ENCORE EN LIGNE
-Attend : l'activation du compte développeur (individuel) et l'accord pour l'envoi sur
-fidelo.site. Jamais essayé sur un vrai iPhone ni avec les vrais serveurs Apple.
+## 🍎 Apple : cartes Wallet + app iPhone (28-29/12/2026) — SERVEUR EN LIGNE, APP À CONSTRUIRE
+Compte développeur actif. 14 fichiers PHP + Confidentialité envoyés sur fidelo.site
+(retour arrière : `sauvegardes/avant-apple/` sur le Mac). Bouton Wallet masqué tant que le
+certificat n'est pas dans la console. Attend : connexion Apple du propriétaire. Jamais essayé sur un vrai iPhone ni avec les vrais serveurs Apple.
 - **`applewallet.php`** : fabrique le `.pkpass` (zip, manifeste SHA1, signature PKCS7),
   service web Apple `/v1/…` (PATH_INFO), avis APNs. La clé privée est créée SUR le serveur
   par la console (bouton 🍎 Apple : demande → Apple → `pass.cer`), rangée dans
@@ -1351,8 +1352,9 @@ fidelo.site. Jamais essayé sur un vrai iPhone ni avec les vrais serveurs Apple.
   `guide-apple.html` (étapes pour le propriétaire, en arabe). Construction : EAS (pas de Xcode).
 - **Essais** : 49/49 en copie isolée avec une fausse autorité Apple (certificats, cartes,
   points, messages, faux achats, remboursements, suppression) + achats joués à l'écran.
-- **Le jour de l'envoi** : ajouter Apple à la page Confidentialité (paiements iPhone,
-  Apple Wallet), en partant de la version en ligne.
+- **Badge Google Play** du site : en ligne le 29/12 (`sauvegardes/avant-google-play/`).
+- **Fiche App Store** : `store.config.json`, envoyée par `eas metadata:push` (le script
+  `~/Desktop/fidelo-iphone/construire-iphone.command` construit, envoie et remplit la fiche).
 - **Construction EAS** : projet Expo « fidelo-merchant-app » (`extra.eas.projectId`), lancé
   depuis le Mac dans `~/Desktop/fidelo-iphone/app` (copie du dossier de l'app, `owner`
   ajouté seulement là) avec `EAS_NO_VCS=1 EAS_PROJECT_ROOT=<dossier>`. Profil `simulateur` =
