@@ -1,8 +1,9 @@
 <?php
 /* Fidelo — affichette imprimable (QR d'inscription à poser dans le commerce).
-   Par défaut : A4 paysage (297 × 210 mm), au format du présentoir de comptoir
-   incliné. ?f=portrait : A4 portrait. ?nfc=0 : sans l'emplacement de la carte
-   NFC (elle se glisse derrière la feuille, dans le présentoir). */
+   Par défaut : A5 paysage (présentoir de comptoir incliné), imprimé en deux
+   exemplaires sur une feuille A4 à couper en deux. ?f=a4 : A4 paysage.
+   ?f=portrait : A4 portrait. ?nfc=0 : sans l'emplacement de la carte NFC
+   (elle se glisse derrière la feuille, dans le présentoir). */
 require __DIR__ . '/lib.php';
 $base = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
 $s = preg_replace('/[^A-Za-z0-9_-]/', '', $_GET['s'] ?? '');
@@ -14,9 +15,10 @@ $joinUrl = $scheme . '://' . $host . ($base ?: '') . '/rejoindre.php?s=' . $s;
 if (!$shop) { http_response_code(404); exit('Commerce introuvable.'); }
 $shortUrl = preg_replace('#^https?://#', '', $scheme . '://' . $host . ($base ?: '') . '/j/' . ($shop['shortCode'] ?? ''));
 $rw = $shop['rewards'] ?? []; usort($rw, fn($a,$b)=>$a['pts']-$b['pts']);
-$portrait = ($_GET['f'] ?? '') === 'portrait';
+$f = in_array($_GET['f'] ?? '', ['a4', 'portrait'], true) ? $_GET['f'] : 'a5';
+$portrait = $f === 'portrait'; $a5 = $f === 'a5';
 $nfc = !$portrait && ($_GET['nfc'] ?? '1') !== '0';
-$lien = fn(array $q) => 'affiche.php?' . http_build_query(['s' => $s] + $q);
+$lien = fn(string $f, bool $nfc) => 'affiche.php?' . http_build_query(['s' => $s] + ($f === 'a5' ? [] : ['f' => $f]) + ($nfc ? [] : ['nfc' => 0]));
 $lnom = mb_strlen($shop['name']);
 ?>
 <!doctype html><html lang="fr"><head>
@@ -58,7 +60,8 @@ body{margin:0;font-family:var(--body);background:#e2e7e9;color:var(--ink)}
 .chips{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin-top:6%}
 .chips span{background:var(--cream);color:var(--tq-d);padding:6px 13px;border-radius:99px;font-size:min(3.2vw,13px);font-weight:700}
 .foot{margin-top:auto;color:#9bb0b4;font-size:min(2.9vw,12px);padding-top:5%}
-/* ---- A4 paysage : tout est en « unités » = 1 mm une fois imprimé ---- */
+.copie{display:none}
+/* ---- paysage : tout est en « unités » (297 × 210) : 1 mm en A4, 0,707 mm en A5 ---- */
 .pays .bar,.pays .hint,.pays .sheet{max-width:980px}
 .fmt{display:flex;gap:8px;flex-wrap:wrap;max-width:980px;margin:0 auto 10px;padding:0 20px}
 .fmt a{padding:9px 14px;border-radius:99px;background:#fff;border:1.5px solid #c9d3d6;color:var(--ink);font-size:13.5px;font-weight:600;text-decoration:none}
@@ -95,10 +98,14 @@ body{margin:0;font-family:var(--body);background:#e2e7e9;color:var(--ink)}
 .zn .ou{font-weight:600;font-size:calc(var(--u)*4.6)}
 .zn .t1{font-size:calc(var(--u)*8)}
 @media print{
-  @page{size:<?= $portrait ? 'A4' : 'A4 landscape' ?>;margin:0}
+  @page{size:<?= $f === 'a4' ? 'A4 landscape' : 'A4 portrait' ?>;margin:0}
   html,body{margin:0;background:#fff}.bar,.hint,.fmt{display:none}
   .pays .sheet{width:297mm;max-width:none;border-radius:0}
   .land{--u:1mm;width:297mm;height:209.5mm;aspect-ratio:auto}
+  <?php if ($a5): ?>.pays .sheet{width:210mm;container-type:normal}
+  .land{--u:.70707mm;width:210mm;height:148.4mm}
+  .sheet+.sheet{border-top:.2mm dashed #b9b9b9}
+  .copie{display:block!important}<?php endif; ?>
   .sheet{box-shadow:none;border-radius:0;margin:0;max-width:none}
   .poster{aspect-ratio:auto;height:100vh;padding:9% 8%}
 }
@@ -108,11 +115,14 @@ body{margin:0;font-family:var(--body);background:#e2e7e9;color:var(--ink)}
   <button class="btn" onclick="window.print()">🖨️ Imprimer l'affichette</button>
 </div>
 <div class="fmt">
-  <a class="<?= !$portrait && $nfc ? 'on' : '' ?>" href="<?= e($lien([])) ?>">Présentoir A4 paysage + NFC</a>
-  <a class="<?= !$portrait && !$nfc ? 'on' : '' ?>" href="<?= e($lien(['nfc' => 0])) ?>">A4 paysage, QR seul</a>
-  <a class="<?= $portrait ? 'on' : '' ?>" href="<?= e($lien(['f' => 'portrait'])) ?>">A4 portrait</a>
+  <a class="<?= $a5 ? 'on' : '' ?>" href="<?= e($lien('a5', $nfc || $portrait)) ?>">A5 paysage (conseillé)</a>
+  <a class="<?= $f === 'a4' ? 'on' : '' ?>" href="<?= e($lien('a4', $nfc || $portrait)) ?>">A4 paysage</a>
+  <a class="<?= $portrait ? 'on' : '' ?>" href="<?= e($lien('portrait', true)) ?>">A4 portrait</a>
+  <?php if (!$portrait): ?><a href="<?= e($lien($f, !$nfc)) ?>"><?= $nfc ? 'Retirer la zone NFC' : 'Ajouter la zone NFC' ?></a><?php endif; ?>
 </div>
-<div class="hint"><?php if ($portrait): ?>Imprimez en A4, puis posez l'affichette sur votre comptoir. Vos clients scannent avec l'appareil photo de leur téléphone.<?php else: ?>Imprimez en A4 <b>paysage</b>, à l'échelle <b>100 %</b>, puis glissez la feuille dans un présentoir incliné A4 paysage.<?php if ($nfc): ?> Collez la carte NFC « Inscription » <b>derrière la feuille</b>, au niveau du cadre en pointillés, puis vérifiez avec votre téléphone.<?php endif; endif; ?></div>
+<div class="hint"><?php if ($portrait): ?>Imprimez en A4, puis posez l'affichette sur votre comptoir. Vos clients scannent avec l'appareil photo de leur téléphone.<?php else: ?>
+<?php if ($a5): ?>Imprimez sur une feuille A4 normale, à l'échelle <b>100 %</b> : vous obtenez <b>deux affichettes A5</b>. Coupez la feuille en deux, puis glissez-les dans un présentoir incliné A5 paysage.<?php else: ?>Imprimez en A4 <b>paysage</b>, à l'échelle <b>100 %</b>, puis glissez la feuille dans un présentoir incliné A4 paysage.<?php endif; ?>
+<?php if ($nfc): ?> Collez la carte NFC « Inscription » <b>derrière la feuille</b>, au niveau du cadre en pointillés, puis vérifiez avec votre téléphone.<?php endif; endif; ?></div>
 
 <?php if (!$portrait): ?>
 <div class="sheet"><div class="land<?= $nfc ? '' : ' sans' ?>">
@@ -163,5 +173,8 @@ body{margin:0;font-family:var(--body);background:#e2e7e9;color:var(--ink)}
 var url=<?= json_encode($joinUrl) ?>;
 var q=qrcode(0,'M');q.addData(url);q.make();
 document.getElementById('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});
+<?php if ($a5): ?>/* deuxième exemplaire, visible seulement à l'impression */
+var f1=document.querySelector('.sheet'),f2=f1.cloneNode(true);f2.classList.add('copie');f2.setAttribute('aria-hidden','true');f2.querySelector('#qr').removeAttribute('id');f1.after(f2);
+<?php endif; ?>
 </script>
 </body></html>

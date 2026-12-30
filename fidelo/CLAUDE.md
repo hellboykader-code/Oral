@@ -1410,3 +1410,10 @@ bandeau Apple Wallet et au hero Google (`brand.php`). Interfaces : Réglages web
 - Ne jamais tester un achat avec le compte de démonstration donné à Apple : il doit rester
   en « Mois offert » pour que le contrôleur voie les boutons d'achat.
 - `confidentialite.php` (en ligne, hors git) cite l'app iPhone et la photo du commerce.
+
+### Affichette au format des présentoirs de comptoir (30/12/2026)
+`affiche.php?s=<join>` : A5 paysage par défaut, imprimé en DEUX exemplaires sur une feuille
+A4 à couper en deux (présentoir incliné A5 paysage choisi par le propriétaire). `f=a4` =
+A4 paysage, `f=portrait` = ancienne affichette, `nfc=0` = sans la zone NFC. La carte NFC
+« Inscription » se place derrière la feuille, au niveau du cadre en pointillés (lecture à
+travers le présentoir pas encore essayée en vrai).
