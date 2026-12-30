@@ -5,7 +5,7 @@ Hello,
 Thank you for your review. Here is the information you asked for.
 
 1. SCREEN RECORDING
-Attached. It was captured on a physical iPhone running the latest iOS. It starts with the app launch and shows account creation, the main features, logout and login, an in-app purchase, and account deletion.
+Attached. It was captured on a physical iPhone running the latest iOS, in two consecutive recordings joined in one file. Part 1 starts with the app launch and shows account creation, adding a customer and points, an in-app purchase, logout and login. Part 2 shows scanning a customer card, messages, and account deletion with the same account.
 
 2. PURPOSE AND AUDIENCE
 Fidelo is a digital loyalty card tool for independent local shops: bakeries, cafes, restaurants, hair salons, small stores. Paper stamp cards get lost and tell the owner nothing. With Fidelo, the owner scans the customer's card, adds a point, gives rewards, and can write to customers who stopped coming. Any shop owner can create an account in the app; it is not reserved for one company. The shop's customers do not need this app: their card opens in the browser or in Apple Wallet.
