@@ -14,6 +14,12 @@
      tout compteur déjà vu : une URL copiée puis rejouée ne vaut rien.
      Garde-fou supplémentaire : N points max par client et par jour
      via NFC (réglable par le commerçant, 1 par défaut).
+   Variante « point » sur NTAG213 (champ chip = '213') : la puce ajoute
+   d'elle-même son UID et un compteur de lecture à l'URL (miroir ASCII,
+   « <UID 14 hex>x<compteur 6 hex> », fiche NXP NTAG213 §8.7.3). Le lien
+   rechargé, gardé ou partagé est refusé, mais RIEN n'est signé : un
+   bidouilleur peut écrire à la main le compteur suivant. La limite par
+   jour reste donc le vrai plafond de la triche.
    Le client est reconnu par son cookie fidelo_card (comme le badge NFC
    statique historique carte.php?nfc=<shopId>, toujours accepté).
    ================================================================== */
@@ -80,6 +86,26 @@ function nfc_verify(string $keyHex, string $piccHex, string $macHex): ?array {
   return null;
 }
 
+/* NTAG213 : UID + compteur en clair, où que l'appli d'écriture les ait
+   placés dans l'URL. → ['uid'=>hex, 'ctr'=>int] ou null. */
+const NFC213_SAUT = 60;      // lectures perdues tolérées entre deux points
+/* Hors de cette fenêtre (badge resté collé à un téléphone, compteur inventé),
+   la lecture est refusée, mais si le MÊME client relit la puce dans les
+   5 minutes et que le compteur a avancé, on se recale : le badge ne reste
+   jamais bloqué chez le commerçant. Un lien seul, rejoué, reste refusé. */
+function nfc213_ok(array $b, int $ctr, string $qui): bool {
+  $prec = (int)($b['ctr'] ?? -1);
+  if ($prec < 0 || ($ctr > $prec && $ctr - $prec <= NFC213_SAUT)) return true;
+  $c = $b['cand'] ?? null;
+  return is_array($c) && ($c['q'] ?? '') === $qui && now() - (int)($c['t'] ?? 0) <= 300
+      && $ctr > (int)$c['c'] && $ctr - (int)$c['c'] <= NFC213_SAUT;
+}
+function nfc213_read(string $query): ?array {
+  if (!preg_match('/(?<![0-9A-Fa-f])(04[0-9A-F]{12})x([0-9A-F]{6})(?![0-9A-Fa-f])/', $query, $m)) return null;
+  $ctr = hexdec($m[2]);
+  return $ctr > 0 ? ['uid' => $m[1], 'ctr' => (int)$ctr] : null;
+}
+
 /* ---------------- registre des badges ---------------- */
 function badges_load(): array { $d = jread(BADGES_FILE); return is_array($d) ? $d : []; }
 function badges_save(array $b): bool { return jwrite(BADGES_FILE, $b); }
@@ -89,7 +115,9 @@ function badges_of(string $shopId): array {
   foreach (badges_load() as $id => $b) if (($b['shop'] ?? '') === $shopId) $out[$id] = $b;
   return $out;
 }
+function badge_is213(array $b): bool { return $b['kind'] === 'point' && ($b['chip'] ?? '') === '213'; }
 function badge_url(string $base, string $id, array $b): string {
+  if (badge_is213($b)) return $base . '/badge.php?b=' . $id . '&m=';   // la puce ajoute UID + compteur à la fin
   return $b['kind'] === 'point'
     ? $base . '/badge.php?b=' . $id . '&p=00000000000000000000000000000000&m=0000000000000000'
     : $base . '/badge.php?b=' . $id;
@@ -101,8 +129,9 @@ function shop_nfc_day_max(array $shop): int {
   $n = (int)($shop['nfcDayMax'] ?? 1);
   return $n >= 0 && $n <= 5 ? $n : 1;   // 0 = pas de limite journalière
 }
-function nfc_day_ok(array $shop, array $c): bool {
+function nfc_day_ok(array $shop, array $c, bool $plafond = false): bool {
   $max = shop_nfc_day_max($shop);
+  if ($max === 0 && $plafond) $max = 5;      // puce non signée : jamais « sans limite »
   if ($max === 0) return true;
   return ($c['nfcD'] ?? '') !== nfc_today() || (int)($c['nfcN'] ?? 0) < $max;
 }
@@ -114,7 +143,7 @@ function nfc_day_bump(array &$c): void {
 
 /* Crédite +1 point au client porteur du cookie, dans le commerce $shopId.
    Retourne 'ok' | 'recent' | 'max' | 'off' | 'nocard'. */
-function nfc_credit(string $shopId, string $cookieCard, string $via): string {
+function nfc_credit(string $shopId, string $cookieCard, string $via, bool $plafond = false): string {
   if ($cookieCard === '') return 'nocard';
   $LOCK = db_lock($shopId);
   $db = db_load($shopId);
@@ -132,7 +161,7 @@ function nfc_credit(string $shopId, string $cookieCard, string $via): string {
          une carte encore en stock lui posait un point fantôme. */
       if (!empty($c['blank'])) return 'nocard';
       if (now() - (int)($c['last'] ?? 0) < 90 && (int)($c['visits'] ?? 0) > 0) return 'recent';
-      if (!nfc_day_ok($s, $c)) return 'max';
+      if (!nfc_day_ok($s, $c, $plafond)) return 'max';
       $c['points']++; $c['visits']++; $c['last'] = now();
       nfc_day_bump($c);
       $db['shops'][$si]['events'][] = ['at' => now(), 'type' => 'point', 'cid' => $c['id'], 'via' => $via];
@@ -151,7 +180,8 @@ function nfc_credit(string $shopId, string $cookieCard, string $via): string {
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
   header('Cache-Control: no-store, private');
   $base = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
-  $id = (string)($_GET['b'] ?? '');
+  /* certaines applis collent « ?m=… » derrière une URL qui a déjà un « ? » */
+  $id = (string)preg_replace('/[^A-Za-z0-9].*$/s', '', is_string($_GET['b'] ?? null) ? $_GET['b'] : '');
   $bad = function (string $why) use ($base) {
     http_response_code(403);
     header('Content-Type: text/html; charset=utf-8');
@@ -183,17 +213,37 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
     exit;
   }
 
-  $v = nfc_verify((string)$b['key'], (string)($_GET['p'] ?? ''), (string)($_GET['m'] ?? ''));
+  $b213 = badge_is213($b);
+  $v = $b213 ? nfc213_read((string)($_SERVER['QUERY_STRING'] ?? ''))
+             : nfc_verify((string)$b['key'], (string)($_GET['p'] ?? ''), (string)($_GET['m'] ?? ''));
   if (!$v) $bad('Lecture du badge non valide');
   if (!empty($b['uid']) && $b['uid'] !== $v['uid']) $bad('Badge non reconnu');
-  if ($v['ctr'] <= (int)($b['ctr'] ?? -1)) $bad('Ce lien a déjà été utilisé');
+  if ($b213) {
+    /* Sans carte dans ce commerce, on n'use pas le compteur : un robot ou
+       un curieux ne peut pas bloquer le badge. */
+    $f = $cookieCard !== '' ? client_by_card($db0, $cookieCard) : null;
+    if (!$f || $f['shop']['id'] !== $shopId) { flock($BL, LOCK_UN); header('Location: ' . $join); exit; }
+    $qui = substr(hash('sha256', $cookieCard), 0, 16);
+    $prec = (int)($b['ctr'] ?? -1);
+    if ($v['ctr'] === $prec && ($b['qui'] ?? '') === $qui) {   // simple rechargement de la page
+      flock($BL, LOCK_UN);
+      header('Location: ' . $base . '/carte.php?c=' . rawurlencode($cookieCard)); exit;
+    }
+    if (!nfc213_ok($b, $v['ctr'], $qui)) {
+      $all[$id]['refus'] = (int)($b['refus'] ?? 0) + 1;
+      $all[$id]['cand'] = ['c' => $v['ctr'], 'q' => $qui, 't' => now()];
+      badges_save($all);
+      $bad($v['ctr'] <= $prec ? 'Ce lien a déjà été utilisé' : 'Lecture du badge non valide');
+    }
+    $all[$id]['qui'] = $qui; unset($all[$id]['cand']);
+  } elseif ($v['ctr'] <= (int)($b['ctr'] ?? -1)) $bad('Ce lien a déjà été utilisé');
   $all[$id]['uid'] = $v['uid']; $all[$id]['ctr'] = $v['ctr'];
   $all[$id]['n'] = (int)($b['n'] ?? 0) + 1; $all[$id]['last'] = now();
   badges_save($all);
   flock($BL, LOCK_UN);
 
   /* 2) crédit du point au client du cookie */
-  $r = nfc_credit($shopId, $cookieCard, 'badge');
+  $r = nfc_credit($shopId, $cookieCard, 'badge', $b213);
   if ($r === 'nocard') { header('Location: ' . $join); exit; }
   $q = ['ok' => '&pt=1', 'max' => '&nfcmax=1'][$r] ?? '';
   header('Location: ' . $base . '/carte.php?c=' . rawurlencode($cookieCard) . $q);

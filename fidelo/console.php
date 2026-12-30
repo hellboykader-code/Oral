@@ -639,11 +639,13 @@ if ($a !== '') {
     $origin = (is_https() ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
     if ($a === 'badge_add') {
       $kind = ($_POST['kind'] ?? '') === 'inscription' ? 'inscription' : 'point';
+      $c213 = ($_POST['kind'] ?? '') === 'point213';
       if (count(badges_of($sid)) >= 20) json_out(['ok'=>false,'error'=>'max']);
       do { $bid = strtoupper(bin2hex(random_bytes(4))); } while (isset($all[$bid]));
       $all[$bid] = ['shop'=>$sid, 'kind'=>$kind, 'label'=>mb_substr(trim((string)($_POST['label'] ?? '')), 0, 40),
         'on'=>true, 'created'=>now(), 'n'=>0];
-      if ($kind === 'point') {
+      if ($c213) { $all[$bid]['chip'] = '213'; $all[$bid]['ctr'] = -1; }
+      elseif ($kind === 'point') {
         $all[$bid]['key'] = !empty($_POST['factory']) ? str_repeat('0', 32) : strtoupper(bin2hex(random_bytes(16)));
         $all[$bid]['ctr'] = -1;
       }
@@ -651,16 +653,16 @@ if ($a !== '') {
     } elseif ($a === 'badge_toggle') { $all[$bid]['on'] = empty($all[$bid]['on']); badges_save($all); }
     elseif ($a === 'badge_del') { unset($all[$bid]); badges_save($all); }
     elseif ($a === 'badge_reset') {   // puce reprogrammée / remplacée : on oublie UID et compteur
-      if (($all[$bid]['kind'] ?? '') === 'point') { $all[$bid]['ctr'] = -1; unset($all[$bid]['uid']); badges_save($all); }
+      if (($all[$bid]['kind'] ?? '') === 'point') { $all[$bid]['ctr'] = -1; unset($all[$bid]['uid'], $all[$bid]['qui'], $all[$bid]['refus'], $all[$bid]['cand']); badges_save($all); }
     } elseif ($a === 'badge_key') {
       json_out(['ok'=>true, 'key'=>(string)($all[$bid]['key'] ?? '')]);
     }
     $out = [];
     foreach ($all as $id => $b) if ($b['shop'] === $sid) $out[] = ['id'=>$id, 'kind'=>$b['kind'], 'label'=>$b['label'] ?? '',
-      'on'=>!empty($b['on']), 'n'=>(int)($b['n'] ?? 0), 'last'=>(int)($b['last'] ?? 0), 'uid'=>$b['uid'] ?? '',
+      'on'=>!empty($b['on']), 'n'=>(int)($b['n'] ?? 0), 'last'=>(int)($b['last'] ?? 0), 'uid'=>$b['uid'] ?? '', 'chip'=>$b['chip'] ?? '', 'refus'=>(int)($b['refus'] ?? 0),
       'factory'=>($b['key'] ?? '') === str_repeat('0', 32), 'url'=>badge_url($origin, $id, $b)];
     $res = ['ok'=>true, 'badges'=>$out];
-    if ($a === 'badge_add' && $all[$bid]['kind'] === 'point') $res['key'] = $all[$bid]['key'];
+    if ($a === 'badge_add' && isset($all[$bid]['key'])) $res['key'] = $all[$bid]['key'];
     json_out($res);
   }
 
@@ -1352,35 +1354,36 @@ const SHOPS=<?= json_encode(array_map(fn($s)=>['id'=>$s['id'],'name'=>$s['name']
 const TYPES=['Café','Restaurant','Boulangerie','Salon','Commerce'];
 /* ---- Badges NFC d'un commerce ----
    « Point » = NTAG 424 DNA en mode SUN (URL signée à chaque lecture, non
-   rejouable). « Inscription » = n'importe quelle puce NFC (lien fixe). */
+   rejouable) ou NTAG213 avec compteur (lien rejoué refusé, mais non signé). « Inscription » = n'importe quelle puce NFC (lien fixe). */
 async function openBadges(sh,newKey){
   const r=await api('badge_list',{id:sh.id}); if(!r.ok){toast('Erreur');return;}
   renderBadges(sh,r.badges,newKey);
 }
 function renderBadges(sh,list,newKey){
   const row=b=>`<div style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;${b.on?'':'opacity:.55'}">
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${b.kind==='point'?'⭐ Point':'📝 Inscription'}</b>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${b.kind==='point'?'⭐ Point · '+(b.chip==='213'?'NTAG213':'424 DNA'):'📝 Inscription'}</b>
         <span class="mono" style="font-size:12px;color:var(--muted)">${escH(b.id)}</span>${b.label?`<span style="font-size:12.5px">${escH(b.label)}</span>`:''}
         ${b.factory?'<span style="font-size:11px;color:#ffb020">clé d\'usine (test)</span>':''}
-        <span style="margin-left:auto;font-size:12px;color:var(--muted)">${b.n} lecture${b.n>1?'s':''}${b.uid?' · puce '+escH(b.uid):''}</span></div>
+        <span style="margin-left:auto;font-size:12px;color:var(--muted)">${b.n} lecture${b.n>1?'s':''}${b.uid?' · puce '+escH(b.uid):''}${b.refus?` · <b style="color:#ffb020">${b.refus} refusée${b.refus>1?'s':''}</b>`:''}</span></div>
       <div class="mono" style="font-size:11.5px;word-break:break-all;margin-top:6px;color:var(--text)">${escH(b.url)}</div>
       <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
         <button class="btn btn-g bgCp" data-u="${escH(b.url)}" style="padding:6px 10px;font-size:12px">Copier l'URL</button>
-        ${b.kind==='point'?`<button class="btn btn-g bgKey" data-b="${b.id}" style="padding:6px 10px;font-size:12px">Voir la clé</button>
+        ${b.kind==='point'?`${b.chip==='213'?'':`<button class="btn btn-g bgKey" data-b="${b.id}" style="padding:6px 10px;font-size:12px">Voir la clé</button>`}
           <button class="btn btn-g bgRs" data-b="${b.id}" style="padding:6px 10px;font-size:12px" title="Puce reprogrammée ou remplacée">Réinitialiser compteur</button>`:''}
         <button class="btn btn-g bgOn" data-b="${b.id}" style="padding:6px 10px;font-size:12px">${b.on?'Désactiver':'Activer'}</button>
         <button class="btn btn-g bgDel" data-b="${b.id}" style="padding:6px 10px;font-size:12px;color:#ff5a4f">Supprimer</button></div></div>`;
   $('#dlg').innerHTML=`<h3>🏷️ Badges NFC — ${escH(sh.name)}</h3>
-    <div class="sub">Kit : 1 carte de comptoir NFC, type <b>Inscription</b> (posée sur le comptoir, toute puce NFC) + 1 badge <b>Point</b> (NTAG 424 DNA, gardé par le commerçant). Le badge Point produit une URL signée à chaque lecture : copiée et rejouée, elle est refusée.</div>
+    <div class="sub">Kit : 1 carte de comptoir NFC, type <b>Inscription</b> (posée sur le comptoir, toute puce NFC) + 1 badge <b>Point</b>, gardé par le commerçant. <b>NTAG213</b> : le lien change à chaque lecture et un lien déjà utilisé est refusé, mais il n'est pas signé ; gardez 1 ou 2 points par jour. <b>NTAG 424 DNA</b> : lien signé, infalsifiable.</div>
     ${newKey?`<div style="margin-top:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--em)"><b>Clé AES du nouveau badge</b> (à écrire dans la puce comme clé « SDM Meta Read » ET « SDM File Read ») :<div class="mono" style="font-size:13px;word-break:break-all;margin-top:4px">${escH(newKey)}</div></div>`:''}
     ${list.length?list.map(row).join(''):'<div class="sub" style="margin-top:10px">Aucun badge pour ce commerce.</div>'}
     <label style="margin-top:14px">Nouveau badge</label>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-      <select class="inp" id="bgK" style="max-width:190px"><option value="point">⭐ Point (NTAG 424 DNA)</option><option value="inscription">📝 Inscription</option></select>
+      <select class="inp" id="bgK" style="max-width:190px"><option value="point213">⭐ Point (NTAG213)</option><option value="point">⭐ Point (NTAG 424 DNA)</option><option value="inscription">📝 Inscription</option></select>
       <input class="inp" id="bgL" maxlength="40" placeholder="Étiquette (ex. Comptoir)" style="max-width:220px">
       <label style="display:flex;gap:6px;align-items:center;font-size:12.5px;margin:0"><input type="checkbox" id="bgF"> clé d'usine (tests)</label>
       <button class="btn btn-p" id="bgAdd">Créer</button></div>
-    <div class="sub" style="margin-top:10px">Programmation du badge Point (ex. NXP TagWriter / TagXplorer) : URL ci-dessus, miroir <b>données PICC chiffrées</b> (UID + compteur) à la place des 32 zéros de <span class="mono">p=</span>, <b>SDM MAC</b> à la place des 16 zéros de <span class="mono">m=</span>, entrée MAC = vide (ou depuis le début de p=). Testez ensuite : 1ʳᵉ lecture ✓, même URL rejouée ✗.</div>
+    <div class="sub" style="margin-top:10px"><b>Programmer un NTAG213</b> avec NXP TagWriter : nouveau lien, collez l'URL ci-dessus, puis cochez <b>Add Tag UID (mirror)</b>, <b>Add Interaction Counter (mirror)</b> et <b>Enable Interaction Counter</b>. Testez avec un téléphone qui a la carte du commerce : 1ʳᵉ lecture ✓, même lien ouvert par un autre client ✗. Verrouillez la puce seulement après ce test.</div>
+    <div class="sub" style="margin-top:10px"><b>Programmer un NTAG 424 DNA</b> (ex. NXP TagWriter / TagXplorer) : URL ci-dessus, miroir <b>données PICC chiffrées</b> (UID + compteur) à la place des 32 zéros de <span class="mono">p=</span>, <b>SDM MAC</b> à la place des 16 zéros de <span class="mono">m=</span>, entrée MAC = vide (ou depuis le début de p=). Testez ensuite : 1ʳᵉ lecture ✓, même URL rejouée ✗.</div>
     <div class="drow"><button class="btn btn-g" id="bgX">Fermer</button></div>`;
   $('#mask').classList.add('on');
   $('#bgX').onclick=()=>$('#mask').classList.remove('on');

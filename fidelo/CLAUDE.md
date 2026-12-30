@@ -722,6 +722,23 @@ choix : **les deux** (photos OU carte écrite, au choix du commerçant), sur le
   16 zéros de `m=`, même clé pour SDM Meta Read et SDM File Read. Jamais
   testé ici sur une vraie puce.
 
+- **Badge Point sur NTAG213** (30 déc. 2026, demandé car le 424 DNA arrive
+  lentement) : `chip:'213'`, pas de clé, URL `badge.php?b=<id>&m=` ; la puce
+  ajoute `<UID 14 hex>x<compteur 6 hex>` (miroir ASCII, fiche NXP §8.7.3,
+  `nfc213_read()`). Compteur strictement croissant, UID figé, rechargement par
+  le même client = carte sans point, visiteur sans carte = compteur non touché.
+  - ⚠️ **Rien n'est signé** : quelqu'un qui sait faire peut écrire un compteur
+    inventé. Vrai plafond = `nfcDayMax` ; « sans limite » est ramené à 5/jour
+    sur ces puces. Pour une protection forte : 424 DNA, toujours accepté.
+  - Saut > `NFC213_SAUT` (60) ou compteur en arrière → 403, puis recalage si le
+    MÊME client relit la puce dans les 5 min (`cand`) : un badge resté collé à
+    un téléphone ne se bloque jamais. `refus` compté et affiché en console.
+  - TagWriter : cocher « Add Tag UID (mirror) », « Add Interaction Counter
+    (mirror) », « Enable Interaction Counter ». Des utilisateurs signalent
+    « Store failed » : tester sur UNE puce avant d'en préparer d'autres.
+  - Testé en isolation (25 cas, dont 6 téléphones au même instant). Jamais
+    testé sur une vraie puce.
+
 ## ▶️ Google Play Billing (21 déc. 2026)
 
 - Produits Play Console : `fidelo_mensuel`, `fidelo_annuel` (abonnements),
