@@ -771,8 +771,10 @@ case 'place_clear': {
 case 'inbox': {
   $inbox = $ref['inbox'] ?? [];
   usort($inbox, fn($a,$b)=>$b['at']-$a['at']);
-  foreach ($ref['inbox'] as &$m) $m['read'] = true; unset($m);
-  db_save($db);
+  if (!empty($ref['inbox'])) {
+    foreach ($ref['inbox'] as &$m) $m['read'] = true; unset($m);
+    db_save($db);
+  }
   json_out(['ok'=>true,'messages'=>array_slice($inbox,0,100)]);
 }
 

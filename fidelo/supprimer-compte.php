@@ -77,7 +77,7 @@ button{width:100%;margin-top:22px;padding:15px;border:0;border-radius:999px;back
     <li>votre compte (nom du commerce, e-mail, mot de passe, code) ;</li>
     <li>la liste de vos clients, leurs cartes, leurs points et l’historique des passages ;</li>
     <li>votre logo, vos récompenses et vos messages ;</li>
-    <li>votre abonnement éventuel, qui est résilié.</li>
+    <li>votre abonnement éventuel, qui est résilié. Exception : un abonnement pris sur iPhone se résilie dans Réglages → votre nom → Abonnements (Apple ne nous permet pas de le faire à votre place).</li>
   </ul>
   <p>Les sauvegardes techniques sont effacées automatiquement sous 30 jours. Les factures déjà émises sont conservées 10 ans, comme l’exige la loi. <strong>Cette action est irréversible.</strong></p>
   <?php if ($err): ?><div class="err"><?= e($err) ?></div><?php endif; ?>

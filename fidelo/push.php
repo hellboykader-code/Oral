@@ -22,7 +22,7 @@ $db = db_load($cible);
 if ($a === 'peek') {
   // appelé par le SW du client — identifié par le cookie fidelo_card
   $card = preg_replace('/[^A-Za-z0-9_-]/', '', $_COOKIE['fidelo_card'] ?? '');
-  foreach ($db['shops'] as $si => $s) foreach ($s['clients'] as $ci => $c) {
+  foreach ($db['shops'] as $si => $s) foreach ($s['clients'] ?? [] as $ci => $c) {   // seul le commerce de la carte est chargé
     if (client_has_card($c, $card) && !empty($c['notif'])) {
       $n = $c['notif'];
       unset($db['shops'][$si]['clients'][$ci]['notif']);
