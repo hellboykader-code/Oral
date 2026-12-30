@@ -1,0 +1,87 @@
+========== TEXTE 1 : à coller dans « Reply to App Review » (avec la vidéo jointe) ==========
+
+Hello,
+
+Thank you for your review. Here is the information you asked for.
+
+1. SCREEN RECORDING
+Attached. It was captured on a physical iPhone running the latest iOS. It starts with the app launch and shows account creation, the main features, logout and login, an in-app purchase, and account deletion.
+
+2. PURPOSE AND AUDIENCE
+Fidelo is a digital loyalty card tool for independent local shops: bakeries, cafes, restaurants, hair salons, small stores. Paper stamp cards get lost and tell the owner nothing. With Fidelo, the owner scans the customer's card, adds a point, gives rewards, and can write to customers who stopped coming. Any shop owner can create an account in the app; it is not reserved for one company. The shop's customers do not need this app: their card opens in the browser or in Apple Wallet.
+
+3. HOW TO ACCESS THE MAIN FEATURES
+Demo e-mail and password: see "Sign-in required" in App Review Information. No other code is needed. The interface is in French.
+- Add a point: Clients tab > open a customer > "1 point".
+- Scan: open a customer > "Sa carte", show that QR code on another screen, then use the central Scan button.
+- Rewards: Reglages > Recompenses.
+- Message to customers: Messages tab > "Groupe".
+- Plans: Reglages > Nos offres.
+- Account deletion: Reglages > Supprimer mon compte (please use a new account, not the demo one).
+
+Messages are private, between one shop and its own customers. There is no public feed and customers cannot contact each other. A customer can write to the shop from the card. To block a customer: open the customer > "..." > "Supprimer le client"; the card stops working and the customer can no longer write. To report a problem: Reglages > Contacter le support.
+
+4. EXTERNAL SERVICES
+- Our own server (fidelo.site): accounts, customers, points, messages.
+- Apple In-App Purchase and App Store Server Notifications: plans.
+- Apple Wallet and Apple Push Notification service: customer cards.
+- Google Wallet: cards of customers who do not use an iPhone.
+- Google Places: optional search for the shop's address.
+- Stripe: payment of the physical counter kit, and of plans bought on our website.
+No AI service, no advertising, no tracking.
+
+5. REGIONAL DIFFERENCES
+None. The features and content are the same everywhere. The app is in French and made for shops in France.
+
+6. REGULATED INDUSTRY / THIRD-PARTY MATERIAL
+Not applicable. Fidelo is not in a highly regulated industry and includes no protected third-party material. Points have no cash value. Each shop adds its own logo and photos.
+
+7. IN-APP PURCHASES
+The first month is free, up to 20 customers, with no payment. After that, the owner can choose one plan. All three give the same features with unlimited customers:
+- Fidelo Mensuel (fidelo_mensuel): monthly auto-renewable subscription.
+- Fidelo Annuel (fidelo_annuel): yearly auto-renewable subscription.
+- Fidelo A vie (fidelo_avie): one-time, non-consumable purchase.
+"Restaurer mes achats" is on the same screen.
+The "Kit comptoir" (19 EUR) is a physical printed card and NFC badge delivered to the shop, so it is paid outside In-App Purchase (guideline 3.1.3(e)).
+
+The same information is now in the Notes field. Thank you for your help.
+
+
+========== TEXTE 2 : à coller dans « Notes » (App Review Information), à la place de l'ancien texte ==========
+
+PURPOSE AND AUDIENCE
+Fidelo is a digital loyalty card tool for independent local shops: bakeries, cafes, restaurants, hair salons, small stores. Paper stamp cards get lost and tell the owner nothing. With Fidelo, the owner scans the customer's card, adds a point, gives rewards, and can write to customers who stopped coming. Any shop owner can create an account in the app; it is not reserved for one company. The shop's customers do not need this app: their card opens in the browser or in Apple Wallet.
+
+HOW TO ACCESS THE MAIN FEATURES
+Demo e-mail and password: see "Sign-in required" in App Review Information. No other code is needed. The interface is in French.
+- Add a point: Clients tab > open a customer > "1 point".
+- Scan: open a customer > "Sa carte", show that QR code on another screen, then use the central Scan button.
+- Rewards: Reglages > Recompenses.
+- Message to customers: Messages tab > "Groupe".
+- Plans: Reglages > Nos offres.
+- Account deletion: Reglages > Supprimer mon compte (please use a new account, not the demo one).
+
+Messages are private, between one shop and its own customers. There is no public feed and customers cannot contact each other. A customer can write to the shop from the card. To block a customer: open the customer > "..." > "Supprimer le client"; the card stops working and the customer can no longer write. To report a problem: Reglages > Contacter le support.
+
+EXTERNAL SERVICES
+- Our own server (fidelo.site): accounts, customers, points, messages.
+- Apple In-App Purchase and App Store Server Notifications: plans.
+- Apple Wallet and Apple Push Notification service: customer cards.
+- Google Wallet: cards of customers who do not use an iPhone.
+- Google Places: optional search for the shop's address.
+- Stripe: payment of the physical counter kit, and of plans bought on our website.
+No AI service, no advertising, no tracking.
+
+REGIONAL DIFFERENCES
+None. The features and content are the same everywhere. The app is in French and made for shops in France.
+
+REGULATED INDUSTRY / THIRD-PARTY MATERIAL
+Not applicable. Fidelo is not in a highly regulated industry and includes no protected third-party material. Points have no cash value. Each shop adds its own logo and photos.
+
+IN-APP PURCHASES
+The first month is free, up to 20 customers, with no payment. After that, the owner can choose one plan. All three give the same features with unlimited customers:
+- Fidelo Mensuel (fidelo_mensuel): monthly auto-renewable subscription.
+- Fidelo Annuel (fidelo_annuel): yearly auto-renewable subscription.
+- Fidelo A vie (fidelo_avie): one-time, non-consumable purchase.
+"Restaurer mes achats" is on the same screen.
+The "Kit comptoir" (19 EUR) is a physical printed card and NFC badge delivered to the shop, so it is paid outside In-App Purchase (guideline 3.1.3(e)).

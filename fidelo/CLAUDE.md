@@ -1387,6 +1387,9 @@ bandeau Apple Wallet et au hero Google (`brand.php`). Interfaces : Réglages web
 - Achat de test « Mensuel » accepté par Apple (prix affichés : 29 €, 250 €, 439,99 €).
 - Brouillon de soumission : groupe + Mensuel + Annuel + À vie. La version 1.0.3 s'ajoute
   en dernier, puis « Envoyer pour vérification ». Mise en vente manuelle.
+- Envoyée le 29/12, réponse d'Apple le 30/12 : règle 2.1 « Information Needed » (nouvelle app),
+  aucun défaut signalé. À fournir : vidéo sur un vrai iPhone + 6 réponses. Textes prêts :
+  `store/reponse-apple.txt` (réponse, et champ Notes à garder pour les versions suivantes).
 - Ne jamais tester un achat avec le compte de démonstration donné à Apple : il doit rester
   en « Mois offert » pour que le contrôleur voie les boutons d'achat.
 - `confidentialite.php` (en ligne, hors git) cite l'app iPhone et la photo du commerce.

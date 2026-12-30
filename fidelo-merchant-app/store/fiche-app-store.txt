@@ -105,8 +105,4 @@ NOTES POUR LE CONTRÔLE (coller dans « Notes »)
 Compte de démonstration : à saisir dans les cases prévues par Apple, jamais dans ce fichier.
 ⚠️ Ce compte doit être en « Mois offert » (pas « À vie ») pour que les achats soient visibles.
 
-Fidelo is a loyalty card tool for shop owners. Customers of the shop do not use this app: they open their card in the browser or in Apple Wallet.
-How to test without a printed card: sign in, open the Clients tab, open a customer, tap "1 point". You can also open "Sa carte" on a customer and scan that QR code from another screen with the Scan button.
-Plans: Réglages > Nos offres. The three plans are sold with In-App Purchase only. "Restaurer mes achats" is on the same screen.
-The "Kit comptoir" (19 EUR) is a physical item (printed card and NFC badge) handed over or shipped to the shop, so it is paid outside In-App Purchase (guideline 3.1.3(e)).
-Account deletion: Réglages > Supprimer mon compte.
+Texte à jour : store/reponse-apple.txt, « TEXTE 2 » (demande d'informations d'Apple du 30/12/2026).
