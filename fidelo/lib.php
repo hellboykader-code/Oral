@@ -1029,6 +1029,35 @@ function client_by_card(array &$db, string $token): array {
   }
   return [];
 }
+/* ---------- cartes gardées par le téléphone du client ----------
+   Un client a une carte dans PLUSIEURS commerces. Le cookie fidelo_card les
+   garde toutes, la plus récente d'abord, séparées par « . » (une valeur sans
+   point = ancien cookie, une seule carte). Avant le 31/12/2026 il n'en gardait
+   qu'une : ouvrir la carte B faisait oublier la carte A, et le badge NFC du
+   commerce A renvoyait un client inscrit vers le formulaire d'inscription. */
+const COOKIE_CARTES_MAX = 20;
+function cookie_cards(): array {
+  $v = $_COOKIE['fidelo_card'] ?? '';
+  if (!is_string($v)) return [];
+  $l = preg_grep('/^[A-Za-z0-9_-]{4,64}$/', explode('.', substr($v, 0, 2000))) ?: [];
+  return array_slice(array_values(array_unique($l)), 0, COOKIE_CARTES_MAX);
+}
+/* La carte de ce téléphone dans CE commerce ('' si aucune). */
+function cookie_card_for(string $shopId): string {
+  if (!($l = cookie_cards())) return '';
+  $m = cards_load();
+  foreach ($l as $c) if (($m[$c] ?? null) === $shopId) return $c;
+  return '';
+}
+/* Met cette carte en tête ; une ancienne carte du même commerce est remplacée. */
+function cookie_card_set(string $card): void {
+  $m = cards_load(); $sid = $m[$card] ?? null;
+  $l = [$card];
+  foreach (cookie_cards() as $c) if ($c !== $card && isset($m[$c]) && $m[$c] !== $sid) $l[] = $c;
+  $v = implode('.', array_slice($l, 0, COOKIE_CARTES_MAX));
+  setcookie('fidelo_card', $v, ['expires' => now() + 60*60*24*365, 'path' => '/', 'secure' => is_https(), 'httponly' => true, 'samesite' => 'Lax']);
+  $_COOKIE['fidelo_card'] = $v;
+}
 /* Cette fiche porte-t-elle cette carte (l'actuelle ou une ancienne, gardée en
    alias après une fusion de doublons) ? */
 function client_has_card(array $c, string $card): bool {

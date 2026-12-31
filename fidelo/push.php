@@ -13,7 +13,13 @@ require __DIR__ . '/gwallet.php';   // cartes iPhone : le message y est affiché
 $a = $_GET['a'] ?? ($_POST['a'] ?? '');
 /* on ne charge que ce dont l'action a besoin */
 $cible = null;
-if ($a === 'peek') { $m = cards_load(); $cible = $m[preg_replace('/[^A-Za-z0-9_-]/','',$_COOKIE['fidelo_card'] ?? '')] ?? null; }
+$peekCard = '';
+if ($a === 'peek') {
+  /* le téléphone peut porter plusieurs cartes : on prend celle qui a un message en attente */
+  $m = cards_load(); $mine = cookie_cards(); $peekCard = $mine[0] ?? ''; $dbp = $mine ? db_load() : [];
+  foreach ($mine as $k) { $f = client_by_card($dbp, $k); if ($f && !empty($f['client']['notif'])) { $peekCard = $k; break; } }
+  $cible = $m[$peekCard] ?? null;
+}
 elseif ($a === 'send') { $m = cards_load(); $cible = $m[preg_replace('/[^A-Za-z0-9_-]/','',$_POST['card'] ?? '')] ?? null; }
 else { $cible = current_shop_id(); }   // simple ciblage ; le droit est vérifié plus bas (session_shop)
 $LOCK = db_lock($cible);
@@ -21,7 +27,7 @@ $db = db_load($cible);
 
 if ($a === 'peek') {
   // appelé par le SW du client — identifié par le cookie fidelo_card
-  $card = preg_replace('/[^A-Za-z0-9_-]/', '', $_COOKIE['fidelo_card'] ?? '');
+  $card = $peekCard;
   foreach ($db['shops'] as $si => $s) foreach ($s['clients'] ?? [] as $ci => $c) {   // seul le commerce de la carte est chargé
     if (client_has_card($c, $card) && !empty($c['notif'])) {
       $n = $c['notif'];

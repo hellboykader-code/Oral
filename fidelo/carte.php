@@ -19,9 +19,9 @@ $card = preg_replace('/[^A-Za-z0-9_-]/', '', $_GET['c'] ?? ($_POST['c'] ?? ''));
    du cookie. */
 $nfcShop = preg_replace('/[^A-Za-z0-9_-]/', '', $_GET['nfc'] ?? '');
 if ($nfcShop !== '') {
-  $cookieCard = preg_replace('/[^A-Za-z0-9_-]/', '', $_COOKIE['fidelo_card'] ?? '');
   $db0 = db_load();
   $shop0 = shop_ref($db0, $nfcShop);
+  $cookieCard = $shop0 ? cookie_card_for($nfcShop) : '';
   if (!$shop0) { header('Location: ' . $base . '/accueil.php'); exit; }   // puce inconnue : rien n'est écrit
   $join = $shop0['joinToken'] ?? '';
   $fallback = $join !== '' ? ($base . '/rejoindre.php?s=' . rawurlencode($join)) : ($base . '/accueil.php');
@@ -130,7 +130,7 @@ if ($a !== '') {
         $db['shops'][$si]['clients'][$ci]['push'][] = $sub;
         db_save($db);
         // cookie pour que le service worker s'identifie lors du "peek" (push sans payload)
-        setcookie('fidelo_card', $card, ['expires' => now() + 60*60*24*365, 'path' => '/', 'secure' => is_https(), 'httponly' => true, 'samesite' => 'Lax']);
+        cookie_card_set($card);
         json_out(['ok' => true]);
       }
     }
@@ -176,7 +176,7 @@ $shopName = $exists ? $found['shop']['name'] : 'Fidelo';
 /* Cookie posé sur CHAQUE visite valide (pas seulement à l'abonnement push) :
    c'est lui qui identifie le client quand il retape sa carte NFC du bout
    des doigts (l'URL sur la puce n'est pas propre à un client). */
-if ($exists) setcookie('fidelo_card', $card, ['expires' => now() + 60*60*24*365, 'path' => '/', 'secure' => is_https(), 'httponly' => true, 'samesite' => 'Lax']);
+if ($exists) cookie_card_set($card);
 ?>
 <!doctype html><html lang="fr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">

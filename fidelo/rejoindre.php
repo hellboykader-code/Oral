@@ -29,9 +29,9 @@ $bonus = $shop ? shop_welcome_bonus($shop) : 0;
    le tableau « Wallet + avis » (?scan=1). ?nouveau=1 force le formulaire
    (téléphone partagé, « Ce n'est pas moi »). */
 if ($shop && $_SERVER['REQUEST_METHOD'] !== 'POST' && empty($_GET['nouveau'])) {
-  $ck = preg_replace('/[^A-Za-z0-9_-]/', '', $_COOKIE['fidelo_card'] ?? '');
+  $ck = cookie_card_for($shop['id']);
   if ($ck !== '') foreach ($shop['clients'] ?? [] as $kc) {
-    if (($kc['card'] ?? '') !== '' && hash_equals($kc['card'], $ck) && empty($kc['corbeille']) && empty($kc['blank'])) {
+    if (client_has_card($kc, $ck) && empty($kc['corbeille']) && empty($kc['blank'])) {
       header('Location: ' . ($base ?: '') . '/carte.php?c=' . rawurlencode($ck) . '&scan=1'); exit;
     }
   }
@@ -131,6 +131,7 @@ form{margin-top:26px}label{display:block;font-size:13px;font-weight:600;color:rg
       <?php if($parrain): $rb = shop_ref_bonus($shop); ?><div class="gift">👥 Invité par <b><?= e(explode(' ', trim($parrain['name']))[0]) ?></b> : <?= $rb ?> point<?= $rb > 1 ? 's' : '' ?> offert<?= $rb > 1 ? 's' : '' ?> à chacun de vous à votre 1<sup>er</sup> passage</div><?php endif; ?>
       <?php if(shop_has_menu($shop)): ?><a class="gift gmenu" href="<?= e($base) ?>/menu.php?s=<?= e($shop['id']) ?>" target="_blank" rel="noopener">📖 <b>Voir le menu</b> de <?= e($shop['name']) ?> <span>↗</span></a><?php endif; ?>
     </div>
+    <p style="margin:22px 0 0;font-size:13.5px;line-height:1.5;color:rgba(238,247,242,.7)"><b style="color:#fff">Déjà une carte ici ?</b> Écrivez le même prénom, le même nom et le même téléphone : vous retrouvez votre carte et vos points.</p>
     <?php if($err): ?><div class="err"><?= e($err) ?></div><?php endif; ?>
     <form method="post">
       <input type="hidden" name="_csrf" value="<?= e($csrf) ?>"><input type="hidden" name="s" value="<?= e($s) ?>"><?php if($parrain): ?><input type="hidden" name="par" value="<?= e($par) ?>"><?php endif; ?>

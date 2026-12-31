@@ -194,7 +194,6 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
     exit;
   };
   if (!badge_id_ok($id)) $bad('Badge inconnu');
-  $cookieCard = preg_replace('/[^A-Za-z0-9_-]/', '', $_COOKIE['fidelo_card'] ?? '');
 
   /* 1) vérification + consommation du compteur, sous verrou du registre */
   $BL = db_lock('badges');
@@ -202,6 +201,7 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
   $b = $all[$id] ?? null;
   if (!$b || empty($b['on'])) $bad('Badge inconnu ou désactivé');
   $shopId = (string)$b['shop'];
+  $cookieCard = cookie_card_for($shopId);   // le téléphone peut porter les cartes de plusieurs commerces
   $db0 = db_load();
   $shop0 = null; foreach ($db0['shops'] as $s) if ($s['id'] === $shopId) { $shop0 = $s; break; }
   if (!$shop0) $bad('Commerce introuvable');

@@ -747,6 +747,15 @@ choix : **les deux** (photos OU carte écrite, au choix du commerçant), sur le
   - ⚠️ Les puces du lot acheté sont des **compatibles** : UID en `53…`, pas `04…`
     (NXP). `nfc213_read()` accepte tout UID de 7 octets ; ne pas remettre `04`.
   - iPhone : l'appui sur la notification est imposé par Apple, incontournable.
+- **Plusieurs cartes par téléphone** (31/12/2026, bug trouvé par le
+  propriétaire) : le cookie `fidelo_card` contient désormais TOUTES les cartes du
+  téléphone, séparées par « . », la plus récente en tête (20 max, une par
+  commerce). Toujours passer par `cookie_cards()`, `cookie_card_for($shopId)` et
+  `cookie_card_set($card)` (lib.php), jamais lire `$_COOKIE` directement. Avant,
+  ouvrir la carte d'un autre commerce envoyait le client inscrit vers le
+  formulaire d'inscription au lieu de créditer son point.
+- À faire à la prochaine version de l'app : « Badge NFC » visible directement
+  dans Réglages (aujourd'hui caché dans « Infos du commerce »).
 
 ## ▶️ Google Play Billing (21 déc. 2026)
 
