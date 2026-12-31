@@ -11,6 +11,16 @@ $s = preg_replace('/[^A-Za-z0-9_-]/', '', $_GET['s'] ?? ($_POST['s'] ?? ''));
 $j = preg_replace('/[^A-Za-z0-9]/', '', $_GET['j'] ?? ($_POST['j'] ?? ''));
 /* Parrainage client : ?par=<code du parrain> (lien partagé depuis sa carte). */
 $par = substr(preg_replace('/[^A-Z0-9]/', '', strtoupper($_GET['par'] ?? ($_POST['par'] ?? ''))), 0, 12);
+/* Nouveau client arrivé par le badge « Point » du commerçant : la lecture
+   (<badge>.<numéro>) est gardée pendant l'inscription, puis rendue à badge.php, qui
+   la vérifie et ajoute le premier point. Rien n'est crédité ici. */
+$tap = $_GET['tap'] ?? ($_POST['tap'] ?? '');
+if (!preg_match('/^([A-Za-z0-9]{6,16})\.(?:([0-9A-Fa-f]{32})\.)?([0-9A-Fa-f]{16}|[0-9A-F]{14}x[0-9A-F]{6})$/D', $tap, $tm)) $tap = '';
+$voir = function (string $card, string $quoi) use ($base, $tap, $tm): string {
+  if ($tap === '') return $base . '/carte.php?c=' . rawurlencode($card) . '&' . $quoi . '=1';
+  cookie_card_set($card);
+  return $base . '/badge.php?b=' . $tm[1] . ($tm[2] !== '' ? '&p=' . $tm[2] : '') . '&m=' . $tm[3] . '&nv=' . $quoi;
+};
 $db = db_load();
 $shop = shop_by_join($db, $s);
 if (!$shop && $j !== '') { $shop = shop_by_short($db, $j); if ($shop) $s = $shop['joinToken']; }
@@ -39,7 +49,9 @@ if ($shop && $_SERVER['REQUEST_METHOD'] !== 'POST' && empty($_GET['nouveau'])) {
 
 if ($shop && $_SERVER['REQUEST_METHOD'] === 'POST') {
   if (!hash_equals($_SESSION['csrf'] ?? '', $_POST['_csrf'] ?? '')) { $err = 'Session expirée, réessayez.'; }
-  elseif (!rate_hit($db, 'join:' . client_ip(), 12, 3600)) { $err = 'Trop de demandes, réessayez plus tard.'; db_save($db); }
+  /* Par commerce : ses clients partagent souvent une même adresse (Wi-Fi du magasin,
+     opérateur mobile). Avant : 12 par heure tous commerces confondus. */
+  elseif (!rate_hit($db, 'join:' . $shop['id'] . ':' . client_ip(), 60, 3600) || !rate_hit($db, 'join:' . client_ip(), 120, 3600)) { $err = 'Trop de demandes, réessayez plus tard.'; db_save($db); }
   else {
     $prenom = trim($_POST['prenom'] ?? '');
     $nom    = trim($_POST['nom'] ?? '');
@@ -57,7 +69,7 @@ if ($shop && $_SERVER['REQUEST_METHOD'] === 'POST') {
         db_save($db);
         goto fin_post;
       }
-      if ($dup) { header('Location: ' . ($base ?: '') . '/carte.php?c=' . $dup['card'] . '&deja=1'); exit; }
+      if ($dup) { header('Location: ' . $voir((string)$dup['card'], 'deja')); exit; }
       if (shop_readonly($db, $shop)) { $err = "Ce commerce n'accepte pas de nouvelle carte pour le moment."; goto fin_post; }
       $q = quota_restant($shop, count(real_clients($shop['clients'] ?? [])));
       if ($q !== null && $q <= 0) {
@@ -75,7 +87,7 @@ if ($shop && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $db['shops'][$i]['clients'][] = $nc;
         if ($bonus > 0) $db['shops'][$i]['events'][] = ['at' => now(), 'type' => 'bienvenue', 'cid' => $nc['id'], 'pts' => $bonus];
         db_save($db);
-        header('Location: ' . ($base ?: '') . '/carte.php?c=' . $card . '&bienvenue=1');
+        header('Location: ' . $voir($card, 'bienvenue'));
         exit;
       }
     }
@@ -128,13 +140,14 @@ form{margin-top:26px}label{display:block;font-size:13px;font-weight:600;color:rg
       <p>Créez-la en 10 secondes. Rien à installer : elle se range dans votre téléphone. Chaque passage compte.</p>
       <?php if($rw): ?><div class="rew"><?php foreach(array_slice($rw,0,3) as $r): ?><span><?= (int)$r['pts'] ?> pts · <?= e($r['t']) ?></span><?php endforeach; ?></div><?php endif; ?>
       <?php if($bonus > 0): ?><div class="gift">🎁 <b><?= $bonus ?> point<?= $bonus > 1 ? 's' : '' ?> offert<?= $bonus > 1 ? 's' : '' ?></b> dès la création de votre carte</div><?php endif; ?>
+      <?php if($tap !== ''): ?><div class="gift">⭐ Votre <b>premier point</b> est ajouté dès la création de votre carte</div><?php endif; ?>
       <?php if($parrain): $rb = shop_ref_bonus($shop); ?><div class="gift">👥 Invité par <b><?= e(explode(' ', trim($parrain['name']))[0]) ?></b> : <?= $rb ?> point<?= $rb > 1 ? 's' : '' ?> offert<?= $rb > 1 ? 's' : '' ?> à chacun de vous à votre 1<sup>er</sup> passage</div><?php endif; ?>
       <?php if(shop_has_menu($shop)): ?><a class="gift gmenu" href="<?= e($base) ?>/menu.php?s=<?= e($shop['id']) ?>" target="_blank" rel="noopener">📖 <b>Voir le menu</b> de <?= e($shop['name']) ?> <span>↗</span></a><?php endif; ?>
     </div>
     <p style="margin:22px 0 0;font-size:13.5px;line-height:1.5;color:rgba(238,247,242,.7)"><b style="color:#fff">Déjà une carte ici ?</b> Écrivez le même prénom, le même nom et le même téléphone : vous retrouvez votre carte et vos points.</p>
     <?php if($err): ?><div class="err"><?= e($err) ?></div><?php endif; ?>
     <form method="post">
-      <input type="hidden" name="_csrf" value="<?= e($csrf) ?>"><input type="hidden" name="s" value="<?= e($s) ?>"><?php if($parrain): ?><input type="hidden" name="par" value="<?= e($par) ?>"><?php endif; ?>
+      <input type="hidden" name="_csrf" value="<?= e($csrf) ?>"><input type="hidden" name="s" value="<?= e($s) ?>"><?php if($parrain): ?><input type="hidden" name="par" value="<?= e($par) ?>"><?php endif; ?><?php if($tap !== ''): ?><input type="hidden" name="tap" value="<?= e($tap) ?>"><?php endif; ?>
       <label>Prénom *</label><input class="inp" name="prenom" placeholder="Votre prénom" required autofocus value="<?= e($_POST['prenom'] ?? '') ?>">
       <label>Nom</label><input class="inp" name="nom" placeholder="Votre nom" value="<?= e($_POST['nom'] ?? '') ?>">
       <label>Téléphone <span style="color:rgba(238,247,242,.4);font-weight:400">(recommandé — retrouve votre carte si vous changez de téléphone)</span></label>

@@ -8,41 +8,18 @@ require __DIR__ . '/lib.php'; require __DIR__ . '/gwallet.php'; require __DIR__ 
 $base = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
 $card = preg_replace('/[^A-Za-z0-9_-]/', '', $_GET['c'] ?? ($_POST['c'] ?? ''));
 
-/* ---- Badge NFC du commerce (?nfc=<shopId>) ----
-   Puce statique, une seule par commerce : elle ne connaît pas le client.
-   On identifie le client par son cookie fidelo_card (posé à chaque visite
-   de sa carte, voir plus bas). Choix assumé par le commerçant : pas de
-   protection cryptographique (puce simple) — un client pourrait en théorie
-   se re-scanner lui-même s'il garde la puce en main, c'est un risque business
-   mineur accepté, pas une faille de données. Jamais utilisable pour lire
-   les cartes des AUTRES commerces : le shopId doit correspondre au commerce
-   du cookie. */
+/* ---- Ancien lien NFC fixe (?nfc=<shopId>) ----
+   Une seule adresse par commerce, visible par n'importe quel client : on pouvait
+   la rejouer de chez soi pour gagner un point par jour. Depuis le 31/12/2026 elle
+   ouvre seulement la carte ; les points passent par un badge « Point » (badge.php). */
 $nfcShop = preg_replace('/[^A-Za-z0-9_-]/', '', $_GET['nfc'] ?? '');
 if ($nfcShop !== '') {
   $db0 = db_load();
   $shop0 = shop_ref($db0, $nfcShop);
-  $cookieCard = $shop0 ? cookie_card_for($nfcShop) : '';
-  if (!$shop0) { header('Location: ' . $base . '/accueil.php'); exit; }   // puce inconnue : rien n'est écrit
   $join = $shop0['joinToken'] ?? '';
-  $fallback = $join !== '' ? ($base . '/rejoindre.php?s=' . rawurlencode($join)) : ($base . '/accueil.php');
-  if ($cookieCard === '') { header('Location: ' . $fallback); exit; }
-  /* Ce lien fixe peut être recopié et rejoué depuis chez soi. Dès que le
-     commerce possède un badge « Point » sécurisé, il ne crédite plus rien :
-     il ouvre simplement la carte. */
-  foreach (badges_of($nfcShop) as $bg) if (($bg['kind'] ?? '') === 'point' && !empty($bg['on'])) {
-    header('Location: ' . $base . '/carte.php?c=' . rawurlencode($cookieCard)); exit;
-  }
-  /* anti-rafale global sur la puce statique (verrou court, relâché avant le crédit) */
-  $RL = db_lock();
-  $dbr = db_load();
-  $okRate = rate_hit($dbr, 'nfc:' . $nfcShop, 120, 60);
-  db_save($dbr); flock($RL, LOCK_UN);
-  if (!$okRate) { header('Location: ' . $base . '/carte.php?c=' . rawurlencode($cookieCard)); exit; }
-  /* même règle que les badges sécurisés (badge.php) : 90 s entre deux
-     points + N points max par jour et par client via NFC */
-  $r = nfc_credit($nfcShop, $cookieCard, 'nfc');
-  if ($r === 'nocard') { header('Location: ' . $fallback); exit; }
-  header('Location: ' . $base . '/carte.php?c=' . rawurlencode($cookieCard) . nfc_suite($r));
+  $cookieCard = $shop0 ? cookie_card_for($nfcShop) : '';
+  header('Location: ' . $base . ($cookieCard !== '' ? '/carte.php?c=' . rawurlencode($cookieCard) . nfc_suite('carte')
+    : ($join !== '' ? '/rejoindre.php?s=' . rawurlencode($join) : '/accueil.php')));
   exit;
 }
 
@@ -175,8 +152,9 @@ $exists = (bool)$found;
 $shopName = $exists ? $found['shop']['name'] : 'Fidelo';
 /* Cookie posé sur CHAQUE visite valide (pas seulement à l'abonnement push) :
    c'est lui qui identifie le client quand il retape sa carte NFC du bout
-   des doigts (l'URL sur la puce n'est pas propre à un client). */
-if ($exists) cookie_card_set($card);
+   des doigts (l'URL sur la puce n'est pas propre à un client).
+   Une carte vierge ne remplace jamais la vraie carte du client dans ce commerce. */
+if ($exists && (empty($found['client']['blank']) || cookie_card_for($found['shop']['id']) === '')) cookie_card_set($card);
 ?>
 <!doctype html><html lang="fr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -283,7 +261,7 @@ h1,h2,h3{font-family:var(--disp);font-weight:600;letter-spacing:-.02em;margin:0}
 .msg .t{font-family:var(--disp);font-weight:600;font-size:16px;margin-top:5px;padding-right:26px}
 .msg .b{font-size:13.5px;color:var(--text);opacity:.9;margin-top:5px;line-height:1.5;white-space:pre-wrap}
 .msg .x{position:absolute;top:10px;right:10px;width:26px;height:26px;border-radius:9px;color:var(--muted);font-size:15px;line-height:1}
-.empty{text-align:center;padding:60px 20px;color:var(--muted)}.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--deep);color:#eef7f2;padding:12px 18px;border-radius:12px;font-size:14px;z-index:200;opacity:0;transition:.3s;pointer-events:none}.toast.on{opacity:1}
+.empty{text-align:center;padding:60px 20px;color:var(--muted)}.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f1f1f;border:1px solid #4a4a4a;box-shadow:0 12px 32px rgba(0,0,0,.7);color:#fff;padding:13px 18px;border-radius:14px;font-size:14px;line-height:1.45;text-align:center;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;z-index:200;opacity:0;transition:.3s;pointer-events:none}.toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){.card::after{display:none}*{transition:none!important}}
 .flogo{width:1.35em;height:1.35em;display:inline-block;vertical-align:-.32em;margin-right:.32em}
 </style><link rel="stylesheet" href="cash-theme.css?v=4">
@@ -389,22 +367,24 @@ $('#qrFull').onclick=e=>{if(e.target.id==='qrFull')$('#qrFull').classList.remove
    (règles Google : jamais de point contre un avis). */
 const WKEY='fidelo_wl_'+CARD;
 function inviteUrl(){return location.origin+BASE+'/rejoindre.php?s='+encodeURIComponent(M.shop.join)+'&par='+encodeURIComponent(M.client.rc);}
+/* Badge NFC lu, mais pas de point ajouté : on dit toujours pourquoi (nfc_suite, badge.php). */
+const NFC_TXT={carte:'Voici votre carte. Pour votre point, montrez-la au commerçant.',
+  encore:'Point pas encore ajouté : approchez encore une fois votre téléphone du badge.',
+  puce:'Badge non reconnu. Montrez votre carte au commerçant : il ajoutera votre point.',
+  coupe:'Badge désactivé. Montrez votre carte au commerçant : il ajoutera votre point.',
+  off:'Les points sont en pause dans ce commerce pour le moment.'};
+function nfcNote(p){
+  const n=parseInt(p.get('nfcmax'),10), t=NFC_TXT[p.get('nfcinfo')];
+  if(n>0)return n>1?'Maximum '+n+' points par jour avec le badge. À demain !':'Votre point du jour est déjà validé. À demain !';
+  if(p.has('nfcwait'))return '✓ Votre dernier point est bien compté. Le prochain sera possible dans '+Math.min(90,Math.max(1,parseInt(p.get('nfcwait'),10)||90))+' s.';
+  return typeof t==='string'?t:'';
+}
 function maybeShowWelcome(){
   const p=new URLSearchParams(location.search), isNew=p.get('bienvenue')==='1', gotPoint=p.get('pt')==='1', back=p.get('scan')==='1'||p.has('deja');
-  if(p.get('nfcmax')==='1'){
-    history.replaceState(null,'',location.pathname+'?c='+encodeURIComponent(CARD));
-    const n=M.shop.nfcDayMax||1;
-    toast(n>1?'Maximum '+n+' points par jour via le badge — à demain !':'Votre point du jour est déjà validé — à demain !',5000);
-    return;
-  }
-  if(p.has('nfcwait')){
-    const n=Math.min(90,Math.max(1,parseInt(p.get('nfcwait'),10)||90));
-    history.replaceState(null,'',location.pathname+'?c='+encodeURIComponent(CARD));
-    toast('✓ Votre dernier point est bien compté. Le prochain sera possible dans '+n+' s.',6000);
-    return;
-  }
-  if(!isNew&&!gotPoint&&!back)return;
+  const note=nfcNote(p);
+  if(!note&&!isNew&&!gotPoint&&!back)return;
   history.replaceState(null,'',location.pathname+'?c='+encodeURIComponent(CARD));
+  if(note&&!isNew&&!back){toast(note,8000);return;}
   const s=M.shop,c=M.client,prenom=(c.name||'').split(' ')[0];
   $('#wTitle').textContent=isNew?'Bienvenue chez '+(s.name||'nous')+' 👋':gotPoint?'+1 point'+(prenom?', '+prenom:'')+' ! 🎉':'Re-bonjour'+(prenom?' '+prenom:'')+' 👋';
   $('#wNotMe').hidden=!back||!s.join;
@@ -428,7 +408,7 @@ function maybeShowWelcome(){
   $('#wN1').textContent='1'; $('#wN2').textContent=show1?'2':'1';
   $('#wStep1').className='wl-step'+(show1?' act':''); $('#wStep2').className='wl-step'+(!show1&&show2?' act':'');
   const nSteps=(show1?1:0)+(show2?1:0);
-  $('#wSub').textContent=nSteps===2?'2 petites choses et c\'est fini :':nSteps===1?'Une petite chose et c\'est fini :':(isNew?'Votre carte de fidélité est prête.':'Merci de votre visite, à très vite.');
+  $('#wSub').textContent=note||((isNew&&gotPoint?'Votre 1er point est déjà sur votre carte. ':'')+(nSteps===2?'2 petites choses et c\'est fini :':nSteps===1?'Une petite chose et c\'est fini :':(isNew?'Votre carte de fidélité est prête.':'Merci de votre visite, à très vite.')));
   // parrainage client
   // menu du commerce (restaurant) : visible seulement si le commerçant l'a activé
   { const wm=$('#wMenu'); wm.hidden=!s.hasMenu;

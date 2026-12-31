@@ -44,6 +44,15 @@ foreach ($ids as $sid) {
 }
 echo date('Y-m-d H:i') . ' — ' . json_encode($tot) . "\n";
 if (function_exists('aw_purge')) aw_purge();
+/* Toutes les puces NFC et tous les QR codes imprimés mènent à ce site : un certificat
+   HTTPS expiré les bloquerait tous le même jour. E-mail quotidien les SSL_ALERTE derniers jours. */
+$hote = (string)parse_url(EDITEUR['site'], PHP_URL_HOST);
+$jours = ssl_jours($hote);
+echo 'certificat ' . $hote . ' : ' . ($jours === null ? 'non lu' : $jours . ' jours') . "\n";
+if ($jours !== null && $jours <= SSL_ALERTE) mail_texte(EDITEUR['inbox'], '⚠️ Certificat de ' . $hote . ' : ' . $jours . ' jours restants',
+  "Le certificat de sécurité (HTTPS) de $hote expire dans $jours jours.\n\n"
+  . "Après cette date, les badges NFC, les QR codes et les cartes des clients afficheront une alerte de sécurité.\n\n"
+  . "À faire : cPanel, « Namecheap SSL », domaine $hote, relancer l'installation. Sinon, contactez le support de l'hébergeur.\n");
 /* Instagram en dernier : un Reel peut prendre quelques minutes. */
 try { echo ig_quotidien() . "\n"; }
 catch (Throwable $e) { error_log('Fidelo cron instagram : ' . $e->getMessage()); }

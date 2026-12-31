@@ -356,12 +356,28 @@ function db_save(array $db): bool {
   return $ok;
 }
 
-/* Archive complète (index + tous les commerces + index des cartes). */
+/* Registre des badges NFC (badge.php). Fichier perdu ou illisible : on reprend la
+   dernière archive au lieu de repartir d'un registre vide, sinon la prochaine
+   écriture effacerait tous les badges déjà distribués aux commerçants. */
+function badges_registre(): array {
+  $d = jread(DATA_DIR . '/badges.json');
+  if (is_array($d)) return $d;
+  $l = glob(DATA_DIR . '/backups/db-*.json.gz') ?: [];
+  rsort($l);
+  foreach ($l as $f) {
+    $a = json_decode((string)@gzdecode((string)@file_get_contents($f)), true);
+    if (!is_array($a['badges'] ?? null)) continue;          // archive d'avant le 31/12/2026
+    if ($a['badges']) error_log('Fidelo : registre des badges repris de ' . basename($f));
+    return $a['badges'];
+  }
+  return [];
+}
+/* Archive complète (index + tous les commerces + index des cartes + badges NFC). */
 function backup_write(string $chemin): bool {
   if (!is_file(DB_FILE)) return false;
   $dir = dirname($chemin);
   if (!is_dir($dir)) @mkdir($dir, 0775, true);
-  $all = ['index' => jread(DB_FILE), 'shops' => [], 'cards' => cards_load(), 'at' => now()];
+  $all = ['index' => jread(DB_FILE), 'shops' => [], 'cards' => cards_load(), 'badges' => badges_registre(), 'at' => now()];
   foreach (glob(SHOPS_DIR . '/*.json') ?: [] as $f)
     $all['shops'][basename($f, '.json')] = jread($f);
   $gz = gzencode(json_encode($all, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '', 6);
@@ -398,7 +414,26 @@ function backups_purge(): int {
   return $n;
 }
 
+/* ---------- certificat HTTPS ---------- */
+const SSL_ALERTE = 14;       // prévenir quand il reste ce nombre de jours
+/* Jours restants avant la fin du certificat HTTPS (null = pas pu le lire). Le
+   certificat est seulement lu, donc accepté même expiré. */
+function ssl_jours(string $hote): ?int {
+  $x = stream_context_create(['ssl' => ['capture_peer_cert' => true, 'verify_peer' => false, 'verify_peer_name' => false, 'peer_name' => $hote]]);
+  $s = @stream_socket_client('ssl://' . $hote . ':443', $no, $msg, 8, STREAM_CLIENT_CONNECT, $x);
+  if (!$s) return null;
+  $pem = stream_context_get_params($s)['options']['ssl']['peer_certificate'] ?? null;
+  fclose($s);
+  $c = $pem ? openssl_x509_parse($pem) : false;
+  return isset($c['validTo_time_t']) ? (int)floor(($c['validTo_time_t'] - time()) / 86400) : null;
+}
+
 /* ---------- helpers ---------- */
+/* Compteurs « aujourd'hui » de l'espace commerçant (points, cadeaux). */
+function jour_reset(array &$shop): void {
+  $d = date('Y-m-d');
+  if (($shop['today']['day'] ?? '') !== $d) $shop['today'] = ['pts' => 0, 'rw' => 0, 'day' => $d];
+}
 /* Une image de quelques Mo peut faire 30 000 × 30 000 px une fois décodée et
    épuiser la mémoire du serveur : on lit ses dimensions AVANT de la décoder. */
 function img_dims_ok(string $bin, int $maxSide = 8000, int $maxPx = 40000000): bool {

@@ -31,10 +31,6 @@ function client_view(array $c, array $rewards): array {
     'next'=>$nx,'claim'=>$cl,
   ];
 }
-function today_reset(array &$shop): void {
-  $d = date('Y-m-d');
-  if (($shop['today']['day'] ?? '') !== $d) $shop['today'] = ['pts'=>0,'rw'=>0,'day'=>$d];
-}
 
 switch ($a) {
 
@@ -176,9 +172,11 @@ case 'wa_reg': {
 }
 
 case 'home': {
-  $before = $ref['today']['day'] ?? '';
-  today_reset($ref);
-  $dayChanged = $before !== ($ref['today']['day'] ?? '');
+  jour_reset($ref);
+  /* repère propre à « home » : today.day avance aussi avec un scan ou un point NFC,
+     et les cadeaux d'anniversaire du jour étaient alors oubliés */
+  $dayChanged = ($ref['jourHome'] ?? '') !== $ref['today']['day'];
+  if ($dayChanged) $ref['jourHome'] = $ref['today']['day'];
   if ($dayChanged && !empty($ref['corbeille']))      // corbeille : 30 jours, même sans nouvelle suppression
     $ref['corbeille'] = array_values(array_filter($ref['corbeille'], fn($x) => (now() - (int)($x['_supprime'] ?? 0)) < 30 * 86400));
   if ($dayChanged && !shop_readonly($db, $ref)) bday_gifts_process($ref, now());   // cadeaux anniversaire, au plus une fois/jour
@@ -355,7 +353,7 @@ case 'blank_activate': {
   unset($c['blank']);
   $c['name'] = $name; $c['tel'] = $tel !== '' ? $tel : '—';
   $c['points'] = 1; $c['visits'] = 1; $c['last'] = now(); $c['created'] = now();
-  today_reset($ref); $ref['today']['pts']++;
+  jour_reset($ref); $ref['today']['pts']++;
   $ref['events'][] = ['at'=>now(),'type'=>'point','cid'=>$c['id']];
   if (count($ref['events'])>400) $ref['events']=array_slice($ref['events'],-400);
   db_save($db);
@@ -424,7 +422,7 @@ case 'add_point': {
 
   $before = claimable($ref['rewards'], (int)$c['points']);
   $c['points']++; $c['visits']++; $c['last']=now();
-  today_reset($ref); $ref['today']['pts']++;
+  jour_reset($ref); $ref['today']['pts']++;
   $ref['events'][] = ['at'=>now(),'type'=>'point','cid'=>$c['id']];
   $parrainCard = client_first_visit_rewards($ref, $i);   // 1er passage d'un filleul
   if (count($ref['events'])>400) $ref['events']=array_slice($ref['events'],-400);
@@ -443,7 +441,7 @@ case 'adjust': {
   $delta = (int)($_POST['delta'] ?? 0);
   if ($delta < -50 || $delta > 50) json_out(['ok'=>false,'error'=>'range'],400);
   $c['points'] = max(0, (int)$c['points'] + $delta);
-  today_reset($ref);
+  jour_reset($ref);
   if ($delta < 0 && $ref['today']['pts'] > 0) $ref['today']['pts'] = max(0, $ref['today']['pts'] + $delta);
   $ref['events'][] = ['at'=>now(),'type'=>'adjust','cid'=>$c['id'],'d'=>$delta];
   db_save($db);
@@ -467,7 +465,7 @@ case 'redeem': {
   if ((int)$c['points'] < (int)$chosen['pts']) json_out(['ok'=>false,'error'=>'insufficient'],400);
   // on DÉDUIT le coût de la récompense choisie (jamais de remise à zéro) → le surplus est conservé.
   $c['points'] = (int)$c['points'] - (int)$chosen['pts'];
-  today_reset($ref); $ref['today']['rw']++;
+  jour_reset($ref); $ref['today']['rw']++;
   $ref['events'][] = ['at'=>now(),'type'=>'redeem','cid'=>$c['id'],'r'=>$chosen['t'],'pts'=>(int)$chosen['pts']];
   db_save($db);
   gw_sync_later($sid, (string)($c['card'] ?? ''));
@@ -692,7 +690,7 @@ case 'settings_set': {
   if (isset($_POST['welcomeBonus'])) $ref['welcomeBonus'] = max(0, min(3, (int)$_POST['welcomeBonus']));
   if (isset($_POST['refBonus'])) $ref['refBonus'] = max(0, min(3, (int)$_POST['refBonus']));
   if (isset($_POST['proxMsg'])) $ref['proxMsg'] = mb_substr(trim(preg_replace('/\s+/u', ' ', (string)$_POST['proxMsg'])), 0, 120);
-  if (isset($_POST['nfcDayMax'])) { $n = (int)$_POST['nfcDayMax']; if ($n >= 0 && $n <= 5) $ref['nfcDayMax'] = $n; }
+  if (isset($_POST['nfcDayMax'])) { $n = (int)$_POST['nfcDayMax']; if ($n >= -1 && $n <= 5) $ref['nfcDayMax'] = $n; }   // -1 = badge coupé (perdu, volé)
   // Relance automatique des clients endormis + rapport mensuel (relance.php)
   if (isset($_POST['wbOn'])) $ref['wbOn'] = $_POST['wbOn'] === '1';
   if (isset($_POST['wbDays'])) { $n = (int)$_POST['wbDays']; if (in_array($n, WB_DAYS, true)) $ref['wbDays'] = $n; }

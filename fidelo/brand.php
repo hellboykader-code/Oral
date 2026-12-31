@@ -41,6 +41,17 @@ if (is_file($cache)) {
 }
 if (!is_dir($dir)) @mkdir($dir, 0775, true);
 
+/* Écrit le cache d'un seul coup (fichier provisoire puis renommage) : plusieurs
+   téléphones arrivent en même temps, et une image lue à moitié écrite resterait
+   cassée un an dans leur navigateur. */
+function brand_sert($im, string $cache): void {
+  ob_start(); imagepng($im, null, 9); $png = (string)ob_get_clean();
+  $tmp = $cache . '.' . bin2hex(random_bytes(4));
+  if (@file_put_contents($tmp, $png) === strlen($png)) @rename($tmp, $cache); else @unlink($tmp);
+  header('Content-Type: image/png'); header('Cache-Control: public, max-age=31536000, immutable');
+  exit($png);
+}
+
 $FB = __DIR__ . '/fonts/brand-bold.ttf';
 $FR = __DIR__ . '/fonts/brand-regular.ttf';
 $hasFont = is_file($FB) && function_exists('imagettftext');
@@ -65,9 +76,7 @@ if ($type === 'logo') {
   } else {
     $im = ecusson_im($shop);
   }
-  imagepng($im, $cache, 9);
-  header('Content-Type: image/png'); header('Cache-Control: public, max-age=31536000, immutable');
-  readfile($cache); imagedestroy($im); exit;
+  brand_sert($im, $cache);
 }
 
 /* ---------- HERO 1032×336 ---------- */
@@ -105,6 +114,4 @@ if ($hasFont) {
       mb_strtoupper($shop['type'] ?? 'Commerce') . '  ·  CARTE DE FIDÉLITÉ');
   }
 }
-imagepng($im, $cache, 9);
-header('Content-Type: image/png'); header('Cache-Control: public, max-age=31536000, immutable');
-readfile($cache); imagedestroy($im);
+brand_sert($im, $cache);

@@ -151,8 +151,8 @@ commerçant relançant SON client), `broadcast` (commerçant, session + CSRF,
 segment optionnel).
 
 `carte.php` (public, identifié par cookie/token carte) : `get, gwsave,
-msgseen, subscribe, client_msg`, + endpoint GET `?nfc=<shopId>` (tap NFC →
-+1 point, cooldown 120s via `rate_hit`).
+msgseen, subscribe, client_msg`, + endpoint GET `?nfc=<shopId>` (ancien lien
+fixe : ouvre seulement la carte, plus aucun point depuis le 31/12/2026).
 
 ## Sécurité — audit fait cette session (tout corrigé, voir Registre)
 
@@ -705,15 +705,14 @@ choix : **les deux** (photos OU carte écrite, au choix du commerçant), sur le
   clé affichée une fois + « Voir la clé », copier l'URL, désactiver,
   réinitialiser compteur, supprimer ; option « clé d'usine » 00… pour tests).
 - Badge **Point** : `badge.php?b=<id>&p=<PICC 32 hex>&m=<MAC 16 hex>` →
-  vérif signature, UID figé à la 1ʳᵉ lecture, compteur STRICTEMENT croissant
-  (URL rejouée = 403 « déjà utilisé »), puis `nfc_credit()` sur le client du
+  vérif signature, UID figé à la 1ʳᵉ lecture, un numéro = un point (règle
+  complète : « NFC : tous les cas », plus bas), puis `nfc_credit()` sur le client du
   cookie `fidelo_card`. Badge **Inscription** : `badge.php?b=<id>` → carte du
   client s'il a le cookie, sinon `rejoindre.php`.
 - **Limite par jour** `nfcDayMax` (1/2/3/5, 0 = sans limite, défaut 1 ;
   Réglages web `#sNfcMax` + app ShopInfo) — jour Europe/Paris, champs client
-  `nfcD/nfcN`. Commune au badge statique historique `carte.php?nfc=<shopId>`
-  (toujours accepté, choix du propriétaire) qui passe aussi par `nfc_credit()`.
-  Limite atteinte → `carte.php?…&nfcmax=1` → toast « à demain ».
+  `nfcD/nfcN`. -1 = badge désactivé (perdu ou volé).
+  Limite atteinte → `carte.php?…&nfcmax=<n>` → toast « à demain ».
 - Testé en isolation : 15 cas (lecture OK, rejeu, MAC faux, autre puce,
   mauvaise clé, compteur ancien, badge inconnu/désactivé, sans cookie,
   limite 1 et 2/jour, statique avec/sans limite).
@@ -725,14 +724,14 @@ choix : **les deux** (photos OU carte écrite, au choix du commerçant), sur le
 - **Badge Point sur NTAG213** (30 déc. 2026, demandé car le 424 DNA arrive
   lentement) : `chip:'213'`, pas de clé, URL `badge.php?b=<id>&m=` ; la puce
   ajoute `<UID 14 hex>x<compteur 6 hex>` (miroir ASCII, fiche NXP §8.7.3,
-  `nfc213_read()`). Compteur strictement croissant, UID figé, rechargement par
-  le même client = carte sans point, visiteur sans carte = compteur non touché.
+  `nfc213_read()`). UID figé, rechargement par le même client = carte sans point,
+  visiteur sans carte = compteur non touché.
   - ⚠️ **Rien n'est signé** : quelqu'un qui sait faire peut écrire un compteur
     inventé. Vrai plafond = `nfcDayMax` ; « sans limite » est ramené à 5/jour
     sur ces puces. Pour une protection forte : 424 DNA, toujours accepté.
-  - Saut > `NFC213_SAUT` (60) ou compteur en arrière → 403, puis recalage si le
-    MÊME client relit la puce dans les 5 min (`cand`) : un badge resté collé à
-    un téléphone ne se bloque jamais. `refus` compté et affiché en console.
+  - Saut > `NFC_SAUT` (60) → refus, puis recalage si le MÊME client relit la puce
+    dans les 5 min (`cand`) : un badge resté collé à un téléphone ne se bloque
+    jamais. `refus` compté et affiché en console.
   - TagWriter : cocher « Add Tag UID (mirror) », « Add Interaction Counter
     (mirror) », « Enable Interaction Counter ». Des utilisateurs signalent
     « Store failed » : tester sur UNE puce avant d'en préparer d'autres.
@@ -755,7 +754,49 @@ choix : **les deux** (photos OU carte écrite, au choix du commerçant), sur le
   ouvrir la carte d'un autre commerce envoyait le client inscrit vers le
   formulaire d'inscription au lieu de créditer son point.
 - À faire à la prochaine version de l'app : « Badge NFC » visible directement
-  dans Réglages (aujourd'hui caché dans « Infos du commerce »).
+  dans Réglages (aujourd'hui caché dans « Infos du commerce »), avec le choix
+  « Désactivé » (-1, déjà conservé tel quel par la version actuelle).
+
+### NFC : tous les cas (31/12/2026, demandé par le propriétaire)
+
+- **Bug trouvé** : l'iPhone garde sa notification jusqu'à l'appui, donc les liens
+  arrivent dans le désordre. L'ancienne règle « compteur strictement croissant »
+  faisait perdre le point au client qui appuyait après le suivant.
+- **Règle actuelle** (`badge_lire`) : un numéro vaut UNE fois, le jour même. `ctr` =
+  plus grand numéro accepté, `bas` = tout ce qui est à ce niveau ou dessous est
+  périmé, `vus` = numéros servis aujourd'hui (→ client). `autre` = UID d'une 2ᵉ puce
+  portant le même lien (refusée, signalée en console). La journée change à 5 h.
+- Droit du client (`nfc_refus` : 90 s, limite, commerce arrêté, badge coupé) vérifié
+  AVANT de consommer le numéro : un numéro refusé reste valable ce jour-là.
+- **Jamais de refus muet** : un client qui a sa carte arrive toujours dessus, avec
+  `nfcwait`, `nfcmax` ou `nfcinfo=carte|encore|puce|coupe|off` (`nfc_suite` →
+  `nfcNote`). Page seule réservée au badge inconnu et à la puce à moitié programmée
+  (elle dit quelle étape refaire).
+- **Nouveau client sur le badge « Point »** : `rejoindre.php?…&tap=<badge>.<lecture>`
+  → inscription → retour à `badge.php` (`nv=`) → 1er point tout de suite.
+- **Registre** : `badges.json` est dans les sauvegardes quotidiennes et se reprend
+  seul s'il est abîmé (`badges_registre`). Restauration console : n'ajoute que les
+  badges manquants, ne recule jamais un compteur.
+- **Console** : « Puce déjà programmée » (coller son lien) pour donner une puce
+  verrouillée à un autre commerce, ou réenregistrer un badge supprimé. Impossible
+  en 424 DNA (clé dans la puce).
+- Limite d'inscriptions : 60/h par commerce et adresse, 120/h par adresse (12/h
+  avant : le Wi-Fi du magasin bloquait les clients le jour de l'ouverture).
+- Trouvés au passage : cadeaux d'anniversaire sautés quand le premier passage du jour
+  était un scan ou un badge (`jourHome` + `daily_auto`) ; logo parfois envoyé à moitié
+  quand plusieurs téléphones arrivent ensemble, puis gardé un an (`brand_sert`).
+- Certificat HTTPS : `ssl_jours`, e-mail quotidien les 14 derniers jours (`cron.php`)
+  et ligne dans 🛡️ Sécurité. Toutes les puces et tous les QR mènent à fidelo.site : ne
+  jamais laisser expirer le domaine ni changer `badge.php?b=`, `rejoindre.php?s=`.
+- Essais : 109 vérifications sur copie isolée (12 sur 33 réussies avant correction) +
+  écrans Playwright. Jamais essayé : puce verrouillée, Android, 424 DNA réels.
+- **Imposé par Apple** (iPhone XS et suivants) : écran allumé, déverrouillé une fois
+  depuis le démarrage, Wallet et appareil photo fermés, appui sur la notification.
+- **À dire aux commerçants** : badge jamais sur du métal ni collé à un téléphone ou un
+  terminal de paiement (son compteur avance tout seul) ; « Point » reste chez le
+  commerçant ; perdu ou volé → Réglages → « Badge désactivé ».
+- **Verrouillage** : définitif, à essayer d'abord sur UNE puce Point. Jamais « Définir
+  un mot de passe » dans NFC Tools (écrase la page du compteur).
 
 ## ▶️ Google Play Billing (21 déc. 2026)
 

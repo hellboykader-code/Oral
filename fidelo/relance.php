@@ -243,6 +243,10 @@ function daily_auto(array &$db, string $sid, int $t, bool $force = false): array
   try { quota_rappel($db, $sid, $t); } catch (Throwable $e) { error_log('Fidelo quota : ' . $e->getMessage()); }
   $s0 = shop_ref($db, $sid);
   if ($s0 && shop_readonly($db, $s0)) return ['relances' => 0, 'rapport' => false];   // compte suspendu : plus de cadeaux automatiques
+  /* Anniversaires : avec le badge NFC, un commerçant peut passer des jours sans ouvrir
+     son espace. Une seule fois par an et par client (bdayLastYear). */
+  try { $ref = &shop_ref($db, $sid); $nb = bday_gifts_process($ref, $t); unset($ref); if ($nb) db_save($db); }
+  catch (Throwable $e) { error_log('Fidelo anniversaires : ' . $e->getMessage()); }
   try { $n = winback_process($db, $sid, $t); } catch (Throwable $e) { error_log('Fidelo relance : ' . $e->getMessage()); }
   try { $rep = report_due($db, $sid, $t); } catch (Throwable $e) { error_log('Fidelo rapport : ' . $e->getMessage()); }
   return ['relances' => $n, 'rapport' => $rep];

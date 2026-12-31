@@ -252,13 +252,16 @@ if ($a !== '') {
     /* on met l'état actuel de côté avant d'écraser : une restauration par
        erreur ne doit pas être définitive non plus */
     $avant = DATA_DIR . '/backups/avant-restauration-' . date('Ymd-His') . '.json.gz';
-    $etat = ['index'=>jread(DB_FILE),'shops'=>[],'cards'=>cards_load()];
-    foreach (glob(SHOPS_DIR . '/*.json') ?: [] as $sf) $etat['shops'][basename($sf,'.json')] = jread($sf);
-    @file_put_contents($avant, gzencode(json_encode($etat) ?: '', 6));
+    backup_write($avant);
     jwrite(DB_FILE, $arc['index']);
     foreach (glob(SHOPS_DIR . '/*.json') ?: [] as $sf) @unlink($sf);
     foreach (($arc['shops'] ?? []) as $id => $d) jwrite(shard_file((string)$id), $d ?: ['clients'=>[],'events'=>[]]);
     cards_save($arc['cards'] ?? []);
+    /* Badges NFC : on remet ceux qui manquent, sans toucher à ceux qui existent (reculer
+       un compteur rendrait leur valeur à des liens déjà utilisés). */
+    $BL = db_lock('badges');
+    badges_save(badges_load() + (is_array($arc['badges'] ?? null) ? $arc['badges'] : []));
+    if ($BL) flock($BL, LOCK_UN);
     json_out(['ok'=>true,'commerces'=>count($arc['index']['shops']),
       'clients'=>array_sum(array_map(fn($d)=>count($d['clients'] ?? []), $arc['shops'] ?? []))]);
   }
@@ -290,6 +293,9 @@ if ($a !== '') {
     // 2. HTTPS
     $out[] = ['k'=>'https','ok'=>is_https(),'label'=>"Site servi en HTTPS",
       'fix'=>"Activez le certificat SSL (AutoSSL dans cPanel) : sans HTTPS, ni la caméra ni les notifications ne fonctionnent."];
+    $j = ssl_jours((string)parse_url(EDITEUR['site'], PHP_URL_HOST));
+    $out[] = ['k'=>'cert','ok'=>$j !== null && $j > SSL_ALERTE,'na'=>$j === null,'n'=>$j,'label'=>"Certificat HTTPS valable",
+      'fix'=>"Il expire bientôt : les badges NFC et les QR codes afficheraient une alerte de sécurité. cPanel → « Namecheap SSL » → relancez l'installation."];
 
     // 3. mot de passe propriétaire
     $out[] = ['k'=>'pass','ok'=>!empty($db['settings']['admin']['passHash']),
@@ -641,7 +647,12 @@ if ($a !== '') {
       $kind = ($_POST['kind'] ?? '') === 'inscription' ? 'inscription' : 'point';
       $c213 = ($_POST['kind'] ?? '') === 'point213';
       if (count(badges_of($sid)) >= 20) json_out(['ok'=>false,'error'=>'max']);
-      do { $bid = strtoupper(bin2hex(random_bytes(4))); } while (isset($all[$bid]));
+      /* Puce déjà programmée (parfois verrouillée) qu'on donne à un autre commerce : on
+         reprend son code. Impossible en 424 DNA, dont la clé est dans la puce. */
+      $bid = strtoupper(trim((string)($_POST['code'] ?? '')));
+      if (preg_match('/[?&]B=([A-Z0-9]+)/', $bid, $m)) $bid = $m[1];      // lien entier collé
+      if ($bid !== '' && (!badge_id_ok($bid) || isset($all[$bid]) || ($kind === 'point' && !$c213))) json_out(['ok'=>false,'error'=>'code']);
+      while ($bid === '' || isset($all[$bid])) $bid = strtoupper(bin2hex(random_bytes(4)));
       $all[$bid] = ['shop'=>$sid, 'kind'=>$kind, 'label'=>mb_substr(trim((string)($_POST['label'] ?? '')), 0, 40),
         'on'=>true, 'created'=>now(), 'n'=>0];
       if ($c213) { $all[$bid]['chip'] = '213'; $all[$bid]['ctr'] = -1; }
@@ -653,13 +664,13 @@ if ($a !== '') {
     } elseif ($a === 'badge_toggle') { $all[$bid]['on'] = empty($all[$bid]['on']); badges_save($all); }
     elseif ($a === 'badge_del') { unset($all[$bid]); badges_save($all); }
     elseif ($a === 'badge_reset') {   // puce reprogrammée / remplacée : on oublie UID et compteur
-      if (($all[$bid]['kind'] ?? '') === 'point') { $all[$bid]['ctr'] = -1; unset($all[$bid]['uid'], $all[$bid]['qui'], $all[$bid]['refus'], $all[$bid]['cand']); badges_save($all); }
+      if (($all[$bid]['kind'] ?? '') === 'point') { badge_oublie($all[$bid]); badges_save($all); }
     } elseif ($a === 'badge_key') {
       json_out(['ok'=>true, 'key'=>(string)($all[$bid]['key'] ?? '')]);
     }
     $out = [];
     foreach ($all as $id => $b) if ($b['shop'] === $sid) $out[] = ['id'=>$id, 'kind'=>$b['kind'], 'label'=>$b['label'] ?? '',
-      'on'=>!empty($b['on']), 'n'=>(int)($b['n'] ?? 0), 'last'=>(int)($b['last'] ?? 0), 'uid'=>$b['uid'] ?? '', 'chip'=>$b['chip'] ?? '', 'refus'=>(int)($b['refus'] ?? 0),
+      'on'=>!empty($b['on']), 'n'=>(int)($b['n'] ?? 0), 'last'=>(int)($b['last'] ?? 0), 'uid'=>$b['uid'] ?? '', 'chip'=>$b['chip'] ?? '', 'refus'=>(int)($b['refus'] ?? 0), 'autre'=>$b['autre'] ?? '',
       'factory'=>($b['key'] ?? '') === str_repeat('0', 32), 'url'=>badge_url($origin, $id, $b)];
     $res = ['ok'=>true, 'badges'=>$out];
     if ($a === 'badge_add' && isset($all[$bid]['key'])) $res['key'] = $all[$bid]['key'];
@@ -1181,6 +1192,7 @@ async function openAudit(){
   const rows=r.checks.map(c=>{
     const icon=c.na?'⚪':(c.ok?'✅':'❌');
     const det=c.k==='demo'&&c.n?` <span style="color:#ff5a4f">(${c.n} : ${c.noms.map(escH).join(', ')}${c.faible?` — dont ${c.faible} à mot de passe deviné`:''})</span>`
+      :c.k==='cert'&&!c.na?` <span style="color:var(--muted)">(${c.n} jours restants)</span>`
       :c.k==='backup'&&c.ok?` <span style="color:var(--muted)">(${c.n} sauvegarde${c.n>1?'s':''})</span>`
       :c.k==='volume'?` <span style="color:var(--muted)">(${c.n} Ko · ${c.shops} commerce(s) · plus gros : ${c.gros} Ko)</span>`
       :c.k==='disk'&&c.n?` <span style="color:var(--muted)">(${c.n} Mo libres)</span>`:'';
@@ -1384,7 +1396,8 @@ function renderBadges(sh,list,newKey){
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${b.kind==='point'?'⭐ Point · '+(b.chip==='213'?'NTAG213':'424 DNA'):'📝 Inscription'}</b>
         <span class="mono" style="font-size:12px;color:var(--muted)">${escH(b.id)}</span>${b.label?`<span style="font-size:12.5px">${escH(b.label)}</span>`:''}
         ${b.factory?'<span style="font-size:11px;color:#ffb020">clé d\'usine (test)</span>':''}
-        <span style="margin-left:auto;font-size:12px;color:var(--muted)">${b.n} lecture${b.n>1?'s':''}${b.uid?' · puce '+escH(b.uid):''}${b.refus?` · <b style="color:#ffb020">${b.refus} refusée${b.refus>1?'s':''}</b>`:''}</span></div>
+        <span style="margin-left:auto;font-size:12px;color:var(--muted)">${b.n} lecture${b.n>1?'s':''}${b.uid?' · puce '+escH(b.uid):''}${b.refus?` · <b style="color:#ffb020">${b.refus} refusée${b.refus>1?'s':''}</b>`:''}${b.last?' · dernière le '+new Date(b.last*1000).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}</span></div>
+      ${b.autre?`<div style="font-size:12.5px;color:#ffb020;margin-top:6px">⚠️ Une autre puce (${escH(b.autre)}) porte le même lien et est refusée. Créez-lui son propre badge, ou réinitialisez si elle remplace la première.</div>`:''}
       <div class="mono" style="font-size:11.5px;word-break:break-all;margin-top:6px;color:var(--text)">${escH(b.url)}</div>
       <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
         <button class="btn btn-g bgCp" data-u="${escH(b.url)}" style="padding:6px 10px;font-size:12px">Copier l'URL</button>
@@ -1400,9 +1413,11 @@ function renderBadges(sh,list,newKey){
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
       <select class="inp" id="bgK" style="max-width:190px"><option value="point213">⭐ Point (NTAG213)</option><option value="point">⭐ Point (NTAG 424 DNA)</option><option value="inscription">📝 Inscription</option></select>
       <input class="inp" id="bgL" maxlength="40" placeholder="Étiquette (ex. Comptoir)" style="max-width:220px">
+      <input class="inp" id="bgC" maxlength="200" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Puce déjà programmée : son lien ou code" style="max-width:420px">
       <label style="display:flex;gap:6px;align-items:center;font-size:12.5px;margin:0"><input type="checkbox" id="bgF"> clé d'usine (tests)</label>
       <button class="btn btn-p" id="bgAdd">Créer</button></div>
-    <div class="sub" style="margin-top:10px"><b>Programmer un NTAG213</b> : sur iPhone, suivez « 📱 Programmer avec un iPhone » sous le badge. Sur Android, NXP TagWriter : nouveau lien, collez l'URL ci-dessus, puis cochez <b>Add Tag UID (mirror)</b>, <b>Add Interaction Counter (mirror)</b> et <b>Enable Interaction Counter</b>. Testez avec un téléphone qui a la carte du commerce : 1ʳᵉ lecture ✓, même lien ouvert par un autre client ✗. Verrouillez la puce seulement après ce test.</div>
+    <div class="sub" style="margin-top:10px"><b>Programmer un NTAG213</b> : sur iPhone, suivez « 📱 Programmer avec un iPhone » sous le badge. Sur Android, NXP TagWriter : nouveau lien, collez l'URL ci-dessus, puis cochez <b>Add Tag UID (mirror)</b>, <b>Add Interaction Counter (mirror)</b> et <b>Enable Interaction Counter</b>. Testez avec un téléphone qui a la carte du commerce : 1ʳᵉ lecture ✓, même lien ouvert par un autre client ✗. N'utilisez jamais « Définir un mot de passe » : il écrase le réglage du compteur.</div>
+    <div class="sub" style="margin-top:10px"><b>Avant de livrer le kit</b> : une puce non verrouillée peut être réécrite par n'importe quel téléphone. Une fois testée, verrouillez-la (NFC Tools › Autres › Verrouiller, définitif). Badge Point : faites-le d'abord sur UNE puce, puis vérifiez que le point s'ajoute encore. Une puce verrouillée peut changer de commerce : supprimez son badge ici, puis recréez-le là-bas avec « Puce déjà programmée ».</div>
     <div class="sub" style="margin-top:10px"><b>Programmer un NTAG 424 DNA</b> (ex. NXP TagWriter / TagXplorer) : URL ci-dessus, miroir <b>données PICC chiffrées</b> (UID + compteur) à la place des 32 zéros de <span class="mono">p=</span>, <b>SDM MAC</b> à la place des 16 zéros de <span class="mono">m=</span>, entrée MAC = vide (ou depuis le début de p=). Testez ensuite : 1ʳᵉ lecture ✓, même URL rejouée ✗.</div>
     <div class="drow"><button class="btn btn-g" id="bgX">Fermer</button></div>`;
   $('#mask').classList.add('on');
@@ -1414,8 +1429,8 @@ function renderBadges(sh,list,newKey){
   $$('.bgDel').forEach(x=>x.onclick=()=>{if(confirm('Supprimer ce badge ? Il ne fonctionnera plus.'))act('badge_del',x.dataset.b);});
   $$('.bgKey').forEach(x=>x.onclick=async()=>{const r=await api('badge_key',{id:sh.id,b:x.dataset.b});if(r.ok)prompt('Clé AES du badge '+x.dataset.b,r.key);});
   $('#bgAdd').onclick=async()=>{
-    const r=await api('badge_add',{id:sh.id,kind:$('#bgK').value,label:$('#bgL').value.trim(),factory:$('#bgF').checked?'1':''});
-    if(r.ok)renderBadges(sh,r.badges,r.key);else toast(r.error==='max'?'20 badges maximum':'Erreur');};
+    const r=await api('badge_add',{id:sh.id,kind:$('#bgK').value,label:$('#bgL').value.trim(),code:$('#bgC').value.trim(),factory:$('#bgF').checked?'1':''});
+    if(r.ok)renderBadges(sh,r.badges,r.key);else toast(r.error==='max'?'20 badges maximum':r.error==='code'?'Code mal écrit, déjà pris, ou puce 424 DNA':'Erreur');};
 }
 function openShop(id){
   const sh=SHOPS.find(x=>x.id===id); if(!sh)return;
