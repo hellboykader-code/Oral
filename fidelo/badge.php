@@ -101,9 +101,11 @@ function nfc213_ok(array $b, int $ctr, string $qui): bool {
       && $ctr > (int)$c['c'] && $ctr - (int)$c['c'] <= NFC213_SAUT;
 }
 function nfc213_read(string $query): ?array {
-  if (!preg_match('/(?<![0-9A-Fa-f])(04[0-9A-F]{12})x([0-9A-F]{6})(?![0-9A-Fa-f])/', $query, $m)) return null;
+  /* UID de 7 octets : 04… chez NXP, autre préfixe (53…, 1D…) sur les puces
+     compatibles d'autres fabricants, courantes dans les lots bon marché. */
+  if (!preg_match('/(?<![0-9A-Fa-f])([0-9A-F]{14})x([0-9A-F]{6})(?![0-9A-Fa-f])/', $query, $m)) return null;
   $ctr = hexdec($m[2]);
-  return $ctr > 0 ? ['uid' => $m[1], 'ctr' => (int)$ctr] : null;
+  return $ctr > 0 && $m[1] !== '00000000000000' ? ['uid' => $m[1], 'ctr' => (int)$ctr] : null;
 }
 
 /* ---------------- registre des badges ---------------- */
