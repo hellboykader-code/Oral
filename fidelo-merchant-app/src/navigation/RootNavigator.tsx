@@ -19,6 +19,7 @@ import BroadcastScreen from '../screens/BroadcastScreen';
 import BroadcastHistoryScreen from '../screens/BroadcastHistoryScreen';
 import ParrainageScreen from '../screens/ParrainageScreen';
 import BlankCardsScreen from '../screens/BlankCardsScreen';
+import NfcScreen from '../screens/settings/NfcScreen';
 import ShopInfoScreen from '../screens/settings/ShopInfoScreen';
 import SecurityScreen from '../screens/settings/SecurityScreen';
 import DevicesScreen from '../screens/settings/DevicesScreen';
@@ -112,6 +113,7 @@ function AuthedStack() {
       <Stack.Screen name="Broadcast" component={BroadcastScreen} options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
       <Stack.Screen name="BroadcastHistory" component={BroadcastHistoryScreen} />
       <Stack.Screen name="ShopInfo" component={ShopInfoScreen} />
+      <Stack.Screen name="Nfc" component={NfcScreen} />
       <Stack.Screen name="Security" component={SecurityScreen} />
       <Stack.Screen name="Devices" component={DevicesScreen} />
       <Stack.Screen name="Trash" component={TrashScreen} />

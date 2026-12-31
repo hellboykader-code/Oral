@@ -69,6 +69,7 @@ export default function MoreScreen() {
 
       <Label>Mon commerce</Label>
       <Row icon="storefront-outline" title="Infos du commerce" sub="Nom, ville, objectif, avis Google" onPress={() => navigation.navigate('ShopInfo')} />
+      <Row icon="radio-outline" title="Badge NFC" sub="Limite par jour, badge perdu, aide" onPress={() => navigation.navigate('Nfc')} />
       <Row icon="image-outline" title="Logo" sub="Affiché sur la carte de vos clients" onPress={() => navigation.navigate('Logo')} />
       <Row icon="images-outline" title="Photo de la carte" sub="Votre commerce sur la carte Wallet" onPress={() => navigation.navigate('CardPhoto')} />
       <Row icon="book-outline" title="Mon menu" sub="Facultatif — photos ou carte écrite" onPress={() => navigation.navigate('Menu')} />

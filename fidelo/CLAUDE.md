@@ -753,9 +753,9 @@ choix : **les deux** (photos OU carte écrite, au choix du commerçant), sur le
   `cookie_card_set($card)` (lib.php), jamais lire `$_COOKIE` directement. Avant,
   ouvrir la carte d'un autre commerce envoyait le client inscrit vers le
   formulaire d'inscription au lieu de créditer son point.
-- À faire à la prochaine version de l'app : « Badge NFC » visible directement
-  dans Réglages (aujourd'hui caché dans « Infos du commerce »), avec le choix
-  « Désactivé » (-1, déjà conservé tel quel par la version actuelle).
+- App (dans git, visible à la prochaine version) : `settings/NfcScreen`, « Badge NFC »
+  directement dans Réglages, avec « Désactivé » (-1) et l'aide pour le téléphone du
+  client. La version publiée l'a dans « Infos du commerce » et renvoie -1 sans y toucher.
 
 ### NFC : tous les cas (31/12/2026, demandé par le propriétaire)
 
@@ -792,9 +792,10 @@ choix : **les deux** (photos OU carte écrite, au choix du commerçant), sur le
   écrans Playwright. Jamais essayé : puce verrouillée, Android, 424 DNA réels.
 - **Imposé par Apple** (iPhone XS et suivants) : écran allumé, déverrouillé une fois
   depuis le démarrage, Wallet et appareil photo fermés, appui sur la notification.
-- **À dire aux commerçants** : badge jamais sur du métal ni collé à un téléphone ou un
-  terminal de paiement (son compteur avance tout seul) ; « Point » reste chez le
-  commerçant ; perdu ou volé → Réglages → « Badge désactivé ».
+- **À dire aux commerçants** : badge jamais sur du métal, ni posé sur un téléphone (son
+  compteur avance tout seul) ou sur le terminal de paiement (il peut gêner le sans
+  contact) ; « Point » reste chez le commerçant ; perdu ou volé → Réglages → « Badge
+  désactivé ».
 - **Verrouillage** : définitif, à essayer d'abord sur UNE puce Point. Jamais « Définir
   un mot de passe » dans NFC Tools (écrase la page du compteur).
 
