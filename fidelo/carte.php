@@ -42,7 +42,7 @@ if ($nfcShop !== '') {
      points + N points max par jour et par client via NFC */
   $r = nfc_credit($nfcShop, $cookieCard, 'nfc');
   if ($r === 'nocard') { header('Location: ' . $fallback); exit; }
-  header('Location: ' . $base . '/carte.php?c=' . rawurlencode($cookieCard) . (['ok' => '&pt=1', 'max' => '&nfcmax=1'][$r] ?? ''));
+  header('Location: ' . $base . '/carte.php?c=' . rawurlencode($cookieCard) . nfc_suite($r));
   exit;
 }
 
@@ -218,7 +218,7 @@ h1,h2,h3{font-family:var(--disp);font-weight:600;letter-spacing:-.02em;margin:0}
 .qm{background:#fff;border-radius:12px;padding:7px;flex-shrink:0}.qm img{width:78px;height:78px;image-rendering:pixelated;display:block}.qm .t{font-size:8px;color:#00b843;text-align:center;margin-top:2px;font-family:var(--mono)}
 .prog{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px;margin-top:14px}
 .prog .r{display:flex;justify-content:space-between;font-size:13.5px}.prog .r .g{color:var(--muted)}.prog .r .c{font-family:var(--mono);color:var(--em);font-weight:600}
-.track{height:10px;border-radius:99px;background:var(--me-d);overflow:hidden;margin-top:10px}.track>i{height:100%;background:linear-gradient(90deg,var(--em),var(--em-l));border-radius:99px;width:0;transition:width 1s}
+.track{height:10px;border-radius:99px;background:var(--me-d);overflow:hidden;margin-top:10px}.track>i{display:block;height:100%;background:linear-gradient(90deg,var(--em),var(--em-l));border-radius:99px;width:0;transition:width 1s}
 .prog .h{font-size:12px;color:var(--faint);margin-top:9px}.prog .h b{color:var(--or-d)}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}.btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:13px;border-radius:13px;font-weight:600;font-size:14px}.btn svg{width:17px;height:17px}
 .btn-gw{width:100%;margin-top:9px;background:#000;color:#fff;border:1px solid #3c4043}
@@ -345,7 +345,7 @@ h1,h2,h3{font-family:var(--disp);font-weight:600;letter-spacing:-.02em;margin:0}
 const BASE=<?= json_encode($base) ?>, CARD=<?= json_encode($card) ?>;
 const $=s=>document.querySelector(s);let M=null,VAPID='';
 function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
-let tT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),2600);}
+let tT;function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),ms||2600);}
 const initials=n=>(n||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
 function qrURL(t,cell){const q=qrcode(0,'M');q.addData(t);q.make();return q.createDataURL(cell,6);}
 const PAY=()=>'FIDELO:'+M.client.card;
@@ -377,7 +377,7 @@ function render(){const s=M.shop,c=M.client,rw=M.rewards.slice().sort((a,b)=>a.p
     $('#hint').innerHTML='Plus que <b>'+(nx.pts-c.points)+' point'+((nx.pts-c.points)>1?'s':'')+'</b> pour « '+esc(nx.t)+' ».';}
   else{$('#nextL').textContent='Palier max 🎉';$('#nextC').textContent=c.points+' pts';setTimeout(()=>$('#fill').style.width='100%',60);$('#hint').innerHTML='Vous êtes au sommet. <b>Merci !</b>';}
   $('#rwList').innerHTML=rw.map(r=>{const u=c.points>=r.pts;
-    return '<div class="rw '+(u?'ok':'lock')+'"><div class="n">'+r.pts+'<span style="font-size:8px;margin-left:1px">PTS</span></div><div style="flex:1"><div class="t">'+esc(r.t)+'</div><div class="d">'+esc(r.d||'')+'</div></div><div class="st">'+(u?'DISPONIBLE':(r.pts-c.points)+' pts')+'</div></div>';}).join('');
+    return '<div class="rw '+(u?'ok':'lock')+'"><div class="n">'+r.pts+'<span style="font-size:8px;margin-left:1px">PTS</span></div><div style="flex:1"><div class="t">'+esc(r.t)+'</div><div class="d">'+esc(r.d||'')+'</div></div><div class="st">'+(u?'DISPONIBLE':(r.pts-c.points)+' pt'+(r.pts-c.points>1?'s':''))+'</div></div>';}).join('');
 }
 $('#qm').onclick=$('#showBtn').onclick=()=>$('#qrFull').classList.add('on');
 $('#fClose').onclick=()=>$('#qrFull').classList.remove('on');
@@ -394,7 +394,13 @@ function maybeShowWelcome(){
   if(p.get('nfcmax')==='1'){
     history.replaceState(null,'',location.pathname+'?c='+encodeURIComponent(CARD));
     const n=M.shop.nfcDayMax||1;
-    toast(n>1?'Maximum '+n+' points par jour via le badge — à demain !':'Votre point du jour est déjà validé — à demain !');
+    toast(n>1?'Maximum '+n+' points par jour via le badge — à demain !':'Votre point du jour est déjà validé — à demain !',5000);
+    return;
+  }
+  if(p.has('nfcwait')){
+    const n=Math.min(90,Math.max(1,parseInt(p.get('nfcwait'),10)||90));
+    history.replaceState(null,'',location.pathname+'?c='+encodeURIComponent(CARD));
+    toast('✓ Votre dernier point est bien compté. Le prochain sera possible dans '+n+' s.',6000);
     return;
   }
   if(!isNew&&!gotPoint&&!back)return;

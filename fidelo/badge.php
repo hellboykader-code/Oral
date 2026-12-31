@@ -143,8 +143,13 @@ function nfc_day_bump(array &$c): void {
   $c['nfcN'] = (int)($c['nfcN'] ?? 0) + 1;
 }
 
+/* Ce que la carte doit dire après une lecture : jamais de refus muet. */
+function nfc_suite(string $r): string {
+  if (preg_match('/^recent:(\d+)$/', $r, $m)) return '&nfcwait=' . max(1, min(90, (int)$m[1]));
+  return ['ok' => '&pt=1', 'max' => '&nfcmax=1'][$r] ?? '';
+}
 /* Crédite +1 point au client porteur du cookie, dans le commerce $shopId.
-   Retourne 'ok' | 'recent' | 'max' | 'off' | 'nocard'. */
+   Retourne 'ok' | 'recent:<secondes à attendre>' | 'max' | 'off' | 'nocard'. */
 function nfc_credit(string $shopId, string $cookieCard, string $via, bool $plafond = false): string {
   if ($cookieCard === '') return 'nocard';
   $LOCK = db_lock($shopId);
@@ -162,7 +167,7 @@ function nfc_credit(string $shopId, string $cookieCard, string $via, bool $plafo
          n'a pas été activée (blank_activate). Sans ce garde, un « tap » NFC sur
          une carte encore en stock lui posait un point fantôme. */
       if (!empty($c['blank'])) return 'nocard';
-      if (now() - (int)($c['last'] ?? 0) < 90 && (int)($c['visits'] ?? 0) > 0) return 'recent';
+      if (now() - (int)($c['last'] ?? 0) < 90 && (int)($c['visits'] ?? 0) > 0) return 'recent:' . (90 - (now() - (int)$c['last']));
       if (!nfc_day_ok($s, $c, $plafond)) return 'max';
       $c['points']++; $c['visits']++; $c['last'] = now();
       nfc_day_bump($c);
@@ -247,7 +252,6 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
   /* 2) crédit du point au client du cookie */
   $r = nfc_credit($shopId, $cookieCard, 'badge', $b213);
   if ($r === 'nocard') { header('Location: ' . $join); exit; }
-  $q = ['ok' => '&pt=1', 'max' => '&nfcmax=1'][$r] ?? '';
-  header('Location: ' . $base . '/carte.php?c=' . rawurlencode($cookieCard) . $q);
+  header('Location: ' . $base . '/carte.php?c=' . rawurlencode($cookieCard) . nfc_suite($r));
   exit;
 }
