@@ -736,8 +736,17 @@ choix : **les deux** (photos OU carte écrite, au choix du commerçant), sur le
   - TagWriter : cocher « Add Tag UID (mirror) », « Add Interaction Counter
     (mirror) », « Enable Interaction Counter ». Des utilisateurs signalent
     « Store failed » : tester sur UNE puce avant d'en préparer d'autres.
-  - Testé en isolation (25 cas, dont 6 téléphones au même instant). Jamais
-    testé sur une vraie puce.
+  - Testé en isolation (27 cas, dont 6 téléphones au même instant).
+  - ✅ **Validé sur une vraie puce le 31/12/2026, 100 % à l'iPhone** : point
+    crédité, 2ᵉ point refusé (limite 1/jour, voulu). TagWriter iOS refuse l'URL
+    (« Please provide a valid URL ») et ne montre pas le miroir → utiliser
+    **NFC Tools** (wakdev) : URL terminée par `00000000000000x000000`, puis
+    « Commandes NFC avancées » : `A2 2A 10 05 00 00` (compteur) et
+    `A2 29 F4 00 0F FF` (miroir page 0F octet 3), réponse `0A` à chacune.
+    La console calcule tout (`ntag213Prog()`, « 📱 Programmer avec un iPhone »).
+  - ⚠️ Les puces du lot acheté sont des **compatibles** : UID en `53…`, pas `04…`
+    (NXP). `nfc213_read()` accepte tout UID de 7 octets ; ne pas remettre `04`.
+  - iPhone : l'appui sur la notification est imposé par Apple, incontournable.
 
 ## ▶️ Google Play Billing (21 déc. 2026)
 

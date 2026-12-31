@@ -1359,7 +1359,27 @@ async function openBadges(sh,newKey){
   const r=await api('badge_list',{id:sh.id}); if(!r.ok){toast('Erreur');return;}
   renderBadges(sh,r.badges,newKey);
 }
+/* NTAG213 programmé à l'iPhone avec NFC Tools : URL à zéros + deux commandes
+   (fiche NXP §8.5.7 et §8.7.3). NFC Tools garde le bloc d'usine de 5 octets
+   (01 03 A0 0C 34) devant le message : d'où le contrôle « 30 xx » avant
+   d'écrire. Vérifié le 31/12/2026 sur une vraie puce. */
+function ntag213Prog(url){
+  const m=/^(https?):\/\/(.+&m=)$/.exec(url); if(!m)return null;
+  const Z='00000000000000x000000', h=n=>n.toString(16).toUpperCase().padStart(2,'0');
+  const i=5+7+m[2].length, page=4+(i>>2), oct=i&3;       // 5 usine + 7 en-têtes NDEF
+  const txt=m[2]+Z, deb=m[2].length-oct-4;                // page précédente, 16 octets
+  return {url:m[1]+'://'+txt, lire:'30 '+h(page-1), attendu:[...txt.substr(deb,16)].map(c=>h(c.charCodeAt(0))).join(' '),
+    cpt:'A2 2A 10 05 00 00', mir:`A2 29 ${h(0xC4|oct<<4)} 00 ${h(page)} FF`, fin:`${h(0xC4|oct<<4)} 00 ${h(page)} FF 10 05 00 00`};
+}
 function renderBadges(sh,list,newKey){
+  const cmd=(v)=>`<div style="display:flex;gap:8px;align-items:center;margin:4px 0 8px"><span class="mono" style="font-size:12px;word-break:break-all;color:var(--text)">${escH(v)}</span><button class="btn btn-g bgCp" data-u="${escH(v)}" style="padding:4px 9px;font-size:11.5px;margin-left:auto">Copier</button></div>`;
+  const guide=b=>{const g=b.chip==='213'&&ntag213Prog(b.url);return !g?'':`<details style="margin-top:8px"><summary style="cursor:pointer;font-size:12.5px;font-weight:600">📱 Programmer avec un iPhone (NFC Tools)</summary>
+      <div class="sub" style="margin-top:6px">1. Écrire › Ajouter un enregistrement › URL / URI, puis Écrire :${cmd(g.url)}
+      2. Autres › Commandes NFC avancées. Contrôle (lecture seule) :${cmd(g.lire)}Réponse attendue : <span class="mono">${g.attendu}</span>. Autre réponse : arrêtez-vous là.<br><br>
+      3. Allumer le compteur, réponse <span class="mono">0A</span> :${cmd(g.cpt)}
+      4. Placer le compteur dans le lien, réponse <span class="mono">0A</span> :${cmd(g.mir)}
+      5. Vérifier :${cmd('30 29')}La réponse commence par <span class="mono">${g.fin}</span>.<br><br>
+      6. Approchez un téléphone qui a la carte du commerce : +1 point.</div></details>`;};
   const row=b=>`<div style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;${b.on?'':'opacity:.55'}">
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${b.kind==='point'?'⭐ Point · '+(b.chip==='213'?'NTAG213':'424 DNA'):'📝 Inscription'}</b>
         <span class="mono" style="font-size:12px;color:var(--muted)">${escH(b.id)}</span>${b.label?`<span style="font-size:12.5px">${escH(b.label)}</span>`:''}
@@ -1371,7 +1391,7 @@ function renderBadges(sh,list,newKey){
         ${b.kind==='point'?`${b.chip==='213'?'':`<button class="btn btn-g bgKey" data-b="${b.id}" style="padding:6px 10px;font-size:12px">Voir la clé</button>`}
           <button class="btn btn-g bgRs" data-b="${b.id}" style="padding:6px 10px;font-size:12px" title="Puce reprogrammée ou remplacée">Réinitialiser compteur</button>`:''}
         <button class="btn btn-g bgOn" data-b="${b.id}" style="padding:6px 10px;font-size:12px">${b.on?'Désactiver':'Activer'}</button>
-        <button class="btn btn-g bgDel" data-b="${b.id}" style="padding:6px 10px;font-size:12px;color:#ff5a4f">Supprimer</button></div></div>`;
+        <button class="btn btn-g bgDel" data-b="${b.id}" style="padding:6px 10px;font-size:12px;color:#ff5a4f">Supprimer</button></div>${guide(b)}</div>`;
   $('#dlg').innerHTML=`<h3>🏷️ Badges NFC — ${escH(sh.name)}</h3>
     <div class="sub">Kit : 1 carte de comptoir NFC, type <b>Inscription</b> (posée sur le comptoir, toute puce NFC) + 1 badge <b>Point</b>, gardé par le commerçant. <b>NTAG213</b> : le lien change à chaque lecture et un lien déjà utilisé est refusé, mais il n'est pas signé ; gardez 1 ou 2 points par jour. <b>NTAG 424 DNA</b> : lien signé, infalsifiable.</div>
     ${newKey?`<div style="margin-top:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--em)"><b>Clé AES du nouveau badge</b> (à écrire dans la puce comme clé « SDM Meta Read » ET « SDM File Read ») :<div class="mono" style="font-size:13px;word-break:break-all;margin-top:4px">${escH(newKey)}</div></div>`:''}
@@ -1382,13 +1402,13 @@ function renderBadges(sh,list,newKey){
       <input class="inp" id="bgL" maxlength="40" placeholder="Étiquette (ex. Comptoir)" style="max-width:220px">
       <label style="display:flex;gap:6px;align-items:center;font-size:12.5px;margin:0"><input type="checkbox" id="bgF"> clé d'usine (tests)</label>
       <button class="btn btn-p" id="bgAdd">Créer</button></div>
-    <div class="sub" style="margin-top:10px"><b>Programmer un NTAG213</b> avec NXP TagWriter : nouveau lien, collez l'URL ci-dessus, puis cochez <b>Add Tag UID (mirror)</b>, <b>Add Interaction Counter (mirror)</b> et <b>Enable Interaction Counter</b>. Testez avec un téléphone qui a la carte du commerce : 1ʳᵉ lecture ✓, même lien ouvert par un autre client ✗. Verrouillez la puce seulement après ce test.</div>
+    <div class="sub" style="margin-top:10px"><b>Programmer un NTAG213</b> : sur iPhone, suivez « 📱 Programmer avec un iPhone » sous le badge. Sur Android, NXP TagWriter : nouveau lien, collez l'URL ci-dessus, puis cochez <b>Add Tag UID (mirror)</b>, <b>Add Interaction Counter (mirror)</b> et <b>Enable Interaction Counter</b>. Testez avec un téléphone qui a la carte du commerce : 1ʳᵉ lecture ✓, même lien ouvert par un autre client ✗. Verrouillez la puce seulement après ce test.</div>
     <div class="sub" style="margin-top:10px"><b>Programmer un NTAG 424 DNA</b> (ex. NXP TagWriter / TagXplorer) : URL ci-dessus, miroir <b>données PICC chiffrées</b> (UID + compteur) à la place des 32 zéros de <span class="mono">p=</span>, <b>SDM MAC</b> à la place des 16 zéros de <span class="mono">m=</span>, entrée MAC = vide (ou depuis le début de p=). Testez ensuite : 1ʳᵉ lecture ✓, même URL rejouée ✗.</div>
     <div class="drow"><button class="btn btn-g" id="bgX">Fermer</button></div>`;
   $('#mask').classList.add('on');
   $('#bgX').onclick=()=>$('#mask').classList.remove('on');
   const act=async(a,b)=>{const r=await api(a,{id:sh.id,b});if(r.ok)renderBadges(sh,r.badges);else toast('Erreur');};
-  $$('.bgCp').forEach(x=>x.onclick=()=>{navigator.clipboard.writeText(x.dataset.u).then(()=>toast('URL copiée'));});
+  $$('.bgCp').forEach(x=>x.onclick=()=>{navigator.clipboard.writeText(x.dataset.u).then(()=>toast('Copié'));});
   $$('.bgOn').forEach(x=>x.onclick=()=>act('badge_toggle',x.dataset.b));
   $$('.bgRs').forEach(x=>x.onclick=()=>{if(confirm('Oublier la puce et le compteur de ce badge ? (à faire seulement si la puce a été reprogrammée ou remplacée)'))act('badge_reset',x.dataset.b);});
   $$('.bgDel').forEach(x=>x.onclick=()=>{if(confirm('Supprimer ce badge ? Il ne fonctionnera plus.'))act('badge_del',x.dataset.b);});
