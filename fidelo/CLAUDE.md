@@ -1417,3 +1417,13 @@ A4 à couper en deux (présentoir incliné A5 paysage choisi par le propriétair
 A4 paysage, `f=portrait` = ancienne affichette, `nfc=0` = sans la zone NFC. La carte NFC
 « Inscription » se place derrière la feuille, au niveau du cadre en pointillés (lecture à
 travers le présentoir pas encore essayée en vrai).
+
+### Contrôle site / apps du 30-31/12/2026
+- Fichiers PHP en ligne = git (33 comparés) ; tous les appels de l'app rejoués sur une copie isolée
+  (63 vérifications, 0 écart). Non essayé : vrais téléphones, vrais paiements.
+- Corrigé : avertissements PHP (`inbox` vide, `push.php?a=peek`), exception Apple et adresse d'aide
+  sur `supprimer-compte.php`. Marketing (hors git, Mac `controle-3012/refonte9.py`) : Apple Wallet
+  cité, plus de badge « signé » (faux avec NTAG213), `accueil3.js?v=7`.
+- Écart connu : À vie = 525 € avec site web sur fidelo.site, moins cher et sans site web dans les
+  apps. Prix à fixer par le propriétaire.
+- ⚠️ Le site caché de City Phone et ses données ne doivent JAMAIS être supprimés (il s'en sert).

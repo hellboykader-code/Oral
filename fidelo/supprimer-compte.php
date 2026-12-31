@@ -33,7 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       $err = 'E-mail ou mot de passe incorrect.';
       db_save($db);
     } elseif (!st_cancel_shop($db, $s) || !gp_cancel_shop($db, $s)) {
-      $err = "Impossible de résilier votre abonnement automatiquement. Écrivez-nous à contact@fidelo.site : rien n'a été supprimé.";
+      $err = "Impossible de résilier votre abonnement automatiquement. Écrivez-nous à kaderhb33@gmail.com : rien n'a été supprimé.";
       db_save($db);
     } else {
       shop_delete_account($db, $s['id']);
@@ -94,5 +94,5 @@ button{width:100%;margin-top:22px;padding:15px;border:0;border-radius:999px;back
   </form>
 <?php endif; ?>
 </div>
-<p class="foot">Mot de passe oublié ou besoin d’aide ? <a href="mailto:contact@fidelo.site">contact@fidelo.site</a> · <a href="<?= e($base) ?>/confidentialite.php">Confidentialité</a></p>
+<p class="foot">Mot de passe oublié ou besoin d’aide ? <a href="mailto:kaderhb33@gmail.com">kaderhb33@gmail.com</a> · <a href="<?= e($base) ?>/confidentialite.php">Confidentialité</a></p>
 </main></body></html>
