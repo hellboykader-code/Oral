@@ -218,7 +218,7 @@ export default function ClientDetailScreen() {
   }
 
   const rewards = [...(shop?.rewards ?? [])].sort((a, b) => a.pts - b.pts);
-  const target = client.next?.pts ?? (shop?.goal as number | undefined) ?? 10;
+  const target = client.next?.pts ?? client.claim?.pts ?? 10;
   const hasTel = !!client.tel && client.tel !== '—';
 
   return (

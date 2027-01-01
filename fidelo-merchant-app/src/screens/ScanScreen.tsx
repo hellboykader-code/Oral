@@ -109,6 +109,14 @@ export default function ScanScreen() {
   /* ---------- Autorisation caméra ---------- */
   if (!permission) return <Screen />;
   if (!permission.granted) {
+    /* Résultat en plein écran, pas dans <Screen> : il passerait sous les boutons du bas. */
+    if (outcome) {
+      return (
+        <View style={{ flex: 1, backgroundColor: colors.bg }}>
+          <OutcomeView outcome={outcome} busy={busy} onReset={reset} onSet={setOutcome} onForce={(c) => runAddPoint(c, true)} />
+        </View>
+      );
+    }
     return (
       <Screen
         dock={
@@ -135,7 +143,6 @@ export default function ScanScreen() {
           <Sub style={{ textAlign: 'center' }}>Fidelo utilise la caméra uniquement pour lire le QR code de la carte de vos clients. Aucune image n’est enregistrée.</Sub>
         </View>
         <ManualSheet open={manualOpen} value={manualCode} onChange={setManualCode} onSubmit={submitManual} onClose={() => setManualOpen(false)} />
-        {outcome ? <OutcomeView outcome={outcome} busy={busy} shopGoal={shop?.goal as number | undefined} onReset={reset} onSet={setOutcome} onForce={(c) => runAddPoint(c, true)} /> : null}
       </Screen>
     );
   }
@@ -177,7 +184,7 @@ export default function ScanScreen() {
       </View>
 
       <ManualSheet open={manualOpen} value={manualCode} onChange={setManualCode} onSubmit={submitManual} onClose={() => setManualOpen(false)} />
-      {outcome ? <OutcomeView outcome={outcome} busy={busy} shopGoal={shop?.goal as number | undefined} onReset={reset} onSet={setOutcome} onForce={(c) => runAddPoint(c, true)} /> : null}
+      {outcome ? <OutcomeView outcome={outcome} busy={busy} onReset={reset} onSet={setOutcome} onForce={(c) => runAddPoint(c, true)} /> : null}
     </View>
   );
 }
@@ -208,14 +215,12 @@ function ManualSheet({ open, value, onChange, onSubmit, onClose }: { open: boole
 function OutcomeView({
   outcome,
   busy,
-  shopGoal,
   onReset,
   onSet,
   onForce,
 }: {
   outcome: Outcome;
   busy: boolean;
-  shopGoal?: number;
   onReset: () => void;
   onSet: (o: Outcome | null) => void;
   onForce: (card: string) => void;
@@ -227,7 +232,7 @@ function OutcomeView({
 
   if (outcome.kind === 'success') {
     const c = outcome.client;
-    const target = c.next?.pts ?? shopGoal ?? 10;
+    const target = c.next?.pts ?? c.claim?.pts ?? 10;
     return (
       <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.accent, paddingTop: insets.top }]}>
         <StatusBar style="dark" />
@@ -246,7 +251,7 @@ function OutcomeView({
         </View>
         <View style={{ marginHorizontal: spacing(6), backgroundColor: colors.black, borderRadius: radius.lg, padding: spacing(5), marginBottom: spacing(4) }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing(3) }}>
-            <Text style={{ fontFamily: fonts.semibold, fontSize: 16, color: colors.accent }} numberOfLines={1}>
+            <Text style={{ flexShrink: 1, marginRight: spacing(3), fontFamily: fonts.semibold, fontSize: 16, color: colors.accent }} numberOfLines={1}>
               {c.claim ? `Récompense dispo : ${c.claim.t}` : c.next ? `Prochain : ${c.next.t}` : 'Carte fidélité'}
             </Text>
             <Text style={{ fontFamily: fonts.semibold, fontSize: 16, color: colors.accent }}>

@@ -757,6 +757,18 @@ choix : **les deux** (photos OU carte écrite, au choix du commerçant), sur le
   directement dans Réglages, avec « Désactivé » (-1) et l'aide pour le téléphone du
   client. La version publiée l'a dans « Infos du commerce » et renvoie -1 sans y toucher.
 
+### Fiche commerçant à imprimer (01/01/2027, demandée par le propriétaire)
+
+`fidelo-merchant-app/store/fiche-commercant/` : `node fiche.js` → `fiche-commercant.pdf`
+(A4 recto verso ; recto = 4 gestes + barre d'onglets, verso = première fois, badge, soucis).
+Les libellés entre « » sont ceux de l'app et `fiche.js` arrête un texte qui déborde : la relire
+et la régénérer après tout changement d'écran. Captures = vraie app (aperçu web), commerce et
+cliente fictifs, aucune ville. Le réglage du badge y renvoie vers fidelo.site (l'écran
+« Badge NFC » de l'app n'arrive qu'après la 1.0.4).
+Corrigé en faisant les captures (prochaine version de l'app) : caméra refusée → résultat du
+code saisi en plein écran (il passait sous les boutons) ; objectif affiché = dernière
+récompense, plus `shop.goal` (« 10 / 40 » au lieu de « 10 / 10 ») ; long nom de cadeau coupé.
+
 ### NFC : tous les cas (31/12/2026, demandé par le propriétaire) — EN LIGNE le 01/01/2027
 
 10 fichiers relus identiques sur le serveur. Retour arrière : Mac `sauvegardes/nfc-0101/`
