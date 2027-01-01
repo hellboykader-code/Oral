@@ -757,7 +757,10 @@ choix : **les deux** (photos OU carte écrite, au choix du commerçant), sur le
   directement dans Réglages, avec « Désactivé » (-1) et l'aide pour le téléphone du
   client. La version publiée l'a dans « Infos du commerce » et renvoie -1 sans y toucher.
 
-### NFC : tous les cas (31/12/2026, demandé par le propriétaire)
+### NFC : tous les cas (31/12/2026, demandé par le propriétaire) — EN LIGNE le 01/01/2027
+
+10 fichiers relus identiques sur le serveur. Retour arrière : Mac `sauvegardes/nfc-0101/`
+(`envoyer.sh sauvegardes/nfc-0101/<fichier> <fichier>`, `lib.php` en dernier).
 
 - **Bug trouvé** : l'iPhone garde sa notification jusqu'à l'appui, donc les liens
   arrivent dans le désordre. L'ancienne règle « compteur strictement croissant »
