@@ -1509,22 +1509,32 @@ travers le présentoir pas encore essayée en vrai).
   apps. Prix à fixer par le propriétaire.
 - ⚠️ Le site caché de City Phone et ses données ne doivent JAMAIS être supprimés (il s'en sert).
 
-## 🧩 App Clip iPhone (demandé le 01/01/2027) — ÉTUDIÉ, PAS COMMENCÉ
-Le propriétaire veut : puce NFC → petite carte en bas de l'écran, sans navigateur (vu chez un
-concurrent : idée seulement, ne copier ni textes ni dessin). Relevé dans la doc Apple :
-- Il faut une app acceptée et disponible sur l'App Store ; l'App Clip part AVEC une nouvelle version
-  de l'app et repasse en vérification. Taille décompressée 15 Mo maximum (iOS 16 et puces NFC).
-- **Toute fonction de l'App Clip doit exister dans l'app complète** (règle 2.5.16), et l'app
-  installée remplace le clip : l'app commerçant devra donc ouvrir aussi un écran « client ».
-- Pas de web view (recommandation Apple) : écran natif SwiftUI. Pas de publicité, pas de compte obligatoire.
-- Adresses : `appclips:fidelo.site` dans l'app et le clip, fichier
-  `/.well-known/apple-app-site-association` (404 aujourd'hui), expérience avancée sur
-  `https://fidelo.site/badge.php` : correspondance par préfixe, donc puces déjà écrites inchangées (à essayer).
-- Carte système : image 1800×1200, titre 30 caractères, sous-titre 56. Une image commune « Fidelo »,
-  ou une expérience par commerce via l'API App Store Connect.
-- Le clip ne voit pas le cookie `fidelo_card` de Safari. Depuis iOS 17 il peut lire la carte Fidelo
-  déjà dans Wallet (droit « Pass Type IDs ») : s'en servir pour reconnaître le client, sinon doublon.
-- Construction : `@bacons/apple-targets` (type `clip`) + EAS ; nouvel identifiant
-  `site.fidelo.merchant.Clip`, connexion Apple du propriétaire nécessaire. Module expérimental.
-- Android : rien de tel prévu, la page web et Google Wallet restent.
-- Ne pas commencer l'envoi avant que la 1.0.3 soit visible sur l'App Store.
+## 🧩 App Clip iPhone (demandé le 01/01/2027) — SERVEUR EN LIGNE, CODE ÉCRIT, PAS ENVOYÉ À APPLE
+Puce NFC → petite carte en bas de l'écran, sans navigateur (vu chez un concurrent : idée seulement,
+ne copier ni textes ni dessin). iPhone seulement ; Android garde la page web et Google Wallet.
+- **Serveur** (en ligne le 02/01, retour arrière : Mac `fidelo-pc/avant-clip/`) : `clip.php`
+  (POST `a=ouvrir|rejoindre|carte|cartes`, réponses JSON `etat` = carte / inscription / info).
+  Mêmes règles que le web : `badge_visite()` dans `badge.php`, `client_inscrire()` et
+  `client_parrain()` dans `lib.php`. Ne jamais recopier ces règles ailleurs.
+  `/.well-known/apple-app-site-association` est écrit par `clip_association()` depuis
+  `settings.aw.team` : le Team ID n'est jamais dans git.
+- **Un seul code SwiftUI** : `fidelo-merchant-app/modules/fidelo-client/ios/partage/`
+  (`FideloServeur`, `FideloWallet`, `FideloModele`, `FideloEcrans`), compilé deux fois :
+  dans l'app (module Expo `FideloClient`, `ouvrirEspaceClient(url?)`) et dans le clip
+  (`targets/clip/`, où `expo-target.config.js` le recopie à chaque prebuild, avec les polices
+  et `Info.plist` : même numéro de version que l'app, exigé par Apple).
+- L'app installée reçoit les puces à la place du clip : `RootNavigator` écoute `Linking`, et
+  `LoginScreen` a « Vous êtes client d'un commerce ? Voir mes cartes » (règle 2.5.16 : mêmes fonctions).
+- Le clip ne voit pas le cookie de Safari : il envoie les cartes trouvées dans Wallet
+  (`passTypeIdentifier` commençant par `pass.site.fidelo`, iOS 17 et plus) et celles gardées sur
+  le téléphone. Sous iOS 16, un ancien client retrouve sa carte par nom + téléphone.
+- **Voir les écrans sans iPhone** : `modules/fidelo-client/apercu/apercu.sh` (Mac Catalyst, outils de
+  ligne de commande). Le bouton Apple Wallet n'y apparaît pas. Piège trouvé ainsi : une image
+  `scaledToFill` élargit tout l'écran ; la poser en `overlay` d'un cadre.
+- Vérifié : 100/100 essais serveur, compilation Swift, projet Xcode généré (`expo prebuild`).
+  **Jamais essayé** sur un vrai iPhone ni avec une vraie puce.
+- **Reste** : 1.0.3 visible sur l'App Store → construction `production` (connexion Apple du
+  propriétaire : nouvel identifiant `site.fidelo.merchant.Clip`) → TestFlight → App Store Connect,
+  section App Clip : image 1800×1200, titre 30 caractères, sous-titre 56, expérience avancée sur
+  `https://fidelo.site/badge.php` (préfixe : les puces déjà écrites ne changent pas) → vérification.
+- Limites Apple : 15 Mo décompressés, pas de publicité, pas de compte obligatoire.

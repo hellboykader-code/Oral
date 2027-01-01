@@ -28,7 +28,8 @@ final class FideloModele: ObservableObject {
 
   func ouvrir(_ url: URL) {
     if case .chargement = etat, url == lien { return }
-    guard FideloServeur.reconnait(url) else { accueil(); return }
+    // adresse nue, sans badge (carte App Clip ouverte depuis un message ou l'App Store) : l'accueil
+    guard FideloServeur.reconnait(url), url.query != nil || url.path.hasPrefix("/j/") else { accueil(); return }
     lien = url
     envoyer("ouvrir", ["u": url.absoluteString, "cartes": FideloWallet.toutes()])
   }
