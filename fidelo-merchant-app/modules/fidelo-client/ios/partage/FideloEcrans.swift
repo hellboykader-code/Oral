@@ -83,7 +83,7 @@ private struct FideloEntete: View {
       .overlay(LinearGradient(colors: [.clear, .black], startPoint: .center, endPoint: .bottom))
       .accessibilityHidden(true)
       AsyncImage(url: URL(string: shop.logo)) { i in i.resizable().scaledToFit() } placeholder: { Circle().fill(FideloTheme.surface) }
-        .frame(width: 84, height: 84).background(Circle().fill(.black).padding(-5))
+        .frame(width: 84, height: 84).clipShape(Circle()).background(Circle().fill(.black).padding(-5))
         .padding(.top, -46).accessibilityHidden(true)
       Text(shop.nom).font(.outfit(17, "SemiBold", .headline)).foregroundColor(FideloTheme.doux).padding(.top, 10)
       Text(titre).font(.outfit(31, "Bold", .title)).tracking(-1).foregroundColor(.white)
@@ -346,7 +346,7 @@ private struct FideloListe: View {
         ForEach(cartes) { c in
           Button { modele.montrer(c) } label: {
             HStack(spacing: 14) {
-              AsyncImage(url: URL(string: c.shop.logo)) { i in i.resizable().scaledToFit() } placeholder: { Circle().fill(FideloTheme.trait) }.frame(width: 48, height: 48)
+              AsyncImage(url: URL(string: c.shop.logo)) { i in i.resizable().scaledToFit() } placeholder: { Circle().fill(FideloTheme.trait) }.frame(width: 48, height: 48).clipShape(Circle())
               Text(c.shop.nom).font(.outfit(18, "SemiBold")).foregroundColor(.white).multilineTextAlignment(.leading)
               Spacer()
               Text("\(c.client.points)").font(.outfit(26, "Bold")).foregroundColor(FideloTheme.vert)

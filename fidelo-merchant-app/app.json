@@ -11,6 +11,14 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "site.fidelo.merchant",
+      "associatedDomains": [
+        "appclips:fidelo.site"
+      ],
+      "entitlements": {
+        "com.apple.developer.pass-type-identifiers": [
+          "$(TeamIdentifierPrefix)*"
+        ]
+      },
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -117,7 +125,8 @@
           }
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      "@bacons/apple-targets"
     ],
     "extra": {
       "eas": {

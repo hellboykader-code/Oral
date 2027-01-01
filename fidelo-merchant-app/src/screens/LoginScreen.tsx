@@ -6,6 +6,7 @@ import { saveLastEmail, getLastEmail } from '../storage/secure';
 import { Button, Field, Icon, Message, Screen, Sub, Title } from '../components/ui';
 import { Logo } from '../components/Logo';
 import { SupportButton } from '../components/Support';
+import { espaceClientDisponible, ouvrirEspaceClient } from '../../modules/fidelo-client';
 import { colors, fonts, spacing } from '../theme/theme';
 
 const ERROR_LABELS: Record<string, string> = {
@@ -89,6 +90,12 @@ export default function LoginScreen() {
       <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`${BASE_URL}/motdepasse.php`)} style={{ alignSelf: 'flex-end', paddingHorizontal: spacing(7), paddingTop: spacing(4) }}>
         <Text style={{ fontFamily: fonts.semibold, fontSize: 16, color: colors.accent }}>Mot de passe oublié ?</Text>
       </Pressable>
+
+      {espaceClientDisponible && (
+        <Pressable accessibilityRole="button" onPress={() => ouvrirEspaceClient()} style={{ marginTop: spacing(8), paddingHorizontal: spacing(7), paddingVertical: spacing(3) }}>
+          <Text style={{ fontFamily: fonts.semibold, fontSize: 16, color: colors.text }}>Vous êtes client d’un commerce ? Voir mes cartes</Text>
+        </Pressable>
+      )}
     </Screen>
   );
 }

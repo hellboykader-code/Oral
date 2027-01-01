@@ -1,8 +1,8 @@
 import { DarkTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import React from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import React, { useEffect } from 'react';
+import { ActivityIndicator, Linking, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { Icon, type IconName } from '../components/ui';
@@ -34,6 +34,7 @@ import BilanScreen from '../screens/settings/BilanScreen';
 import StatsScreen from '../screens/StatsScreen';
 import QrShareScreen from '../screens/QrShareScreen';
 import DeleteAccountScreen from '../screens/settings/DeleteAccountScreen';
+import { estLienClient, ouvrirEspaceClient } from '../../modules/fidelo-client';
 import { colors } from '../theme/theme';
 import type { RootStackParamList, TabParamList } from './types';
 
@@ -135,6 +136,17 @@ function AuthedStack() {
 
 export default function RootNavigator() {
   const { status } = useAuth();
+
+  /* Une puce ou un QR de commerce ouvre l'espace client, connecté ou non : une fois
+     l'application installée, iOS lui envoie les lectures destinées à l'App Clip. */
+  useEffect(() => {
+    const lire = (url?: string | null) => {
+      if (url && estLienClient(url)) ouvrirEspaceClient(url);
+    };
+    Linking.getInitialURL().then(lire).catch(() => {});
+    const abonnement = Linking.addEventListener('url', (e) => lire(e.url));
+    return () => abonnement.remove();
+  }, []);
 
   return (
     <NavigationContainer theme={navTheme}>

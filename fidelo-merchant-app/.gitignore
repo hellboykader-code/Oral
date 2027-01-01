@@ -39,3 +39,10 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# App Clip : recréés par targets/clip/expo-target.config.js
+/targets/clip/partage
+/targets/clip/polices
+/targets/clip/Info.plist
+/targets/clip/generated.entitlements
+/targets/clip/Assets.xcassets
