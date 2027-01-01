@@ -92,7 +92,7 @@ private struct FideloEntete: View {
         .padding(.top, -46).accessibilityHidden(true)
       Text(shop.nom).font(.outfit(17, "SemiBold", .headline)).foregroundColor(FideloTheme.doux).padding(.top, 10)
       Text(titre).font(.outfit(31, "Bold", .title)).tracking(-0.6).foregroundColor(.white)
-        .multilineTextAlignment(.center).padding(.top, 3).padding(.horizontal, 24)
+        .lineLimit(1).minimumScaleFactor(0.55).padding(.top, 3)          // « Jean-Baptiste » reste entier
         .accessibilityAddTraits(.isHeader)
     }
   }
