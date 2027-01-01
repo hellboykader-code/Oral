@@ -1482,6 +1482,11 @@ bandeau Apple Wallet et au hero Google (`brand.php`). Interfaces : Réglages web
 - Envoyée le 29/12, réponse d'Apple le 30/12 : règle 2.1 « Information Needed » (nouvelle app),
   aucun défaut signalé. À fournir : vidéo sur un vrai iPhone + 6 réponses. Textes prêts :
   `store/reponse-apple.txt` (réponse, et champ Notes à garder pour les versions suivantes).
+- **1.0.3 ACCEPTÉE le 01/01/2027** (5 éléments), état « Prête pour la distribution ». Fiche :
+  `https://apps.apple.com/fr/app/id6853555309` (France seule). Cinq minutes après l'avis d'Apple,
+  elle répondait encore 404 : Apple annonce jusqu'à 24 h. Vérifier avec
+  `https://itunes.apple.com/lookup?id=6853555309&country=fr` (`resultCount` 1 = en ligne).
+  Ensuite : bouton App Store sur le site, et statut de commerçant (DSA) à contrôler.
 - Ne jamais tester un achat avec le compte de démonstration donné à Apple : il doit rester
   en « Mois offert » pour que le contrôleur voie les boutons d'achat.
 - `confidentialite.php` (en ligne, hors git) cite l'app iPhone et la photo du commerce.
