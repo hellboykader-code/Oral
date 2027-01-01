@@ -20,8 +20,7 @@ X
 xcrun swiftc -parse-as-library -module-name Apercu -swift-version 5 -target arm64-apple-ios17.0-macabi -sdk "$SDK" \
   -Fsystem "$SDK/System/iOSSupport/System/Library/Frameworks" -I "$SDK/System/iOSSupport/usr/lib/swift" -L "$SDK/System/iOSSupport/usr/lib/swift" \
   "$P"/*.swift "$ICI/Apercu.swift" -o "$A/MacOS/Apercu"
-codesign -s - -f "$S/Apercu.app"
 "$A/MacOS/Apercu" "$S" & X=$!
-( sleep 50; kill $X 2>/dev/null ) &
+( sleep 50; kill $X 2>/dev/null ) >/dev/null 2>&1 &
 wait $X || true
 ls -la "$S"/*.png

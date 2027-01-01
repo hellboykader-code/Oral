@@ -42,6 +42,7 @@ struct FideloEspaceClient: View {
     }
     .preferredColorScheme(.dark)
     .tint(FideloTheme.vert)
+    .buttonStyle(FideloAppui())
     .sheet(item: $modele.pass) { p in
       FideloAjoutWallet(pass: p.pass) { modele.walletFerme(p.pass) }.ignoresSafeArea()
     }
@@ -76,17 +77,21 @@ private struct FideloEntete: View {
   let titre: String
   var body: some View {
     VStack(spacing: 0) {
-      AsyncImage(url: URL(string: shop.photo)) { i in i.resizable().scaledToFill() } placeholder: {
-        LinearGradient(colors: [Color(fideloHex: shop.c1), Color(fideloHex: shop.c2)], startPoint: .topLeading, endPoint: .bottomTrailing)
+      // la photo est posée SUR un cadre : directement, elle élargirait tout l'écran
+      Color.clear.frame(maxWidth: .infinity).frame(height: 195).overlay {
+        AsyncImage(url: URL(string: shop.photo)) { i in i.resizable().scaledToFill() } placeholder: {
+          LinearGradient(colors: [Color(fideloHex: shop.c1), Color(fideloHex: shop.c2)], startPoint: .topLeading, endPoint: .bottomTrailing)
+        }
       }
-      .frame(height: 170).frame(maxWidth: .infinity).clipped()
+      .clipped()
       .overlay(LinearGradient(colors: [.clear, .black], startPoint: .center, endPoint: .bottom))
+      .padding(.horizontal, -22)            // bord à bord, malgré la marge de l'écran
       .accessibilityHidden(true)
       AsyncImage(url: URL(string: shop.logo)) { i in i.resizable().scaledToFit() } placeholder: { Circle().fill(FideloTheme.surface) }
         .frame(width: 84, height: 84).clipShape(Circle()).background(Circle().fill(.black).padding(-5))
         .padding(.top, -46).accessibilityHidden(true)
       Text(shop.nom).font(.outfit(17, "SemiBold", .headline)).foregroundColor(FideloTheme.doux).padding(.top, 10)
-      Text(titre).font(.outfit(31, "Bold", .title)).tracking(-1).foregroundColor(.white)
+      Text(titre).font(.outfit(31, "Bold", .title)).tracking(-0.6).foregroundColor(.white)
         .multilineTextAlignment(.center).padding(.top, 3).padding(.horizontal, 24)
         .accessibilityAddTraits(.isHeader)
     }
@@ -137,7 +142,6 @@ private struct FideloInscription: View {
           .font(.outfit(12.5, "Regular", .footnote)).foregroundColor(FideloTheme.doux).multilineTextAlignment(.center).padding(.top, 12).padding(.bottom, 30)
       }
       .padding(.horizontal, 22)
-      .background(alignment: .top) { Color.black }
     }
     .scrollDismissesKeyboard(.interactively)
     .ignoresSafeArea(edges: .top)
@@ -311,8 +315,8 @@ private struct FideloCarteVue: View {
       Text(phrase).font(.outfit(15, "Medium")).padding(.top, 14)
     }
     .foregroundColor(.white).padding(20).frame(maxWidth: .infinity, alignment: .leading)
-    .background(RoundedRectangle(cornerRadius: 24).fill(LinearGradient(colors: [Color(fideloHex: carte.shop.c1), Color(fideloHex: carte.shop.c2)], startPoint: .topLeading, endPoint: .bottomTrailing)))
-    .overlay(RoundedRectangle(cornerRadius: 24).fill(.black.opacity(0.16)).allowsHitTesting(false).blendMode(.multiply))
+    .background(RoundedRectangle(cornerRadius: 24).fill(LinearGradient(colors: [Color(fideloHex: carte.shop.c1), Color(fideloHex: carte.shop.c2)], startPoint: .topLeading, endPoint: .bottomTrailing))
+      .overlay(RoundedRectangle(cornerRadius: 24).fill(.black.opacity(0.22))))      // texte blanc lisible même sur une couleur claire
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("Carte de \(carte.client.nom), \(carte.client.points) point\(carte.client.points > 1 ? "s" : ""). \(phrase)")
   }
@@ -342,7 +346,7 @@ private struct FideloListe: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 12) {
-        Text("Vos cartes").font(.outfit(34, "Bold", .largeTitle)).tracking(-1).foregroundColor(.white).padding(.top, 56).padding(.bottom, 8).accessibilityAddTraits(.isHeader)
+        Text("Vos cartes").font(.outfit(34, "Bold", .largeTitle)).tracking(-0.6).foregroundColor(.white).padding(.top, 56).padding(.bottom, 8).accessibilityAddTraits(.isHeader)
         ForEach(cartes) { c in
           Button { modele.montrer(c) } label: {
             HStack(spacing: 14) {
@@ -362,13 +366,20 @@ private struct FideloListe: View {
 }
 
 /* ---------- petits éléments ---------- */
+private struct FideloAppui: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label.opacity(configuration.isPressed ? 0.7 : 1)
+      .scaleEffect(configuration.isPressed ? 0.98 : 1).animation(.easeOut(duration: 0.15), value: configuration.isPressed)
+  }
+}
+
 private struct FideloMessage: View {
   let icone, titre, texte: String
   var bouton: (String, () -> Void)?
   var body: some View {
     VStack(spacing: 14) {
       Image(systemName: icone).font(.system(size: 50, weight: .semibold)).foregroundColor(FideloTheme.vert).accessibilityHidden(true)
-      Text(titre).font(.outfit(30, "Bold", .title)).tracking(-1).foregroundColor(.white).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
+      Text(titre).font(.outfit(30, "Bold", .title)).tracking(-0.6).foregroundColor(.white).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
       Text(texte).font(.outfit(17)).foregroundColor(FideloTheme.doux).multilineTextAlignment(.center)
       if let bouton { FideloBouton(bouton.0, bouton.1).padding(.top, 10) }
     }
