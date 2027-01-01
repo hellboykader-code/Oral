@@ -745,7 +745,8 @@ choix : **les deux** (photos OU carte écrite, au choix du commerçant), sur le
     La console calcule tout (`ntag213Prog()`, « 📱 Programmer avec un iPhone »).
   - ⚠️ Les puces du lot acheté sont des **compatibles** : UID en `53…`, pas `04…`
     (NXP). `nfc213_read()` accepte tout UID de 7 octets ; ne pas remettre `04`.
-  - iPhone : l'appui sur la notification est imposé par Apple, incontournable.
+  - iPhone : l'appui sur la notification est imposé par Apple pour un simple lien web. Un App Clip
+    affiche une carte à la place (voir « App Clip » en fin de fichier).
 - **Plusieurs cartes par téléphone** (31/12/2026, bug trouvé par le
   propriétaire) : le cookie `fidelo_card` contient désormais TOUTES les cartes du
   téléphone, séparées par « . », la plus récente en tête (20 max, une par
@@ -1507,3 +1508,23 @@ travers le présentoir pas encore essayée en vrai).
 - Écart connu : À vie = 525 € avec site web sur fidelo.site, moins cher et sans site web dans les
   apps. Prix à fixer par le propriétaire.
 - ⚠️ Le site caché de City Phone et ses données ne doivent JAMAIS être supprimés (il s'en sert).
+
+## 🧩 App Clip iPhone (demandé le 01/01/2027) — ÉTUDIÉ, PAS COMMENCÉ
+Le propriétaire veut : puce NFC → petite carte en bas de l'écran, sans navigateur (vu chez un
+concurrent : idée seulement, ne copier ni textes ni dessin). Relevé dans la doc Apple :
+- Il faut une app acceptée et disponible sur l'App Store ; l'App Clip part AVEC une nouvelle version
+  de l'app et repasse en vérification. Taille décompressée 15 Mo maximum (iOS 16 et puces NFC).
+- **Toute fonction de l'App Clip doit exister dans l'app complète** (règle 2.5.16), et l'app
+  installée remplace le clip : l'app commerçant devra donc ouvrir aussi un écran « client ».
+- Pas de web view (recommandation Apple) : écran natif SwiftUI. Pas de publicité, pas de compte obligatoire.
+- Adresses : `appclips:fidelo.site` dans l'app et le clip, fichier
+  `/.well-known/apple-app-site-association` (404 aujourd'hui), expérience avancée sur
+  `https://fidelo.site/badge.php` : correspondance par préfixe, donc puces déjà écrites inchangées (à essayer).
+- Carte système : image 1800×1200, titre 30 caractères, sous-titre 56. Une image commune « Fidelo »,
+  ou une expérience par commerce via l'API App Store Connect.
+- Le clip ne voit pas le cookie `fidelo_card` de Safari. Depuis iOS 17 il peut lire la carte Fidelo
+  déjà dans Wallet (droit « Pass Type IDs ») : s'en servir pour reconnaître le client, sinon doublon.
+- Construction : `@bacons/apple-targets` (type `clip`) + EAS ; nouvel identifiant
+  `site.fidelo.merchant.Clip`, connexion Apple du propriétaire nécessaire. Module expérimental.
+- Android : rien de tel prévu, la page web et Google Wallet restent.
+- Ne pas commencer l'envoi avant que la 1.0.3 soit visible sur l'App Store.
