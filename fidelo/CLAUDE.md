@@ -1531,10 +1531,13 @@ ne copier ni textes ni dessin). iPhone seulement ; Android garde la page web et 
 - **Voir les écrans sans iPhone** : `modules/fidelo-client/apercu/apercu.sh` (Mac Catalyst, outils de
   ligne de commande). Le bouton Apple Wallet n'y apparaît pas. Piège trouvé ainsi : une image
   `scaledToFill` élargit tout l'écran ; la poser en `overlay` d'un cadre.
-- Vérifié : 100/100 essais serveur, compilation Swift, projet Xcode généré (`expo prebuild`).
+- Vérifié : 100/100 essais serveur, construction EAS complète (profil `simulateur`, 02/01) : clip de
+  2,3 Mo, rangé dans `Fidelo.app/AppClips`. ⚠️ Dans cet essai sans signature, l'app portait le numéro 1
+  et le clip le 2 : avant tout envoi, contrôler que `CFBundleVersion` est IDENTIQUE dans l'IPA
+  `production` (Apple refuse sinon).
   **Jamais essayé** sur un vrai iPhone ni avec une vraie puce.
 - **Reste** : 1.0.3 visible sur l'App Store → construction `production` (connexion Apple du
   propriétaire : nouvel identifiant `site.fidelo.merchant.Clip`) → TestFlight → App Store Connect,
-  section App Clip : image 1800×1200, titre 30 caractères, sous-titre 56, expérience avancée sur
+  section App Clip : image `store/app-clip-1800x1200.png`, titre 30 caractères, sous-titre 56, expérience avancée sur
   `https://fidelo.site/badge.php` (préfixe : les puces déjà écrites ne changent pas) → vérification.
 - Limites Apple : 15 Mo décompressés, pas de publicité, pas de compte obligatoire.
