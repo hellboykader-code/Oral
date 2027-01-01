@@ -4,7 +4,7 @@
    Le client scanne le QR du commerce (?s=<joinToken>) avec l'appareil
    photo, saisit prénom + nom, obtient sa carte de fidélité.
    ================================================================== */
-require __DIR__ . '/lib.php'; fidelo_session();
+require __DIR__ . '/lib.php'; require __DIR__ . '/badge.php'; fidelo_session();
 $base = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
 $csrf = csrf_token();
 $s = preg_replace('/[^A-Za-z0-9_-]/', '', $_GET['s'] ?? ($_POST['s'] ?? ''));
@@ -15,23 +15,18 @@ $par = substr(preg_replace('/[^A-Z0-9]/', '', strtoupper($_GET['par'] ?? ($_POST
    (<badge>.<numéro>) est gardée pendant l'inscription, puis rendue à badge.php, qui
    la vérifie et ajoute le premier point. Rien n'est crédité ici. */
 $tap = $_GET['tap'] ?? ($_POST['tap'] ?? '');
-if (!preg_match('/^([A-Za-z0-9]{6,16})\.(?:([0-9A-Fa-f]{32})\.)?([0-9A-Fa-f]{16}|[0-9A-F]{14}x[0-9A-F]{6})$/D', $tap, $tm)) $tap = '';
+if (!($tm = tap_lire($tap))) $tap = '';
 $voir = function (string $card, string $quoi) use ($base, $tap, $tm): string {
   if ($tap === '') return $base . '/carte.php?c=' . rawurlencode($card) . '&' . $quoi . '=1';
   cookie_card_set($card);
-  return $base . '/badge.php?b=' . $tm[1] . ($tm[2] !== '' ? '&p=' . $tm[2] : '') . '&m=' . $tm[3] . '&nv=' . $quoi;
+  return $base . '/badge.php?b=' . $tm['b'] . ($tm['p'] !== '' ? '&p=' . $tm['p'] : '') . '&m=' . $tm['m'] . '&nv=' . $quoi;
 };
 $db = db_load();
 $shop = shop_by_join($db, $s);
 if (!$shop && $j !== '') { $shop = shop_by_short($db, $j); if ($shop) $s = $shop['joinToken']; }
 if ($shop) { $LOCK = db_lock($shop['id']); shop_hydrate($db, $shop['id']); $shop = shop_ref($db, $shop['id']); }
 $err = '';
-$parrain = null;   // client parrain (même commerce uniquement)
-if ($shop && $par !== '' && shop_ref_bonus($shop) > 0) {
-  foreach ($shop['clients'] ?? [] as $pc) {
-    if (($pc['rc'] ?? '') !== '' && hash_equals($pc['rc'], $par) && empty($pc['corbeille'])) { $parrain = $pc; break; }
-  }
-}
+$parrain = $shop ? client_parrain($shop, $par) : null;
 $bonus = $shop ? shop_welcome_bonus($shop) : 0;
 
 /* Client DÉJÀ inscrit sur ce téléphone (cookie fidelo_card d'une carte de CE
@@ -49,50 +44,11 @@ if ($shop && $_SERVER['REQUEST_METHOD'] !== 'POST' && empty($_GET['nouveau'])) {
 
 if ($shop && $_SERVER['REQUEST_METHOD'] === 'POST') {
   if (!hash_equals($_SESSION['csrf'] ?? '', $_POST['_csrf'] ?? '')) { $err = 'Session expirée, réessayez.'; }
-  /* Par commerce : ses clients partagent souvent une même adresse (Wi-Fi du magasin,
-     opérateur mobile). Avant : 12 par heure tous commerces confondus. */
-  elseif (!rate_hit($db, 'join:' . $shop['id'] . ':' . client_ip(), 60, 3600) || !rate_hit($db, 'join:' . client_ip(), 120, 3600)) { $err = 'Trop de demandes, réessayez plus tard.'; db_save($db); }
   else {
-    $prenom = trim($_POST['prenom'] ?? '');
-    $nom    = trim($_POST['nom'] ?? '');
-    if ($prenom === '') { $err = 'Indiquez votre prénom.'; }
-    else {
-      $name = mb_substr(trim($prenom . ' ' . $nom), 0, 50);
-      $tel  = mb_substr(trim($_POST['tel'] ?? ''), 0, 30);
-      // ANTI-DOUBLON : si cette personne a déjà une carte ici, on la lui rend (pas de 2e carte)
-      $dup = client_find_existing($shop, $name, $tel);
-      if ($dup && !same_person($name, (string)($dup['name'] ?? ''))) {
-        /* Connaître le numéro de quelqu'un ne suffit pas pour ouvrir SA carte. */
-        $err = rate_hit($db, 'joindup:' . client_ip(), 5, 3600)
-          ? "Ce numéro a déjà une carte ici. Écrivez le même prénom et le même nom que le jour de l'inscription, ou demandez au commerçant."
-          : 'Trop de demandes, réessayez plus tard.';
-        db_save($db);
-        goto fin_post;
-      }
-      if ($dup) { header('Location: ' . $voir((string)$dup['card'], 'deja')); exit; }
-      if (shop_readonly($db, $shop)) { $err = "Ce commerce n'accepte pas de nouvelle carte pour le moment."; goto fin_post; }
-      $q = quota_restant($shop, count(real_clients($shop['clients'] ?? [])));
-      if ($q !== null && $q <= 0) {
-        $err = "Ce commerce ne peut pas créer de nouvelle carte pour le moment. Parlez-en au commerçant.";
-        goto fin_post;
-      }
-      $card = unique_card($db);
-      foreach ($db['shops'] as $i => $sh) if ($sh['id'] === $shop['id']) {
-        $nc = [
-          'id' => 'F' . rid(6), 'name' => $name, 'tel' => $tel ?: '—',
-          'points' => $bonus, 'visits' => 0, 'last' => now(), 'card' => $card, 'push' => [], 'created' => now(),
-        ];
-        if ($bonus > 0) $nc['welcomeGift'] = $bonus;
-        if ($parrain) $nc['refBy'] = $parrain['id'];
-        $db['shops'][$i]['clients'][] = $nc;
-        if ($bonus > 0) $db['shops'][$i]['events'][] = ['at' => now(), 'type' => 'bienvenue', 'cid' => $nc['id'], 'pts' => $bonus];
-        db_save($db);
-        header('Location: ' . $voir($card, 'bienvenue'));
-        exit;
-      }
-    }
+    $r = client_inscrire($db, $shop, (string)($_POST['prenom'] ?? ''), (string)($_POST['nom'] ?? ''), (string)($_POST['tel'] ?? ''), $parrain);
+    if (isset($r['card'])) { header('Location: ' . $voir($r['card'], $r['quoi'])); exit; }
+    $err = $r['err'];
   }
-  fin_post:;
 }
 ?>
 <!doctype html><html lang="fr"><head>

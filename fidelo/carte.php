@@ -368,11 +368,7 @@ $('#qrFull').onclick=e=>{if(e.target.id==='qrFull')$('#qrFull').classList.remove
 const WKEY='fidelo_wl_'+CARD;
 function inviteUrl(){return location.origin+BASE+'/rejoindre.php?s='+encodeURIComponent(M.shop.join)+'&par='+encodeURIComponent(M.client.rc);}
 /* Badge NFC lu, mais pas de point ajouté : on dit toujours pourquoi (nfc_suite, badge.php). */
-const NFC_TXT={carte:'Voici votre carte. Pour votre point, montrez-la au commerçant.',
-  encore:'Point pas encore ajouté : approchez encore une fois votre téléphone du badge.',
-  puce:'Badge non reconnu. Montrez votre carte au commerçant : il ajoutera votre point.',
-  coupe:'Badge désactivé. Montrez votre carte au commerçant : il ajoutera votre point.',
-  off:'Les points sont en pause dans ce commerce pour le moment.'};
+const NFC_TXT=<?= json_encode(NFC_TXT, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;
 function nfcNote(p){
   const n=parseInt(p.get('nfcmax'),10), t=NFC_TXT[p.get('nfcinfo')];
   if(n>0)return n>1?'Maximum '+n+' points par jour avec le badge. À demain !':'Votre point du jour est déjà validé. À demain !';

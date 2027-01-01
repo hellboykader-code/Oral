@@ -208,6 +208,19 @@ function nfc_suite(string $r): string {
   if ($k === 'max') return '&nfcmax=' . max(1, (int)$n);
   return in_array($k, ['carte', 'encore', 'puce', 'coupe', 'off'], true) ? '&nfcinfo=' . $k : '';
 }
+/* Le même message en toutes lettres : lu par carte.php (JavaScript) et par l'App Clip. */
+const NFC_TXT = [
+  'carte'  => 'Voici votre carte. Pour votre point, montrez-la au commerçant.',
+  'encore' => 'Point pas encore ajouté : approchez encore une fois votre téléphone du badge.',
+  'puce'   => 'Badge non reconnu. Montrez votre carte au commerçant : il ajoutera votre point.',
+  'coupe'  => 'Badge désactivé. Montrez votre carte au commerçant : il ajoutera votre point.',
+  'off'    => 'Les points sont en pause dans ce commerce pour le moment.'];
+function nfc_texte(string $r): string {
+  [$k, $n] = explode(':', $r . ':');
+  if ($k === 'recent') return '✓ Votre dernier point est bien compté. Le prochain sera possible dans ' . max(1, min(90, (int)$n)) . ' s.';
+  if ($k === 'max') return (int)$n > 1 ? 'Maximum ' . (int)$n . ' points par jour avec le badge. À demain !' : 'Votre point du jour est déjà validé. À demain !';
+  return NFC_TXT[$k] ?? '';
+}
 /* Crédite +1 point au client porteur du cookie, dans le commerce $shopId.
    Retourne 'ok', sinon un motif de nfc_refus(). */
 function nfc_credit(string $shopId, string $cookieCard, string $via, bool $plafond = false): string {
@@ -237,71 +250,51 @@ function nfc_credit(string $shopId, string $cookieCard, string $via, bool $plafo
   return 'nocard';
 }
 
-/* ---------------- point d'entrée public ----------------
-   Un client qui a sa carte arrive TOUJOURS sur sa carte, avec un message si le
-   point n'est pas ajouté. Une page seule ne sert qu'aux badges inconnus et aux
-   puces mal programmées. */
-if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
-  header('Cache-Control: no-store, private');
-  $base = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
-  $va = function (string $u) use ($base) { header('Location: ' . $base . $u); exit; };
+/* ---------------- une visite par la puce ----------------
+   Commun au site (plus bas) et à l'App Clip (clip.php) : mêmes règles, même ordre.
+   $g : paramètres b, p, m de l'adresse. $q : adresse brute (miroir NTAG213).
+   $carteDe($shopId) : la carte que ce téléphone porte dans ce commerce, '' si aucune.
+   → ['t'=>'page', code, titre, texte, card] : badge inconnu, coupé ou mal programmé
+     ['t'=>'carte', shopId, card, r]          : r = 'ok' ou motif (voir nfc_suite)
+     ['t'=>'inscription', shopId, tap]        : pas encore de carte ici. */
+function badge_visite(array $db, array $g, string $q, callable $carteDe): array {
   /* certaines applis collent « ?m=… » derrière une URL qui a déjà un « ? » */
-  $id = (string)preg_replace('/[^A-Za-z0-9].*$/s', '', is_string($_GET['b'] ?? null) ? $_GET['b'] : '');
-  $moi = '';                                  // la carte de ce téléphone dans ce commerce
-  $page = function (int $code, string $titre, string $texte) use ($base, &$moi) {
-    $c = $moi !== '' ? $moi : (($l = cookie_cards()) ? '/carte.php?c=' . rawurlencode($l[0]) : '');
-    http_response_code($code);
-    header('Content-Type: text/html; charset=utf-8');
-    echo '<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Badge Fidelo</title>'
-       . '<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#000;color:#fff;font:16px/1.5 system-ui;text-align:center">'
-       . '<div style="max-width:360px;padding:24px"><div style="font-size:42px" aria-hidden="true">⚠️</div><h1 style="font-size:21px;margin:12px 0 8px">' . e($titre) . '</h1>'
-       . '<p style="color:#b5b5b5;margin:0;text-wrap:balance">' . e($texte) . '</p>'
-       . ($c !== '' ? '<a href="' . e($base . $c) . '" style="display:inline-block;margin-top:22px;padding:14px 28px;border-radius:99px;background:#00d64f;color:#000;font-weight:700;text-decoration:none">Ouvrir ma carte</a>' : '')
-       . '</div>';
-    exit;
-  };
-
+  $x = fn(string $k): string => is_string($g[$k] ?? null) ? $g[$k] : '';
+  $id = (string)preg_replace('/[^A-Za-z0-9].*$/s', '', $x('b'));
+  $page = fn(int $code, string $titre, string $texte, string $card = ''): array => ['t' => 'page', 'code' => $code, 'titre' => $titre, 'texte' => $texte, 'card' => $card];
   $b = badge_id_ok($id) ? (badges_load()[$id] ?? null) : null;
   $shopId = (string)($b['shop'] ?? '');
-  $db = db_load();
   $shop = null; foreach ($db['shops'] as $s) if ($b && $s['id'] === $shopId) { $shop = $s; break; }
-  if (!$shop) $page(404, 'Badge inconnu', "Montrez votre carte au commerçant : il peut ajouter votre point lui-même.");
-  $join = '/rejoindre.php?s=' . rawurlencode((string)($shop['joinToken'] ?? ''));
+  if (!$shop) return $page(404, 'Badge inconnu', "Montrez votre carte au commerçant : il peut ajouter votre point lui-même.");
 
-  $card = cookie_card_for($shopId);           // le téléphone peut porter les cartes de plusieurs commerces
+  $card = (string)$carteDe($shopId);          // le téléphone peut porter les cartes de plusieurs commerces
   $f = $card !== '' ? client_by_card($db, $card) : [];
-  if ($f && $f['shop']['id'] === $shopId && empty($f['client']['blank'])) {
-    /* nv : retour de l'inscription (rejoindre.php), le tableau d'accueil doit s'ouvrir */
-    $nv = $_GET['nv'] ?? '';
-    $moi = '/carte.php?c=' . rawurlencode($card) . (in_array($nv, ['bienvenue', 'deja'], true) ? '&' . $nv . '=1' : '');
-  }
-  if (empty($b['on'])) {
-    if ($moi !== '') $va($moi . nfc_suite('coupe'));
-    $page(404, 'Badge désactivé', "Demandez au commerçant son QR code pour créer votre carte.");
-  }
+  if (!$f || $f['shop']['id'] !== $shopId || !empty($f['client']['blank'])) $card = '';
+  $carte = fn(string $r): array => ['t' => 'carte', 'shopId' => $shopId, 'card' => $card, 'r' => $r];
+  $inscr = fn(string $tap = ''): array => ['t' => 'inscription', 'shopId' => $shopId, 'tap' => $tap];
+  if (empty($b['on'])) return $card !== '' ? $carte('coupe') : $page(404, 'Badge désactivé', "Demandez au commerçant son QR code pour créer votre carte.");
 
   if ($b['kind'] !== 'point') {               // badge « inscription »
     $BL = db_lock('badges');
     $all = badges_load();
     if (isset($all[$id])) { $all[$id]['n'] = (int)($all[$id]['n'] ?? 0) + 1; $all[$id]['last'] = now(); badges_save($all); }
     if ($BL) flock($BL, LOCK_UN);
-    $va($moi !== '' ? $moi . nfc_suite('carte') : $join);
+    return $card !== '' ? $carte('carte') : $inscr();
   }
 
   $b213 = badge_is213($b);
-  $q = (string)($_SERVER['QUERY_STRING'] ?? '');
-  $v = $b213 ? nfc213_read($q) : nfc_verify((string)$b['key'], (string)($_GET['p'] ?? ''), (string)($_GET['m'] ?? ''));
+  $v = $b213 ? nfc213_read($q) : nfc_verify((string)$b['key'], $x('p'), $x('m'));
   if (!$v) {
-    if (($quoi = nfc_manque($b213, $q)) !== '') $page(200, 'Badge pas encore prêt', $quoi);
-    $va($moi !== '' ? $moi . nfc_suite('encore') : $join);
+    if (($quoi = nfc_manque($b213, $q)) !== '') return $page(200, 'Badge pas encore prêt', $quoi, $card);
+    return $card !== '' ? $carte('encore') : $inscr();
   }
   /* Pas encore de carte ici : le numéro n'est pas consommé (un robot ou un curieux
      ne peut rien bloquer), il suit l'inscription et donnera le premier point. */
-  if ($moi === '') $va($join . '&tap=' . $id . '.' . ($b213 ? sprintf('%sx%06X', $v['uid'], $v['ctr']) : $_GET['p'] . '.' . $_GET['m']));
+  if ($card === '') return $inscr($id . '.' . ($b213 ? sprintf('%sx%06X', $v['uid'], $v['ctr']) : $x('p') . '.' . $x('m')));
 
   /* 1) ce client peut-il recevoir un point ? Sinon le numéro reste intact : on ne
         fait pas avancer le compteur d'un commerce sans gagner de point. */
-  if (($r = nfc_refus($db, $f['shop'], $f['client'], $b213)) !== '') $va($moi . nfc_suite($r));
+  if (($r = nfc_refus($db, $f['shop'], $f['client'], $b213)) !== '') return $carte($r);
 
   /* 2) vérification + consommation du numéro, sous verrou du registre */
   $BL = db_lock('badges');
@@ -315,5 +308,39 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
 
   /* 3) crédit du point */
   if ($r === 'ok') $r = nfc_credit($shopId, $card, 'badge', $b213);
-  $va($r === 'nocard' ? $join : $moi . nfc_suite($r));
+  return $r === 'nocard' ? $inscr() : $carte($r);
+}
+/* Lecture gardée pendant une inscription (<badge>.<numéro>) → [b, p, m], ou null. */
+const TAP_RE = '/^([A-Za-z0-9]{6,16})\.(?:([0-9A-Fa-f]{32})\.)?([0-9A-Fa-f]{16}|[0-9A-F]{14}x[0-9A-F]{6})$/D';
+function tap_lire($tap): ?array {
+  return is_string($tap) && preg_match(TAP_RE, $tap, $m) ? ['b' => $m[1], 'p' => $m[2], 'm' => $m[3]] : null;
+}
+
+/* ---------------- point d'entrée public ----------------
+   Un client qui a sa carte arrive TOUJOURS sur sa carte, avec un message si le
+   point n'est pas ajouté. Une page seule ne sert qu'aux badges inconnus et aux
+   puces mal programmées. */
+if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
+  header('Cache-Control: no-store, private');
+  $base = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
+  $va = function (string $u) use ($base) { header('Location: ' . $base . $u); exit; };
+  /* nv : retour de l'inscription (rejoindre.php), le tableau d'accueil doit s'ouvrir */
+  $nv = $_GET['nv'] ?? '';
+  $nv = in_array($nv, ['bienvenue', 'deja'], true) ? '&' . $nv . '=1' : '';
+  $db = db_load();
+  $v = badge_visite($db, $_GET, (string)($_SERVER['QUERY_STRING'] ?? ''), 'cookie_card_for');
+  if ($v['t'] === 'carte') $va('/carte.php?c=' . rawurlencode($v['card']) . $nv . nfc_suite($v['r']));
+  if ($v['t'] === 'inscription') {
+    $s = shop_ref($db, $v['shopId']);
+    $va('/rejoindre.php?s=' . rawurlencode((string)($s['joinToken'] ?? '')) . ($v['tap'] !== '' ? '&tap=' . $v['tap'] : ''));
+  }
+  $c = $v['card'] !== '' ? '/carte.php?c=' . rawurlencode($v['card']) . $nv : (($l = cookie_cards()) ? '/carte.php?c=' . rawurlencode($l[0]) : '');
+  http_response_code($v['code']);
+  header('Content-Type: text/html; charset=utf-8');
+  echo '<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Badge Fidelo</title>'
+     . '<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#000;color:#fff;font:16px/1.5 system-ui;text-align:center">'
+     . '<div style="max-width:360px;padding:24px"><div style="font-size:42px" aria-hidden="true">⚠️</div><h1 style="font-size:21px;margin:12px 0 8px">' . e($v['titre']) . '</h1>'
+     . '<p style="color:#b5b5b5;margin:0;text-wrap:balance">' . e($v['texte']) . '</p>'
+     . ($c !== '' ? '<a href="' . e($base . $c) . '" style="display:inline-block;margin-top:22px;padding:14px 28px;border-radius:99px;background:#00d64f;color:#000;font-weight:700;text-decoration:none">Ouvrir ma carte</a>' : '')
+     . '</div>';
 }

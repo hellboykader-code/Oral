@@ -658,6 +658,52 @@ function same_person(string $a, string $b): bool {
   if (!$x || !$y || $x[0] !== $y[0]) return false;
   return count($y) === 1 || $x === $y;                 // $b = la fiche enregistrée
 }
+/* Client parrain d'un lien ?par=<code> (même commerce uniquement), ou null. */
+function client_parrain(array $shop, string $par): ?array {
+  if ($par !== '' && shop_ref_bonus($shop) > 0) foreach ($shop['clients'] ?? [] as $pc)
+    if (($pc['rc'] ?? '') !== '' && hash_equals($pc['rc'], $par) && empty($pc['corbeille'])) return $pc;
+  return null;
+}
+/* Inscription par le client lui-même (page rejoindre.php et App Clip) : mêmes limites,
+   même anti-doublon. $shop est hydraté et verrouillé par l'appelant.
+   → ['card'=>…, 'quoi'=>'bienvenue'|'deja'] ou ['err'=>message à afficher]. */
+function client_inscrire(array &$db, array $shop, string $prenom, string $nom, string $tel, ?array $parrain = null): array {
+  /* Par commerce : ses clients partagent souvent une même adresse (Wi-Fi du magasin,
+     opérateur mobile). Avant : 12 par heure tous commerces confondus. */
+  if (!rate_hit($db, 'join:' . $shop['id'] . ':' . client_ip(), 60, 3600) || !rate_hit($db, 'join:' . client_ip(), 120, 3600)) { db_save($db); return ['err' => 'Trop de demandes, réessayez plus tard.']; }
+  $prenom = trim($prenom);
+  if ($prenom === '') return ['err' => 'Indiquez votre prénom.'];
+  $name = mb_substr(trim($prenom . ' ' . trim($nom)), 0, 50);
+  $tel  = mb_substr(trim($tel), 0, 30);
+  // ANTI-DOUBLON : si cette personne a déjà une carte ici, on la lui rend (pas de 2e carte)
+  $dup = client_find_existing($shop, $name, $tel);
+  if ($dup && !same_person($name, (string)($dup['name'] ?? ''))) {
+    /* Connaître le numéro de quelqu'un ne suffit pas pour ouvrir SA carte. */
+    $err = rate_hit($db, 'joindup:' . client_ip(), 5, 3600)
+      ? "Ce numéro a déjà une carte ici. Écrivez le même prénom et le même nom que le jour de l'inscription, ou demandez au commerçant."
+      : 'Trop de demandes, réessayez plus tard.';
+    db_save($db);
+    return ['err' => $err];
+  }
+  if ($dup) return ['card' => (string)$dup['card'], 'quoi' => 'deja'];
+  if (shop_readonly($db, $shop)) return ['err' => "Ce commerce n'accepte pas de nouvelle carte pour le moment."];
+  $q = quota_restant($shop, count(real_clients($shop['clients'] ?? [])));
+  if ($q !== null && $q <= 0) return ['err' => "Ce commerce ne peut pas créer de nouvelle carte pour le moment. Parlez-en au commerçant."];
+  $card = unique_card($db); $bonus = shop_welcome_bonus($shop);
+  foreach ($db['shops'] as $i => $sh) if ($sh['id'] === $shop['id']) {
+    $nc = [
+      'id' => 'F' . rid(6), 'name' => $name, 'tel' => $tel ?: '—',
+      'points' => $bonus, 'visits' => 0, 'last' => now(), 'card' => $card, 'push' => [], 'created' => now(),
+    ];
+    if ($bonus > 0) $nc['welcomeGift'] = $bonus;
+    if ($parrain) $nc['refBy'] = $parrain['id'];
+    $db['shops'][$i]['clients'][] = $nc;
+    if ($bonus > 0) $db['shops'][$i]['events'][] = ['at' => now(), 'type' => 'bienvenue', 'cid' => $nc['id'], 'pts' => $bonus];
+    db_save($db);
+    return ['card' => $card, 'quoi' => 'bienvenue'];
+  }
+  return ['err' => 'Commerce introuvable.'];
+}
 /* ---------- premier mois offert ----------
    Un commerce a MOIS_OFFERT jours gratuits, avec PLAN_FREE_MAX clients au plus.
    Au-delà de 20 clients : abonnement pour en ajouter. À la fin du mois, sans
