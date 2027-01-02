@@ -36,8 +36,10 @@ function clip_association(array $db): bool {
 function clip_shop(array $s): array {
   $b = aw_base(); [$c1, $c2] = brand_colors($s); $v = (int)($s['brandAt'] ?? 1); $id = rawurlencode($s['id']);
   $rw = array_values($s['rewards'] ?? []); usort($rw, fn($a, $b) => $a['pts'] - $b['pts']);
+  /* Sans le nom du commerce (le bandeau Google Wallet l'a dans l'image : l'iPhone le coupait). */
+  $photo = is_file(aw_photo((string)$s['id'])) ? "$b/brand.php?s=$id&t=photo&v=$v" : "$b/media/wallet-" . (AW_METIERS[$s['type'] ?? ''] ?? 'commerce') . '.jpg';
   return ['id' => $s['id'], 'nom' => (string)$s['name'], 'type' => (string)($s['type'] ?? 'Commerce'),
-    'logo' => "$b/brand.php?s=$id&t=logo&v=$v", 'photo' => "$b/brand.php?s=$id&t=hero&v=$v", 'c1' => $c1, 'c2' => $c2,
+    'logo' => "$b/brand.php?s=$id&t=logo&v=$v", 'photo' => $photo, 'c1' => $c1, 'c2' => $c2,
     'cadeaux' => array_map(fn($r) => ['pts' => (int)$r['pts'], 't' => (string)$r['t']], $rw),
     'bonus' => shop_welcome_bonus($s), 's' => (string)($s['joinToken'] ?? ''),
     'menu' => shop_has_menu($s) ? "$b/menu.php?s=$id" : '',

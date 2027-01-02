@@ -3,6 +3,7 @@
    Fidelo — identité visuelle de chaque commerce (PNG générés).
      brand.php?s=<shopId>&t=logo   → 660×660  (logo rond du programme)
      brand.php?s=<shopId>&t=hero   → 1032×336 (bandeau de la carte)
+     brand.php?s=<shopId>&t=photo  → photo du commerce, sans texte (App Clip et app iPhone)
    Si le commerçant a téléversé SON logo, c'est celui-là qui sert ;
    sinon on dessine un monogramme soigné aux couleurs du commerce.
    Ces URL sont lues par Google Wallet ET par la carte du client.
@@ -15,6 +16,14 @@ $sid = preg_replace('/[^A-Za-z0-9_-]/', '', $_GET['s'] ?? '');
 $type = ($_GET['t'] ?? 'logo') === 'hero' ? 'hero' : 'logo';
 $dir = __DIR__ . '/data/brand';
 $up  = $dir . '/' . $sid . '-logo.png';          // logo téléversé par le commerçant
+
+/* La photo seule : le téléphone la recadre, un nom écrit dedans serait coupé. */
+if (($_GET['t'] ?? '') === 'photo') {
+  $f = $dir . '/' . $sid . '-photo.jpg';
+  if ($sid === '' || !is_file($f)) { http_response_code(404); exit; }
+  header('Content-Type: image/jpeg'); header('Cache-Control: public, max-age=31536000, immutable');
+  readfile($f); exit;
+}
 
 /* ⚡ Le cache disque est consulté AVANT d'ouvrir la base : une carte client
    demande deux images, inutile de relire les données du site à chaque fois. */
