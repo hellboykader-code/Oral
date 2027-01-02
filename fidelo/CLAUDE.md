@@ -1551,7 +1551,11 @@ ne copier ni textes ni dessin). iPhone seulement ; Android garde la page web et 
   activer Associated Domains sur un App Clip. Solution : case cochée à la main sur le portail Apple
   (identifiant `.Clip`) + `EXPO_NO_CAPABILITY_SYNC=1` dans `construire-iphone.command`. Conséquence : tout
   NOUVEAU droit Apple de l'app devra aussi être coché à la main sur le portail.
-- **Reste** : construction `production` (connexion Apple du
+- **1.0.5 (build 7) construite et acceptée par TestFlight le 02/01/2027**, App Clip compris. Apple a bien
+  lu l'association `fidelo.site` ↔ App Clip (CDN vérifié). Essai de l'App Clip : SANS l'application complète
+  (elle prend toujours sa place) ; adresse d'essai à saisir dans App Store Connect → TestFlight → build →
+  App Clip (3 au plus), puis lancement depuis l'app TestFlight. Pas encore essayé sur un vrai iPhone.
+- **Reste** (construction faite) : construction `production` (connexion Apple du
   propriétaire : nouvel identifiant `site.fidelo.merchant.Clip`) → TestFlight → App Store Connect,
   section App Clip : image `store/app-clip-1800x1200.png`, titre 30 caractères, sous-titre 56, expérience avancée sur
   `https://fidelo.site/badge.php` (préfixe : les puces déjà écrites ne changent pas) → vérification.
