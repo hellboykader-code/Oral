@@ -125,7 +125,8 @@ private struct FideloChoix: View {
           LinearGradient(colors: [Color(fideloHex: shop.c1), Color(fideloHex: shop.c2)], startPoint: .topLeading, endPoint: .bottomTrailing)
         }
       }
-      .clipped().overlay(Color.black.opacity(0.35)).ignoresSafeArea().accessibilityHidden(true)
+      // la photo est un bandeau : en plein écran elle serait grossière, le flou est voulu
+      .scaleEffect(1.12).blur(radius: 14).clipped().overlay(Color.black.opacity(0.3)).ignoresSafeArea().accessibilityHidden(true)
       // très grands caractères : le tableau défile au lieu de déborder
       ViewThatFits(in: .vertical) {
         tableau

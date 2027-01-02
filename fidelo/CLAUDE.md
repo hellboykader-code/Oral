@@ -1598,3 +1598,15 @@ Signalé par le propriétaire : ne marchait ni sur ordinateur, ni iPhone, ni And
   téléphone qui a déjà sa carte voit sa carte, pas le formulaire.
 - Play Store : 1.0.5 (code 7) envoyée à l'examen en production le 02/01/2027. App Store : build 8 à
   envoyer, publication manuelle ; garder la puce d'essai active pendant la vérification.
+
+## Nouveau client : tableau « Ajouter ma carte » / « Avis Google » (2 janv. 2027)
+
+Demandé par le propriétaire : la puce ne doit plus ouvrir directement le formulaire.
+- **Site** : `rejoindre.php` pose un petit tableau (`#ch`) sur la page. Pas de tableau si le commerce
+  n'a pas de page d'avis (`googleReview`), pour un ami invité (`par`), après un envoi, avec
+  `nouveau=1` ou `carte=1` (repli sans JavaScript).
+- **App Clip et app iPhone** : `FideloChoix` (`FideloEcrans.swift`), `modele.formulaire` = choix fait.
+  Une fois la carte créée, Apple Wallet est proposé tout seul (`proposerWallet`).
+- **Avis sans carte** : `clip.php a=avis s=<joinToken>` → évènement `avis` sans client (5 par jour et
+  par réseau), compté dans le bilan mensuel. Jamais de cadeau contre un avis (règles Google).
+- iPhone : demande une construction après la 8 ; ne PAS envoyer la 8 à la vérification.
