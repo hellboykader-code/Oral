@@ -28,6 +28,11 @@ if ($shop) { $LOCK = db_lock($shop['id']); shop_hydrate($db, $shop['id']); $shop
 $err = '';
 $parrain = $shop ? client_parrain($shop, $par) : null;
 $bonus = $shop ? shop_welcome_bonus($shop) : 0;
+/* Nouveau client : d'abord un petit tableau « Ajouter ma carte » / « Avis Google »,
+   posé sur la page. Pas pour un ami invité (il vient pour sa carte), ni après un
+   premier envoi, ni si le commerce n'a pas de page d'avis. */
+$avis = $shop && web_url_ok((string)($shop['googleReview'] ?? '')) ? (string)$shop['googleReview'] : '';
+$choix = $avis !== '' && $_SERVER['REQUEST_METHOD'] !== 'POST' && !$parrain && empty($_GET['nouveau']) && empty($_GET['carte']);
 
 /* Client DÉJÀ inscrit sur ce téléphone (cookie fidelo_card d'une carte de CE
    commerce) : au lieu du formulaire, on l'emmène directement sur sa carte avec
@@ -80,6 +85,20 @@ form{margin-top:26px}label{display:block;font-size:13px;font-weight:600;color:rg
 .err{background:rgba(224,122,99,.16);border:1px solid var(--bad);color:#ffb9a6;padding:12px 14px;border-radius:12px;font-size:14px;margin-top:16px}
 .foot{margin-top:auto;padding-top:26px;text-align:center;font-size:12px;color:rgba(238,247,242,.45)}
 .empty{text-align:center;margin-top:20vh}
+.ch{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center}
+.ch[hidden]{display:none}
+.ch-s{width:100%;max-width:440px;max-height:94vh;max-height:94dvh;overflow-y:auto;background:#111;border-radius:30px 30px 0 0;padding:26px 20px calc(22px + env(safe-area-inset-bottom));text-align:center;animation:chUp .38s cubic-bezier(.2,.8,.2,1)}
+@keyframes chUp{from{transform:translateY(100%)}}
+@media(min-width:600px){.ch{align-items:center}.ch-s{border-radius:30px;padding-bottom:26px}}
+@media(prefers-reduced-motion:reduce){.ch-s{animation:none}}
+.ch-l{display:block;width:84px;height:84px;border-radius:50%;object-fit:contain;margin:0 auto}
+.ch-n{margin-top:12px;color:#a3a3a3;font-weight:600;font-size:17px;overflow-wrap:anywhere}
+.ch-t{font-size:31px;color:#fff;font-weight:700;margin:2px 0 20px}
+.ch-b{display:flex;align-items:center;gap:14px;width:100%;min-height:74px;padding:14px 18px;margin-top:12px;border-radius:22px;text-align:left;text-decoration:none;background:#242424;color:#fff}
+.ch-b:active{transform:scale(.98);opacity:.85}
+.ch-b svg{width:26px;height:26px;flex:none}.ch-b span{flex:1;min-width:0;font-size:14px;line-height:1.35;color:#a3a3a3}
+.ch-b b{display:block;font-size:18px;font-weight:600;color:#fff}.ch-b .f{width:16px;height:16px}
+.ch-p{background:#00d64f;color:#000}.ch-p b{color:#000}.ch-p span{color:#052c12}
 .flogo{width:1.35em;height:1.35em;display:inline-block;vertical-align:-.32em;margin-right:.32em}
 </style><link rel="stylesheet" href="cash-theme.css?v=4">
 </head><body>
@@ -104,7 +123,7 @@ form{margin-top:26px}label{display:block;font-size:13px;font-weight:600;color:rg
     <?php if($err): ?><div class="err"><?= e($err) ?></div><?php endif; ?>
     <form method="post">
       <input type="hidden" name="_csrf" value="<?= e($csrf) ?>"><input type="hidden" name="s" value="<?= e($s) ?>"><?php if($parrain): ?><input type="hidden" name="par" value="<?= e($par) ?>"><?php endif; ?><?php if($tap !== ''): ?><input type="hidden" name="tap" value="<?= e($tap) ?>"><?php endif; ?>
-      <label>Prénom *</label><input class="inp" name="prenom" placeholder="Votre prénom" required autofocus value="<?= e($_POST['prenom'] ?? '') ?>">
+      <label>Prénom *</label><input class="inp" name="prenom" placeholder="Votre prénom" required<?= $choix ? '' : ' autofocus' ?> value="<?= e($_POST['prenom'] ?? '') ?>">
       <label>Nom</label><input class="inp" name="nom" placeholder="Votre nom" value="<?= e($_POST['nom'] ?? '') ?>">
       <label>Téléphone <span style="color:rgba(238,247,242,.4);font-weight:400">(recommandé — retrouve votre carte si vous changez de téléphone)</span></label>
       <input class="inp" name="tel" inputmode="tel" placeholder="06 12 34 56 78" value="<?= e($_POST['tel'] ?? '') ?>">
@@ -118,4 +137,30 @@ form{margin-top:26px}label{display:block;font-size:13px;font-weight:600;color:rg
     <div class="foot">Propulsé par Fidelo · Vos points sont crédités par le commerçant.</div>
   <?php endif; ?>
 </div>
+<?php if($choix):
+  $promesse = $tap !== '' ? 'Votre premier point est ajouté dès maintenant'
+    : ($bonus > 0 ? $bonus . ' point' . ($bonus > 1 ? 's offerts' : ' offert') . ' dès maintenant'
+    : ($rw ? (int)$rw[0]['pts'] . ' points : ' . $rw[0]['t'] : 'Un point à chaque passage'));
+  $suite = $base . '/rejoindre.php?s=' . rawurlencode($s) . ($tap !== '' ? '&tap=' . rawurlencode($tap) : '') . '&carte=1';
+?>
+<div class="ch" id="ch" role="dialog" aria-modal="true" aria-labelledby="chT"><div class="ch-s">
+  <img class="ch-l" src="<?= e($base) ?>/brand.php?s=<?= e(rawurlencode($shop['id'])) ?>&amp;t=logo&amp;v=<?= (int)($shop['brandAt'] ?? 1) ?>" alt="">
+  <div class="ch-n"><?= e($shop['name']) ?></div><h2 class="ch-t" id="chT">Bienvenue</h2>
+  <a class="ch-b ch-p" id="chCarte" href="<?= e($suite) ?>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/></svg>
+    <span><b>Ajouter ma carte</b><?= e($promesse) ?></span><svg class="f" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+  <a class="ch-b" id="chAvis" href="<?= e($avis) ?>" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="#fbbc04" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.5l-5.9 3.2 1.2-6.6L2.5 9.5l6.6-.9z"/></svg>
+    <span><b>Laisser un avis Google</b>Racontez votre passage ici</span><svg class="f" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
+</div></div>
+<script>
+(function(){
+  var ch=document.getElementById('ch'), page=document.querySelector('.wrap'), ca=document.getElementById('chCarte');
+  page.inert=true; document.body.style.overflow='hidden';
+  /* Sans JavaScript, le lien recharge la page avec le formulaire seul. */
+  ca.onclick=function(e){ e.preventDefault(); ch.hidden=true; page.inert=false; document.body.style.overflow='';
+    var f=document.querySelector('[name=prenom]'); f.scrollIntoView({block:'center'}); f.focus({preventScroll:true}); };
+  document.getElementById('chAvis').addEventListener('click',function(){
+    try{ navigator.sendBeacon(<?= json_encode($base . '/clip.php') ?>, new URLSearchParams({a:'avis',s:<?= json_encode($s) ?>})); }catch(e){} });
+})();
+</script>
+<?php endif; ?>
 </body></html>

@@ -56,7 +56,9 @@ struct FideloEspaceClient: View {
     case .chargement:
       ProgressView().controlSize(.large).tint(FideloTheme.vert).accessibilityLabel("Ouverture de votre carte")
     case .inscription(let shop, let tap):
-      FideloInscription(modele: modele, shop: shop, tap: tap)
+      // sans page d'avis Google, il n'y a rien à choisir : le formulaire directement
+      if modele.formulaire || shop.avis.isEmpty { FideloInscription(modele: modele, shop: shop, tap: tap) }
+      else { FideloChoix(modele: modele, shop: shop, tap: tap) }
     case .creation(let shop):
       FideloCreation(shop: shop)
     case .carte(let c):
@@ -98,7 +100,92 @@ private struct FideloEntete: View {
   }
 }
 
-/* ---------- nouveau client ---------- */
+/* ---------- nouveau client : le tableau des deux propositions ----------
+   La carte ou un avis, sans lien entre les deux (règles Google : jamais de
+   cadeau contre un avis). */
+private struct FideloChoix: View {
+  @ObservedObject var modele: FideloModele
+  let shop: FideloCommerce
+  let tap: String
+  @State private var monte = false
+  @Environment(\.openURL) private var openURL
+  @Environment(\.accessibilityReduceMotion) private var calme
+
+  private var promesse: String {
+    if !tap.isEmpty { return "Votre premier point est ajouté dès maintenant" }
+    if shop.bonus > 0 { return "\(shop.bonus) point\(shop.bonus > 1 ? "s" : "") offert\(shop.bonus > 1 ? "s" : "") dès maintenant" }
+    if let c = shop.cadeaux.first { return "\(c.pts) points : \(c.t)" }
+    return "Un point à chaque passage"
+  }
+
+  var body: some View {
+    ZStack(alignment: .bottom) {
+      Color.clear.overlay {
+        AsyncImage(url: URL(string: shop.photo)) { i in i.resizable().scaledToFill() } placeholder: {
+          LinearGradient(colors: [Color(fideloHex: shop.c1), Color(fideloHex: shop.c2)], startPoint: .topLeading, endPoint: .bottomTrailing)
+        }
+      }
+      .clipped().overlay(Color.black.opacity(0.35)).ignoresSafeArea().accessibilityHidden(true)
+      // très grands caractères : le tableau défile au lieu de déborder
+      ViewThatFits(in: .vertical) {
+        tableau
+        ScrollView { tableau }
+      }
+      .offset(y: monte || calme ? 0 : 520)
+    }
+    .onAppear { withAnimation(.spring(response: 0.5, dampingFraction: 0.86)) { monte = true } }
+  }
+
+  private var tableau: some View {
+    VStack(spacing: 0) {
+      AsyncImage(url: URL(string: shop.logo)) { i in i.resizable().scaledToFit() } placeholder: { Circle().fill(FideloTheme.surface) }
+        .frame(width: 84, height: 84).clipShape(Circle()).background(Circle().fill(Color(fideloHex: "#111111")).padding(-5))
+        .padding(.top, -42).accessibilityHidden(true)
+      Text(shop.nom).font(.outfit(17, "SemiBold", .headline)).foregroundColor(FideloTheme.doux)
+        .multilineTextAlignment(.center).padding(.top, 10)
+      Text("Bienvenue").font(.outfit(31, "Bold", .title)).tracking(-0.6).foregroundColor(.white)
+        .padding(.top, 2).accessibilityAddTraits(.isHeader)
+      VStack(spacing: 12) {
+        choix("wallet.pass.fill", "Ajouter ma carte", promesse, plein: true) {
+          withAnimation(.easeInOut(duration: 0.3)) { modele.formulaire = true }
+        }
+        choix("star.fill", "Laisser un avis Google", "Racontez votre passage ici", plein: false) {
+          guard let u = URL(string: shop.avis) else { return }
+          modele.avis(shop); openURL(u)
+        }
+      }
+      .padding(.top, 20)
+    }
+    .padding(.horizontal, 20).padding(.bottom, 18).frame(maxWidth: .infinity)
+    .background(alignment: .top) {
+      UnevenRoundedRectangle(cornerRadii: .init(topLeading: 30, topTrailing: 30), style: .continuous)
+        .fill(Color(fideloHex: "#111111")).ignoresSafeArea(edges: .bottom)
+    }
+    .padding(.top, 48)                     // place du logo, qui dépasse du tableau
+  }
+
+  private func choix(_ icone: String, _ t: String, _ sous: String, plein: Bool, _ a: @escaping () -> Void) -> some View {
+    Button(action: a) {
+      HStack(spacing: 14) {
+        Image(systemName: icone).font(.system(size: 22, weight: .semibold)).frame(width: 30)
+          .foregroundColor(plein ? .black : Color(fideloHex: "#fbbc04"))
+        VStack(alignment: .leading, spacing: 2) {
+          Text(t).font(.outfit(18, "SemiBold", .headline)).foregroundColor(plein ? .black : .white)
+          Text(sous).font(.outfit(14, "Regular", .subheadline)).foregroundColor(plein ? .black.opacity(0.75) : FideloTheme.doux)
+        }
+        .multilineTextAlignment(.leading)
+        Spacer(minLength: 8)
+        Image(systemName: plein ? "chevron.right" : "arrow.up.right").font(.system(size: 14, weight: .bold))
+          .foregroundColor(plein ? .black : FideloTheme.doux)
+      }
+      .padding(.horizontal, 18).padding(.vertical, 15).frame(maxWidth: .infinity, minHeight: 74)
+      .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(plein ? FideloTheme.vert : Color(fideloHex: "#242424")))
+    }
+    .accessibilityElement(children: .combine).accessibilityAddTraits(.isButton)
+  }
+}
+
+/* ---------- nouveau client : le formulaire ---------- */
 private struct FideloInscription: View {
   @ObservedObject var modele: FideloModele
   let shop: FideloCommerce

@@ -23,14 +23,14 @@ final class Scene: UIResponder, UIWindowSceneDelegate {
     let c1: FideloCarte = lire("{\"shop\":\(cafe),\"client\":\(porteur("Yasmine Lefort", 5, "Ce vendredi, les pâtisseries sont à moitié prix.")),\(wallet)}")
     let c2: FideloCarte = lire("{\"shop\":\(salon),\"client\":\(porteur("Jean-Baptiste de La Rochefoucauld", 12)),\"wallet\":\"\"}")
     let etats: [(FideloModele.Etat, String, Bool, String, Bool)] = [
-      (.attente, "", false, "", false),
+      (.inscription(c1.shop, tap: ""), "", false, "choix", false),     // « choix » : le tableau des deux propositions
       (.inscription(c1.shop, tap: "t"), "", false, "", false),
       (.inscription(c2.shop, tap: ""), "", false, "Ce numéro est déjà utilisé ici avec un autre nom. Écrivez le nom donné la première fois.", true),
       (.creation(c1.shop), "", false, "", false),
       (.carte(c1), "", true, "", false),
       (.carte(c2), "Point déjà ajouté aujourd’hui. À demain.", false, "", false),
       (.cartes([c1, c2]), "", false, "", false),
-      (.info(titre: "Badge désactivé", texte: "Demandez au commerçant d’ajouter votre point en caisse."), "", false, "", false),
+      (.inscription(c2.shop, tap: "t"), "", false, "choix", true),
     ]
     let w = UIWindow(windowScene: ws); window = w
     let taille = CGSize(width: 393, height: 852)
@@ -38,7 +38,7 @@ final class Scene: UIResponder, UIWindowSceneDelegate {
       var vues: [UIImage] = []
       for (i, e) in etats.enumerated() {
         let m = FideloModele()
-        m.etat = e.0; m.note = e.1; m.point = e.2; m.erreur = e.3
+        m.etat = e.0; m.note = e.1; m.point = e.2; m.erreur = e.3 == "choix" ? "" : e.3; m.formulaire = e.3 != "choix"
         let h = UIHostingController(rootView: FideloEspaceClient(modele: m, fermer: i % 2 == 0 ? nil : {}).environment(\.dynamicTypeSize, e.4 ? .accessibility1 : .large))
         h.additionalSafeAreaInsets = UIEdgeInsets(top: 54, left: 0, bottom: 34, right: 0)
         w.rootViewController = h; w.makeKeyAndVisible(); w.frame = CGRect(origin: .zero, size: taille)

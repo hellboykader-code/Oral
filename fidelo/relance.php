@@ -151,7 +151,7 @@ function report_html(array $s, array $r): string {
   $lignes = [];
   if ($r['retours'] > 0) $lignes[] = '💚 <b>' . $r['retours'] . ' client' . ($r['retours'] > 1 ? 's sont revenus' : ' est revenu') . '</b> grâce à la relance automatique (' . $r['relances'] . ' relancé' . ($r['relances'] > 1 ? 's' : '') . ').';
   elseif ($r['relances'] > 0) $lignes[] = '💌 ' . $r['relances'] . ' client' . ($r['relances'] > 1 ? 's absents ont été relancés' : ' absent a été relancé') . ' automatiquement.';
-  if ($r['avis'] > 0) $lignes[] = '⭐ <b>' . $r['avis'] . '</b> client' . ($r['avis'] > 1 ? 's ont ouvert' : ' a ouvert') . ' votre page d\'avis Google depuis ' . ($r['avis'] > 1 ? 'leur' : 'sa') . ' carte.';
+  if ($r['avis'] > 0) $lignes[] = '⭐ <b>' . $r['avis'] . '</b> client' . ($r['avis'] > 1 ? 's ont ouvert' : ' a ouvert') . ' votre page d\'avis Google.';
   if ($r['cadeaux'] > 0) $lignes[] = '🎁 ' . $r['cadeaux'] . ' récompense' . ($r['cadeaux'] > 1 ? 's remises' : ' remise') . ' — autant de clients qui reviendront.';
   if ($r['anniv'] > 0) $lignes[] = '🎂 ' . $r['anniv'] . ' cadeau' . ($r['anniv'] > 1 ? 'x' : '') . ' d\'anniversaire envoyé' . ($r['anniv'] > 1 ? 's' : '') . ' automatiquement.';
   if (!$lignes) $lignes[] = '💡 Astuce : affichez votre QR code bien en vue près de la caisse — chaque client inscrit est un client qui revient.';

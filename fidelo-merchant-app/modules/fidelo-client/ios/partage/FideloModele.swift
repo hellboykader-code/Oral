@@ -22,6 +22,7 @@ final class FideloModele: ObservableObject {
   @Published var pass: FideloPass?
   @Published var dansWallet: Set<String> = []
   @Published var walletOccupe = false
+  @Published var formulaire = false                 // nouveau client : il a choisi « Ajouter ma carte »
 
   private var lien: URL?
   private var tour = 0          // une réponse en retard ne remplace jamais une lecture plus récente
@@ -67,13 +68,27 @@ final class FideloModele: ObservableObject {
       let reste = 1.6 - Date().timeIntervalSince(debut)
       if reste > 0 { try? await Task.sleep(nanoseconds: UInt64(reste * 1_000_000_000)) }
       guard t == tour else { return }
-      if let r, r.ok { appliquer(r); return }
+      if let r, r.ok {
+        appliquer(r)
+        if let c = r.carte { proposerWallet(c, t) }
+        return
+      }
       erreur = r?.message ?? "Pas de connexion. Vérifiez votre réseau, puis réessayez."
       withAnimation { etat = .inscription(shop, tap: tap) }
     }
   }
 
   func montrer(_ c: FideloCarte) { note = ""; point = false; withAnimation { etat = .carte(c) } }
+
+  /* Carte tout juste créée : Apple Wallet est proposé sans chercher le bouton. */
+  private func proposerWallet(_ c: FideloCarte, _ t: Int) {
+    guard !c.wallet.isEmpty, !dansWallet.contains(c.client.carte) else { return }
+    Task {
+      try? await Task.sleep(nanoseconds: 900_000_000)      // le temps de voir sa carte
+      guard t == tour, pass == nil, case .carte = etat else { return }
+      ajouterAuWallet(c)
+    }
+  }
 
   func ajouterAuWallet(_ c: FideloCarte) {
     guard !walletOccupe else { return }
@@ -92,11 +107,14 @@ final class FideloModele: ObservableObject {
 
   func avis(_ c: FideloCarte) { Task { _ = try? await FideloServeur.signaler(avis: c.client.carte) } }
 
+  /* Nouveau client, pas encore de carte : compté pour le commerce seulement. */
+  func avis(_ s: FideloCommerce) { Task { _ = try? await FideloServeur.demander("avis", ["s": s.s]) } }
+
   private func relire() { dansWallet.formUnion(FideloWallet.rangees()) }
 
   private func envoyer(_ action: String, _ champs: [String: String]) {
     tour += 1; let t = tour
-    note = ""; point = false; erreur = ""; relire()
+    note = ""; point = false; erreur = ""; formulaire = false; relire()
     withAnimation { etat = .chargement }
     Task {
       do {

@@ -7,6 +7,7 @@
    POST clip.php  a=ouvrir  u=<adresse lue>  cartes=<carte.carte…>
                   a=rejoindre s=<joinToken> prenom nom tel [par] [tap]
                   a=carte   c=<carte>
+                  a=avis    s=<joinToken>   (nouveau client parti sur Google : compteur)
                   a=cartes  cartes=<carte.carte…>
 
    Aucune règle ici : tout passe par badge_visite() (badge.php) et
@@ -113,6 +114,18 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
       $rend($r['card'], '', false, $r['quoi']);
 
     case 'carte': $rend(preg_replace('/[^A-Za-z0-9_-]/', '', $txt('c')));
+
+    /* Avis ouvert avant d'avoir une carte : même compteur que carte.php, sans client.
+       Quelques-uns par jour et par réseau : le Wi-Fi du commerce est partagé. */
+    case 'avis':
+      $s = shop_by_join($db, $txt('s'));
+      if (!$s) json_out(['ok' => false, 'error' => 'notfound'], 404);
+      $LOCK = db_lock($s['id']); shop_hydrate($db, $s['id']);
+      if (rate_hit($db, 'avisn:' . $s['id'] . ':' . client_ip(), 5, 86400))
+        foreach ($db['shops'] as $i => $x) if ($x['id'] === $s['id']) $db['shops'][$i]['events'][] = ['at' => now(), 'type' => 'avis'];
+      db_save($db);
+      if ($LOCK) flock($LOCK, LOCK_UN);
+      json_out(['ok' => true]);
 
     case 'cartes':
       $l = []; foreach (cookie_cards() as $c) if ($v = clip_carte($db, $c)) $l[] = $v;
