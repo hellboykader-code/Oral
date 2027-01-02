@@ -1536,7 +1536,14 @@ ne copier ni textes ni dessin). iPhone seulement ; Android garde la page web et 
   et le clip le 2 : avant tout envoi, contrôler que `CFBundleVersion` est IDENTIQUE dans l'IPA
   `production` (Apple refuse sinon).
   **Jamais essayé** sur un vrai iPhone ni avec une vraie puce.
-- **Reste** : 1.0.3 visible sur l'App Store → construction `production` (connexion Apple du
+- **02/01** : 1.0.3 en ligne sur l'App Store ; badge App Store officiel (`app-store.svg`) sur accueil,
+  tarifs et contact (retour arrière : Mac `fidelo-pc/avant-appstore/`).
+- **Version 1.0.5** (versionCode 6) préparée pour les DEUX magasins depuis le même commit : 47 fichiers
+  sur 47 identiques. Écarts voulus seulement : paiement (App Store / Google Play), textes liés, App Clip
+  et bouton « Voir mes cartes » (iPhone). iPhone : Mac `~/Desktop/fidelo-iphone/construire-iphone.command`
+  (dossier `app-1.0.5`), puis `remplir-fiche.command` (`eas metadata:push` remplit aussi la section App Clip).
+  ⚠️ À vérifier dans App Store Connect : expérience avancée `badge.php` et adresse d'essai pour Apple.
+- **Reste** : construction `production` (connexion Apple du
   propriétaire : nouvel identifiant `site.fidelo.merchant.Clip`) → TestFlight → App Store Connect,
   section App Clip : image `store/app-clip-1800x1200.png`, titre 30 caractères, sous-titre 56, expérience avancée sur
   `https://fidelo.site/badge.php` (préfixe : les puces déjà écrites ne changent pas) → vérification.
