@@ -1543,6 +1543,10 @@ ne copier ni textes ni dessin). iPhone seulement ; Android garde la page web et 
   et bouton « Voir mes cartes » (iPhone). iPhone : Mac `~/Desktop/fidelo-iphone/construire-iphone.command`
   (dossier `app-1.0.5`), puis `remplir-fiche.command` (`eas metadata:push` remplit aussi la section App Clip).
   ⚠️ À vérifier dans App Store Connect : expérience avancée `badge.php` et adresse d'essai pour Apple.
+- **Construction 1.0.5, 1er essai (02/01) refusé par Apple** : « relationship with an invalid value » sur
+  l'identifiant `.Clip`. Cause retenue : le droit Wallet (`pass-type-identifiers`), que le portail Apple ne
+  propose pas aux App Clips. Retiré de l'App Clip seulement. Un client déjà inscrit y retrouve sa carte avec
+  le même nom + téléphone (`client_inscrire`, pas de doublon) ; l'app complète garde la lecture du Wallet.
 - **Reste** : construction `production` (connexion Apple du
   propriétaire : nouvel identifiant `site.fidelo.merchant.Clip`) → TestFlight → App Store Connect,
   section App Clip : image `store/app-clip-1800x1200.png`, titre 30 caractères, sous-titre 56, expérience avancée sur

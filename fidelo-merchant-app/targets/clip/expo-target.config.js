@@ -57,8 +57,8 @@ module.exports = (config) => {
     colors: { $accent: '#00d64f', FondClip: '#000000' },
     entitlements: {
       'com.apple.developer.associated-domains': config.ios.associatedDomains,
-      // reconnaître la carte Fidelo déjà rangée dans Wallet (iOS 17 et plus)
-      'com.apple.developer.pass-type-identifiers': config.ios.entitlements['com.apple.developer.pass-type-identifiers'],
+      // Pas de droit Wallet ici : Apple le refuse pour un identifiant d'App Clip (essai du 02/01/2027).
+      // Ajouter une carte au Wallet marche sans lui ; seule la lecture des cartes déjà rangées en dépend.
     },
   };
 };

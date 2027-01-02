@@ -2,8 +2,9 @@ import PassKit
 import SwiftUI
 
 /* Les cartes Fidelo de cet iPhone. L'App Clip ne voit pas les cookies de Safari :
-   c'est la carte rangée dans Wallet qui fait reconnaître un client déjà inscrit,
-   sinon il recevrait une deuxième carte. Lecture dans un App Clip : iOS 17 et plus. */
+   la carte rangée dans Wallet fait reconnaître un client déjà inscrit, dans l'application
+   complète seulement (Apple refuse ce droit à l'App Clip : la liste y est vide). Dans
+   l'App Clip, ce sont le même nom et le même téléphone qui rendent la carte existante. */
 enum FideloWallet {
   private static let prefixe = "pass.site.fidelo"
   private static let cle = "fidelo.cartes"
