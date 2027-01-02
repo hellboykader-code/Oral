@@ -1585,3 +1585,16 @@ Signalé par le propriétaire : ne marchait ni sur ordinateur, ni iPhone, ni And
 - Versions : 1.0.5 = iOS build 8 attendu, Android versionCode 7 (le 6 ne doit pas sortir).
 - Confirmé par le propriétaire (2 janv. 2027) : visage et empreinte marchent partout. Reste : essai réel de
   l'App Clip (application retirée), puis envoi des deux versions en examen.
+
+## App Clip vu sur un vrai iPhone (2 janv. 2027)
+
+- **1.0.5 (8)**, lancé depuis TestFlight avec l'adresse d'une puce « Inscription » : l'écran
+  d'inscription du commerce s'affiche sans Safari, photo du métier comprise. TestFlight met du
+  temps à prendre une adresse ajoutée (« Extrait d'app » → titre saisi, environ 30 min).
+- **Avant la sortie sur l'App Store, une puce ouvre toujours Safari** (TestFlight n'y change rien ;
+  seule exception : Réglages → Développeur → Local Experiences, menu qui demande Xcode). Ce n'est
+  pas un bug. La puce ne se reprogramme pas : même adresse après la publication.
+- Deux puces par commerce : **Inscription** (lien fixe, comptoir) et **Point** (compteur). Un
+  téléphone qui a déjà sa carte voit sa carte, pas le formulaire.
+- Play Store : 1.0.5 (code 7) envoyée à l'examen en production le 02/01/2027. App Store : build 8 à
+  envoyer, publication manuelle ; garder la puce d'essai active pendant la vérification.
