@@ -1560,3 +1560,26 @@ ne copier ni textes ni dessin). iPhone seulement ; Android garde la page web et 
   section App Clip : image `store/app-clip-1800x1200.png`, titre 30 caractères, sous-titre 56, expérience avancée sur
   `https://fidelo.site/badge.php` (préfixe : les puces déjà écrites ne changent pas) → vérification.
 - Limites Apple : 15 Mo décompressés, pas de publicité, pas de compte obligatoire.
+
+## Visage et empreinte — réparés (2 janv. 2027)
+
+Signalé par le propriétaire : ne marchait ni sur ordinateur, ni iPhone, ni Android.
+- **App** : la proposition était affichée par `PinScreen`, démonté à l'instant où `doPin`
+  passait à « authed » → jamais vue ; et `doLogout` effaçait le code mémorisé. Maintenant
+  `AuthContext.preparerBio()` décide AVANT de changer d'écran, `BioScreen` s'affiche à la
+  place de l'espace (code demandé si on ne vient pas de le taper), réglage dans « Mot de
+  passe & code ». Code gardé avec l'id du commerce (`secure.ts`) ; une faute de frappe ne
+  l'efface plus. « Plus tard » = plus redemandé.
+- **Site** : Safari exige un appui juste avant → vrai bouton « Activer », défi demandé
+  d'avance (`waPrepare`). Sans clé enregistrée : code directement, plus de faux scan.
+  `wa_ropts` donne un identifiant PROPRE à l'appareil (le même partout remplaçait la clé de
+  l'iPhone par celle du Mac dans le trousseau iCloud) ; `auth_login` garde la clé et remplace
+  l'ancienne entrée d'appareil ; `wa_off` = désactiver (Réglages).
+- **Essais** : site avec l'authentificateur virtuel de Chromium (CDP `WebAuthn`) ; app
+  exportée pour le web avec de faux modules (`metro.config.js` → `resolveRequest`).
+- **Puce + application installée** : ouvrait Safari, faute d'`applinks`. Ajouté dans
+  `app.json` et `clip_association()` (badge.php, rejoindre.php, /j/*). Il faut une version
+  construite après cette date pour que ça marche ; iOS relit l'association à l'installation.
+- Photo de l'App Clip : `clip_shop()` envoie la photo sans texte (`brand.php?t=photo`) ou
+  celle du métier ; le bandeau avec le nom était coupé par l'iPhone.
+- Versions : 1.0.5 = iOS build 8 attendu, Android versionCode 7 (le 6 ne doit pas sortir).
