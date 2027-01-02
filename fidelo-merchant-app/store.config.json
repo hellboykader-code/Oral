@@ -1,7 +1,7 @@
 {
   "configVersion": 0,
   "apple": {
-    "version": "1.0.3",
+    "version": "1.0.5",
     "copyright": "2026 Fidelo",
     "categories": [
       "BUSINESS",
@@ -32,7 +32,20 @@
         ],
         "marketingUrl": "https://fidelo.site",
         "supportUrl": "https://fidelo.site/contact.php",
-        "privacyPolicyUrl": "https://fidelo.site/confidentialite.php"
+        "privacyPolicyUrl": "https://fidelo.site/confidentialite.php",
+        "releaseNotes": "• Badge NFC : sur iPhone, vos clients approchent leur téléphone du badge et leur carte de fidélité s’ouvre, sans navigateur.\n• Nouvel écran « Badge NFC » dans Réglages : limite de points par jour, désactivation d’un badge, aide.\n• Corrections d’affichage."
+      }
+    },
+    "appClip": {
+      "defaultExperience": {
+        "action": "OPEN",
+        "releaseWithAppStoreVersion": true,
+        "info": {
+          "fr-FR": {
+            "subtitle": "Votre carte de fidélité s’ouvre ici",
+            "headerImage": "store/app-clip-1800x1200.png"
+          }
+        }
       }
     }
   }
