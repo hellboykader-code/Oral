@@ -1610,3 +1610,8 @@ Demandé par le propriétaire : la puce ne doit plus ouvrir directement le formu
 - **Avis sans carte** : `clip.php a=avis s=<joinToken>` → évènement `avis` sans client (5 par jour et
   par réseau), compté dans le bilan mensuel. Jamais de cadeau contre un avis (règles Google).
 - iPhone : demande une construction après la 8 ; ne PAS envoyer la 8 à la vérification.
+- **02/01/2027 : 1.0.5 (build 9) envoyée à la vérification Apple** (dit par le propriétaire), publication
+  manuelle conseillée. Tableau vu sur son iPhone par TestFlight (ouverture directe normale : TestFlight simule
+  la lecture avec l'adresse saisie). Garder le commerce et la puce d'essai actifs jusqu'à la réponse. Après
+  acceptation : publier, puis essayer la vraie puce (carte du système au lieu de Safari).
+- Premier vrai commerce en préparation : kit = puce Inscription + puce Point + affichette + fiche.
