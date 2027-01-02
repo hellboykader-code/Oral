@@ -1,0 +1,9 @@
+s1|Elle vient acheter un croissant. Demain, elle ira peut-être ailleurs.
+s2|Sauf si elle repart avec votre carte de fidélité.
+s3|Elle scanne le code au comptoir. Aucune application à télécharger : sa carte est déjà dans son téléphone.
+s4|À chaque visite, un point de plus.
+s5|Elle repasse dans votre rue ? Sa carte se rappelle à elle.
+s6|Trois semaines sans la voir ? Fidelo lui écrit, tout seul.
+s7|Et le jour de son anniversaire, un point offert.
+s8|Dix points : c'est vous qui offrez. Et elle revient, encore.
+s9|Fidelo, la fidélité qui se cultive. Premier mois offert, sur fidelo point site.

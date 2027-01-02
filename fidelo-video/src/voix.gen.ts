@@ -1,0 +1,1 @@
+export const VOIX: Record<string, number> = {"Crochet": 2.873, "Probleme": 10.658, "Intro": 3.265, "NfcInscription": 5.486, "NfcPoint": 6.322, "Cadeau": 3.37, "MessageStock": 3.918, "Proximite": 4.101, "AvisGoogle": 2.691, "Offre": 6.635};

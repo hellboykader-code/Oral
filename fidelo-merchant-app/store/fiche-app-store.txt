@@ -1,0 +1,108 @@
+Fiche App Store (iPhone) : à copier dans App Store Connect
+===========================================================
+⚠️ Ne jamais citer Google ni Android dans cette fiche (règle Apple 2.3.10).
+
+Nom (30 max) :
+Fidelo – Carte de fidélité
+
+Sous-titre (30 max) :
+Faites revenir vos clients
+
+Texte promotionnel (170 max) :
+Le premier mois est offert, jusqu’à 20 clients. Créez votre carte de fidélité digitale, choisissez vos cadeaux et commencez à scanner.
+
+Mots-clés (100 max) :
+commerce,commerçant,points,récompense,boutique,café,restaurant,boulangerie,salon,QR,tampon,cadeau
+
+Description (4000 max) :
+Fidelo remplace la carte de fidélité en carton de votre commerce par une carte digitale. Vos clients l’ouvrent dans leur téléphone, sans installer d’application. Vous, vous gérez tout depuis Fidelo.
+
+Boulangerie, café, restaurant, salon de coiffure, institut, épicerie, boutique : Fidelo est fait pour les commerces de proximité.
+
+COMMENT ÇA MARCHE
+1. Votre client scanne le QR code de votre commerce et reçoit sa carte.
+2. À chaque passage, vous scannez sa carte et il gagne un point.
+3. Quand il a assez de points, il débloque le cadeau que vous avez choisi.
+
+CE QUE VOUS POUVEZ FAIRE
+• Scanner la carte d’un client et ajouter un point en quelques secondes
+• Ajouter un client à la main, même sans son téléphone
+• Choisir vos cadeaux et le nombre de points nécessaires
+• Voir vos clients, leurs points et leurs visites
+• Suivre vos passages et vos cadeaux dans les statistiques
+• Envoyer un message à vos clients
+• Relancer les clients qui ne viennent plus
+• Offrir un bonus de bienvenue et un point d’anniversaire
+• Afficher votre logo sur la carte de vos clients
+• Partager le menu de votre restaurant
+• Continuer à scanner sans réseau : les points sont ajoutés au retour de la connexion
+
+SIMPLE ET PROTÉGÉ
+• Accès par e-mail et mot de passe, puis code à 4 chiffres, Face ID ou Touch ID
+• Données transmises de façon chiffrée
+• Aucune publicité dans l’application
+• Suppression du compte à tout moment depuis l’application
+
+FORMULES
+Le premier mois est offert, jusqu’à 20 clients. Pour continuer après ce mois ou au-delà de 20 clients, choisissez une formule dans l’application : Mensuel ou Annuel (abonnements), ou À vie (paiement unique). Le prix est affiché avant l’achat.
+Le paiement est prélevé sur votre compte Apple à la confirmation. Les abonnements se renouvellent automatiquement, sauf résiliation au moins 24 heures avant la fin de la période en cours. Vous pouvez les gérer et les résilier dans les réglages de votre compte Apple.
+
+Fidelo est destiné aux commerçants. Vos clients n’ont pas besoin d’installer cette application.
+
+Conditions d’utilisation : https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Politique de confidentialité : https://fidelo.site/confidentialite.php
+
+-----------------------------------------------------------
+URL d’assistance : https://fidelo.site/contact.php
+URL marketing : https://fidelo.site
+Politique de confidentialité : https://fidelo.site/confidentialite.php
+Catégorie : Économie et entreprise (Business) ; secondaire : Productivité
+Copyright : 2026 Fidelo
+Langue principale : Français (France)
+Identifiant du lot (bundle ID) : site.fidelo.merchant
+UGS (SKU) : fidelo-merchant
+Classification par âge : « Messagerie et chat » = Oui (messages du commerce à ses clients) ; tout le reste « Aucun / Non ». Résultat obtenu : 4+
+Captures iPhone 6,9 pouces : store/captures-iphone/iphone-1.png à iphone-6.png (1320 × 2868)
+
+-----------------------------------------------------------
+ACHATS INTÉGRÉS
+Capture à joindre à chacun des trois : store/captures-iphone/achats-controle.png
+
+Groupe d’abonnements : Formules Fidelo (niveau 1 : Annuel, niveau 2 : Mensuel)
+
+1) Abonnement 1 mois          Identifiant : fidelo_mensuel     Prix : 29 €
+   Nom affiché : Fidelo Mensuel
+   Description : Clients illimités, renouvelé chaque mois
+2) Abonnement 1 an            Identifiant : fidelo_annuel      Prix : 250 €
+   Nom affiché : Fidelo Annuel
+   Description : Clients illimités, renouvelé chaque année
+3) Achat non consommable      Identifiant : fidelo_avie        Prix : 439,99 € (prix de lancement choisi par le propriétaire, 525 € ensuite)
+   Nom affiché : Fidelo À vie
+   Description : Un seul paiement, clients illimités
+Partage familial : non pour les trois. Si le prix exact n’existe pas, prendre le plus proche.
+
+-----------------------------------------------------------
+CONFIDENTIALITÉ DE L’APP
+Suivi publicitaire (tracking) : NON.
+Données collectées, toutes « liées à l’identité », usage « Fonctionnalité de l’app » :
+• Nom                          (commerçant et ses clients)
+• Adresse e-mail               (commerçant)
+• Numéro de téléphone          (clients, facultatif)
+• Adresse physique             (adresse du commerce)
+• Photos ou vidéos             (logo, photo du commerce et photos du menu choisis par le commerçant)
+• Autre contenu utilisateur    (cadeaux, menu, messages, anniversaire des clients)
+• Historique des achats        (formule Fidelo)
+• Identifiant de l’utilisateur (compte du commerce)
+• Identifiant de l’appareil    (appareils de confiance du commerçant)
+La caméra lit seulement le QR code : aucune image n’est enregistrée.
+Face ID reste dans l’iPhone : rien n’est envoyé.
+
+-----------------------------------------------------------
+CHIFFREMENT : l’app n’utilise que HTTPS. Déjà déclaré dans l’app, aucune question ne devrait s’afficher.
+
+-----------------------------------------------------------
+NOTES POUR LE CONTRÔLE (coller dans « Notes »)
+Compte de démonstration : à saisir dans les cases prévues par Apple, jamais dans ce fichier.
+⚠️ Ce compte doit être en « Mois offert » (pas « À vie ») pour que les achats soient visibles.
+
+Texte à jour : store/reponse-apple.txt, « TEXTE 2 » (demande d'informations d'Apple du 30/12/2026).

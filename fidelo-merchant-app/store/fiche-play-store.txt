@@ -1,0 +1,42 @@
+Nom de l'appli (30 max) :
+Fidelo – Carte de fidélité
+
+Description courte (80 max) :
+La carte de fidélité digitale de votre commerce. Faites revenir vos clients.
+
+Description complète (4000 max) :
+Fidelo remplace la carte de fidélité en carton de votre commerce par une carte digitale. Vos clients l'ouvrent dans leur téléphone, sans installer d'application. Vous, vous gérez tout depuis Fidelo.
+
+Boulangerie, café, restaurant, salon de coiffure, institut, épicerie, boutique : Fidelo est fait pour les commerces de proximité.
+
+COMMENT ÇA MARCHE
+1. Votre client scanne le QR code de votre commerce et reçoit sa carte.
+2. À chaque passage, vous scannez sa carte et il gagne un point.
+3. Quand il a assez de points, il débloque le cadeau que vous avez choisi.
+
+CE QUE VOUS POUVEZ FAIRE
+• Scanner la carte d'un client et ajouter un point en quelques secondes
+• Ajouter un client à la main, même sans son téléphone
+• Choisir vos cadeaux et le nombre de points nécessaires
+• Voir vos clients, leurs points et leurs visites
+• Suivre vos passages et vos cadeaux dans les statistiques
+• Envoyer un message à vos clients
+• Relancer les clients qui ne viennent plus
+• Offrir un bonus de bienvenue et un point d'anniversaire
+• Afficher votre logo sur la carte de vos clients
+• Partager le menu de votre restaurant
+• Continuer à scanner sans réseau : les points sont ajoutés au retour de la connexion
+
+SIMPLE ET PROTÉGÉ
+• Accès par e-mail et mot de passe, puis code à 4 chiffres ou empreinte
+• Données transmises de façon chiffrée
+• Aucune publicité dans l'application
+• Suppression du compte à tout moment depuis l'application
+
+FORMULES
+Le premier mois est offert, jusqu'à 20 clients. Pour continuer après ce mois ou au-delà de 20 clients, choisissez une formule payante dans l'application. Le prix est affiché avant l'achat. Les abonnements se renouvellent automatiquement et se résilient à tout moment dans Google Play.
+
+BESOIN D'AIDE ?
+Écrivez-nous depuis l'application ou sur https://fidelo.site
+
+Fidelo est destiné aux commerçants. Vos clients n'ont pas besoin d'installer cette application.
