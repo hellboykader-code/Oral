@@ -8,7 +8,7 @@ import { colors, fonts, spacing } from '../theme/theme';
 
 /* iPhone : les codes promo passent par l'App Store, l'app ne prend que le code parrain (règle Apple 3.1.1). */
 const IOS = Platform.OS === 'ios';
-const TYPES = ['Café', 'Restaurant', 'Boulangerie', 'Salon', 'Commerce'];
+const TYPES = ['Café', 'Restaurant', 'Boulangerie', 'Boucherie', 'Salon', 'Commerce'];
 
 const ERROR_LABELS: Record<string, string> = {
   owner: 'Indiquez votre nom.',

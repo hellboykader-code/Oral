@@ -53,8 +53,8 @@ $old = fn($k) => e(is_string($_POST[$k] ?? '') ? ($_POST[$k] ?? '') : '');
 /* Carte essayée sur la page d'accueil : nom et couleur arrivent dans le lien. */
 $nomEssai = $_POST['name'] ?? ($_GET['nom'] ?? ''); $nomEssai = is_string($nomEssai) ? mb_substr(trim($nomEssai), 0, 60) : '';
 $couleur = couleur_ok($_POST['couleur'] ?? ($_GET['couleur'] ?? ''));
-$types = ['Café','Restaurant','Boulangerie','Salon','Commerce'];
-$te = ['Café'=>'☕','Restaurant'=>'🍽️','Boulangerie'=>'🥐','Salon'=>'💈','Commerce'=>'🛍️'];
+$types = SHOP_TYPES;
+$te = ['Café'=>'☕','Restaurant'=>'🍽️','Boulangerie'=>'🥐','Boucherie'=>'🥩','Salon'=>'💈','Commerce'=>'🛍️'];
 $curType = $_POST['type'] ?? 'Café';
 ?>
 <!doctype html><html lang="fr"><head>

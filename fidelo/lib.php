@@ -569,7 +569,7 @@ function email_ok(string $m): bool {
   return strlen($m) <= 120 && filter_var($m, FILTER_VALIDATE_EMAIL) !== false
     && preg_match('/^[a-z0-9_][a-z0-9._%+\-]*@(?:[a-z0-9\-]+\.)+[a-z]{2,24}$/i', $m) === 1;
 }
-const SHOP_TYPES = ['Café', 'Restaurant', 'Boulangerie', 'Salon', 'Commerce'];
+const SHOP_TYPES = ['Café', 'Restaurant', 'Boulangerie', 'Boucherie', 'Salon', 'Commerce'];
 const PASS_MIN = 8;
 /* Codes et mots de passe que tout le monde essaie en premier. */
 function pin_weak(string $pin): bool {
@@ -1288,6 +1288,7 @@ function brand_colors(array $shop): array {
     'Café'        => ['#5B3A1E', '#A8763F'],
     'Restaurant'  => ['#7A2E2E', '#C06A4A'],
     'Boulangerie' => ['#8A5A12', '#D9A441'],
+    'Boucherie'   => ['#5E1220', '#C2474C'],
     'Salon'       => ['#3B2A55', '#8A6FB0'],
     'Commerce'    => ['#123B4A', '#3E8FA3'],
   ];

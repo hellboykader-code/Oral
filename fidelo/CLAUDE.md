@@ -1615,3 +1615,11 @@ Demandé par le propriétaire : la puce ne doit plus ouvrir directement le formu
   la lecture avec l'adresse saisie). Garder le commerce et la puce d'essai actifs jusqu'à la réponse. Après
   acceptation : publier, puis essayer la vraie puce (carte du système au lieu de Safari).
 - Premier vrai commerce en préparation : kit = puce Inscription + puce Point + affichette + fiche.
+
+## Métier « Boucherie » (2 janv. 2027, demandé par le premier commerce)
+
+`SHOP_TYPES` (lib.php) est la seule liste ; inscription et console la relisent. Ajouter un métier =
+`SHOP_TYPES`, `brand_colors`, `gw_color`, émoji dans inscription.php et console.php (2 endroits),
+`AW_METIERS` **à la fin**, `media/wallet-<nom>.jpg` (1125×432, Unsplash) et une colonne à la fin de
+`wallet-tampons.png` (colonne 5 = cadeau, d'où le `if ($c >= 5) $c++`). Envoyer les images AVANT le PHP.
+Dans l'app, « Boucherie » apparaît à l'inscription à la prochaine version.

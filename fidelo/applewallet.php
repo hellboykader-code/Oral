@@ -192,7 +192,7 @@ function aw_entete(array $shop, int $k): ?string {
 /* Bandeau : photo du commerce (sinon du métier) fondue dans la couleur de la carte, puis un tampon
    par point jusqu'au prochain cadeau ; le dernier, doré, est le cadeau (barre
    au-delà de 20). media/wallet-tampons.png : cases de 256, disque de 200 ;
-   ligne 0 obtenus, ligne 1 à gagner ; colonnes = métiers puis cadeau. */
+   ligne 0 obtenus, ligne 1 à gagner ; colonnes = 5 métiers, cadeau, puis les métiers ajoutés. */
 /* Photo du commerce (facultative) : déjà recadrée au format du bandeau. Elle
    remplace la photo du métier, ici et sur le bandeau Google Wallet (brand.php). */
 function aw_photo(string $sid): string { return DATA_DIR . '/brand/' . preg_replace('/[^A-Za-z0-9_-]/', '', $sid) . '-photo.jpg'; }
@@ -216,11 +216,12 @@ function aw_apercu(array $shop): string {
   $im = @imagecreatefromstring((string)aw_strip($shop, intdiv($but + 1, 2), $but, 2)); if (!$im) return '';
   ob_start(); imagejpeg($im, null, 86); return 'data:image/jpeg;base64,' . base64_encode((string)ob_get_clean());
 }
-const AW_METIERS = ['Café' => 'cafe', 'Restaurant' => 'restaurant', 'Boulangerie' => 'boulangerie', 'Salon' => 'salon', 'Commerce' => 'commerce'];
+const AW_METIERS = ['Café' => 'cafe', 'Restaurant' => 'restaurant', 'Boulangerie' => 'boulangerie', 'Salon' => 'salon', 'Commerce' => 'commerce',
+  'Boucherie' => 'boucherie'];   // nouveau métier : toujours à la fin (ordre des colonnes de wallet-tampons.png)
 function aw_strip(array $shop, int $pts, int $but, int $k): ?string {
   if (!function_exists('imagecreatefromjpeg')) return null;
   $W = 375 * $k; $H = 144 * $k; $t = aw_tons($shop); $M = __DIR__ . '/media/wallet-';
-  $type = isset(AW_METIERS[$shop['type'] ?? '']) ? $shop['type'] : 'Commerce'; $c = (int)array_search($type, array_keys(AW_METIERS), true);
+  $type = isset(AW_METIERS[$shop['type'] ?? '']) ? $shop['type'] : 'Commerce'; $c = (int)array_search($type, array_keys(AW_METIERS), true); if ($c >= 5) $c++;   // colonne 5 = cadeau
   $im = imagecreatetruecolor($W, $H); imagefill($im, 0, 0, imagecolorallocate($im, ...$t['fond']));
   $sien = aw_photo((string)$shop['id']);
   $ph = is_file($sien) ? @imagecreatefromjpeg($sien) : false;

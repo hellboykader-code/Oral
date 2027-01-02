@@ -469,7 +469,7 @@ if ($a !== '') {
         json_out(['ok'=>false,'error'=>'exists'],400);
     $sh['name'] = $name; $sh['email'] = $email;
     $t = trim($_POST['type'] ?? '');
-    if (in_array($t, ['Café','Restaurant','Boulangerie','Salon','Commerce'], true)) $sh['type'] = $t;
+    if (in_array($t, SHOP_TYPES, true)) $sh['type'] = $t;
     $sh['brandAt'] = now();                            // logo/bandeau à régénérer
     foreach (glob(__DIR__ . '/data/brand/' . $sh['id'] . '-*-*.png') ?: [] as $f) @unlink($f);
     db_save($db);
@@ -790,7 +790,7 @@ $planActifs = ['mensuel'=>0,'annuel'=>0,'avie'=>0,'decouverte'=>0];
 foreach ($actifs as $s) $planActifs[plan_of($s)]++;
 $mrr = 0; foreach ($actifs as $s) $mrr += shop_mrr($s);
 $avieTotal = $planActifs['avie'] * TARIFS['avie'];
-$te = ['Café'=>'☕','Restaurant'=>'🍽️','Boulangerie'=>'🥐','Salon'=>'💈','Commerce'=>'🛍️'];
+$te = ['Café'=>'☕','Restaurant'=>'🍽️','Boulangerie'=>'🥐','Boucherie'=>'🥩','Salon'=>'💈','Commerce'=>'🛍️'];
 $stl = ['active'=>'Actif','trial'=>'Essai','impaye'=>'Impayé','annule'=>'Annulé'];
 $pll = ['decouverte'=>'Mois offert ('.PLAN_FREE_MAX.' max)','mensuel'=>'Mensuel','annuel'=>'Annuel','avie'=>'À vie'];
 function ini2($n){return strtoupper(mb_substr(preg_replace('/\s+/','',$n),0,2));}
@@ -1363,7 +1363,7 @@ $('#outBtn').onclick=async()=>{
 /* ---- Fiche commerce : tout ce que le propriétaire peut faire ---- */
 const SHOPS=<?= json_encode(array_map(fn($s)=>['id'=>$s['id'],'name'=>$s['name'],'type'=>$s['type']??'Commerce',
   'email'=>$s['email'],'status'=>$s['status']??'trial','clients'=>(int)($s['nClients'] ?? 0)], $shops), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
-const TYPES=['Café','Restaurant','Boulangerie','Salon','Commerce'];
+const TYPES=<?= json_encode(SHOP_TYPES, JSON_UNESCAPED_UNICODE) ?>;
 /* ---- Badges NFC d'un commerce ----
    « Point » = NTAG 424 DNA en mode SUN (URL signée à chaque lecture, non
    rejouable) ou NTAG213 avec compteur (lien rejoué refusé, mais non signé). « Inscription » = n'importe quelle puce NFC (lien fixe). */
@@ -1508,7 +1508,7 @@ $$('.del').forEach(b=>b.onclick=()=>{const sh=SHOPS.find(x=>x.id===b.dataset.id)
 function escH(x){return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 $$('.opn').forEach(b=>b.onclick=()=>openShop(b.dataset.id));
 
-let nt='Café';const TE={'Café':'☕','Restaurant':'🍽️','Boulangerie':'🥐','Salon':'💈','Commerce':'🛍️'};
+let nt='Café';const TE={'Café':'☕','Restaurant':'🍽️','Boulangerie':'🥐','Boucherie':'🥩','Salon':'💈','Commerce':'🛍️'};
 $('#addBtn').onclick=()=>{nt='Café';
   $('#dlg').innerHTML=`<h3>Nouveau commerce</h3><div class="sub">Le gérant définira son mot de passe via le lien d'installation. Premier mois offert, <?= PLAN_FREE_MAX ?> clients au maximum.</div>
    <label>Nom</label><input class="inp" id="nn" placeholder="Ex. Le Bon Café">
