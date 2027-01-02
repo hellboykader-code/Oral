@@ -1547,6 +1547,10 @@ ne copier ni textes ni dessin). iPhone seulement ; Android garde la page web et 
   l'identifiant `.Clip`. Cause retenue : le droit Wallet (`pass-type-identifiers`), que le portail Apple ne
   propose pas aux App Clips. Retiré de l'App Clip seulement. Un client déjà inscrit y retrouve sa carte avec
   le même nom + téléphone (`client_inscrire`, pas de doublon) ; l'app complète garde la lecture du Wallet.
+- **2e essai (02/01)** : « parentBundleId is required » = défaut connu d'eas-cli (issue 2262), il ne sait pas
+  activer Associated Domains sur un App Clip. Solution : case cochée à la main sur le portail Apple
+  (identifiant `.Clip`) + `EXPO_NO_CAPABILITY_SYNC=1` dans `construire-iphone.command`. Conséquence : tout
+  NOUVEAU droit Apple de l'app devra aussi être coché à la main sur le portail.
 - **Reste** : construction `production` (connexion Apple du
   propriétaire : nouvel identifiant `site.fidelo.merchant.Clip`) → TestFlight → App Store Connect,
   section App Clip : image `store/app-clip-1800x1200.png`, titre 30 caractères, sous-titre 56, expérience avancée sur
