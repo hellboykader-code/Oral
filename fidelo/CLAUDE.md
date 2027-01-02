@@ -1583,3 +1583,5 @@ Signalé par le propriétaire : ne marchait ni sur ordinateur, ni iPhone, ni And
 - Photo de l'App Clip : `clip_shop()` envoie la photo sans texte (`brand.php?t=photo`) ou
   celle du métier ; le bandeau avec le nom était coupé par l'iPhone.
 - Versions : 1.0.5 = iOS build 8 attendu, Android versionCode 7 (le 6 ne doit pas sortir).
+- Confirmé par le propriétaire (2 janv. 2027) : visage et empreinte marchent partout. Reste : essai réel de
+  l'App Clip (application retirée), puis envoi des deux versions en examen.
