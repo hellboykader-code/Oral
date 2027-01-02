@@ -864,7 +864,11 @@ function auth_login(array &$db, string $email, string $pass): array {
   $dev = tok(24);
   $ref = &shop_ref($db, $s['id']);
   $ref['devices'] = $ref['devices'] ?? [];
-  $ref['devices'][$dev] = ['at' => now(), 'ip' => client_ip()];
+  /* Même navigateur qui se reconnecte : il remplace son ancienne entrée et garde
+     sa clé visage / empreinte, sinon elle était perdue à chaque mot de passe. */
+  $avant = (string)($_COOKIE['fidelo_dev'] ?? ''); $cles = [];
+  if ($connu) { $cles = $ref['devices'][$avant]['creds'] ?? []; unset($ref['devices'][$avant]); }
+  $ref['devices'][$dev] = ['at' => now(), 'ip' => client_ip()] + ($cles ? ['creds' => $cles] : []);
   if (count($ref['devices']) > 12) $ref['devices'] = array_slice($ref['devices'], -12, null, true);
   $ref['lastLogin'] = now();
   shop_session_open($ref, $dev);

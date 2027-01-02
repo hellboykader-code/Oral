@@ -12,7 +12,8 @@
       "supportsTablet": false,
       "bundleIdentifier": "site.fidelo.merchant",
       "associatedDomains": [
-        "appclips:fidelo.site"
+        "appclips:fidelo.site",
+        "applinks:fidelo.site"
       ],
       "entitlements": {
         "com.apple.developer.pass-type-identifiers": [
@@ -61,7 +62,7 @@
     },
     "android": {
       "package": "site.fidelo.merchant",
-      "versionCode": 6,
+      "versionCode": 7,
       "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#000000",

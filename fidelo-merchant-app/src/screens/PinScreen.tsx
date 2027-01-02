@@ -1,12 +1,11 @@
 import * as Haptics from 'expo-haptics';
-import * as LocalAuthentication from 'expo-local-authentication';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
-import { Button, Icon, Screen, Sub, Title } from '../components/ui';
+import { Icon, Screen } from '../components/ui';
 import { Logo } from '../components/Logo';
 import { colors, fonts, spacing } from '../theme/theme';
-import { cachePinForBiometrics, getCachedPin } from '../storage/secure';
+import { Bio, bioDuTelephone, getCachedPin, reconnaitre } from '../storage/secure';
 
 const ERROR_LABELS: Record<string, string> = {
   bad: 'Code incorrect.',
@@ -20,58 +19,37 @@ export default function PinScreen() {
   const [digits, setDigits] = useState('');
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [bioAvailable, setBioAvailable] = useState(false);
-  const [askToSaveBio, setAskToSaveBio] = useState<string | null>(null);
-
-  useEffect(() => {
-    (async () => {
-      const hw = await LocalAuthentication.hasHardwareAsync();
-      const enrolled = hw ? await LocalAuthentication.isEnrolledAsync() : false;
-      const cached = await getCachedPin();
-      setBioAvailable(hw && enrolled && !!cached);
-    })();
-  }, []);
+  const [bio, setBio] = useState<Bio | null>(null);
 
   const submitPin = useCallback(
-    async (pin: string, fromBio = false) => {
+    async (pin: string, parBio = false) => {
       setLoading(true);
       setErr(null);
-      const r = await doPin(pin);
+      const r = await doPin(pin, parBio);
       setLoading(false);
-      if (!r.ok) {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-        setErr(ERROR_LABELS[r.error ?? ''] ?? 'Erreur.');
-        setDigits('');
-        return;
-      }
-      if (fromBio) return;
-      const hw = await LocalAuthentication.hasHardwareAsync();
-      const enrolled = hw ? await LocalAuthentication.isEnrolledAsync() : false;
-      const cached = await getCachedPin();
-      if (hw && enrolled && !cached) setAskToSaveBio(pin);
+      if (r.ok) return; // l'écran est déjà remplacé par l'espace commerçant
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      setErr(parBio && r.error === 'bad' ? 'Votre code a changé : tapez le nouveau.' : ERROR_LABELS[r.error ?? ''] ?? 'Erreur.');
+      setDigits('');
+      if (parBio && r.error === 'bad') setBio(null);
     },
     [doPin]
   );
 
-  const unlockWithBiometrics = useCallback(async () => {
-    const result = await LocalAuthentication.authenticateAsync({
-      promptMessage: 'Déverrouiller Fidelo',
-      cancelLabel: 'Utiliser le code',
-    });
-    if (result.success) {
-      const pin = await getCachedPin();
-      if (pin) await submitPin(pin, true);
-    }
+  const ouvrirParBio = useCallback(async () => {
+    const garde = await getCachedPin();
+    if (garde && (await reconnaitre('Ouvrir votre espace Fidelo'))) await submitPin(garde.pin, true);
   }, [submitPin]);
 
+  // à l'arrivée sur l'écran seulement : proposer tout de suite le visage ou l'empreinte
   useEffect(() => {
-    if (!bioAvailable) return;
     void (async () => {
-      await unlockWithBiometrics();
+      const b = (await getCachedPin()) ? await bioDuTelephone() : null;
+      setBio(b);
+      if (b) await ouvrirParBio();
     })();
-    // seulement à l'arrivée sur l'écran, pas à chaque frappe
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bioAvailable]);
+  }, []);
 
   const press = (d: string) => {
     if (digits.length >= 4 || loading) return;
@@ -81,36 +59,6 @@ export default function PinScreen() {
     if (next.length === 4) submitPin(next);
   };
   const backspace = () => setDigits((d) => d.slice(0, -1));
-
-  if (askToSaveBio) {
-    return (
-      <Screen
-        dock={
-          <>
-            <Button
-              title="Activer"
-              icon="finger-print"
-              onPress={async () => {
-                await cachePinForBiometrics(askToSaveBio);
-                setAskToSaveBio(null);
-              }}
-            />
-            <Button title="Plus tard" variant="ghost" onPress={() => setAskToSaveBio(null)} />
-          </>
-        }
-      >
-        <View style={{ flex: 1, justifyContent: 'center' }}>
-          <View style={{ alignItems: 'center', marginBottom: spacing(8) }}>
-            <View style={{ width: 120, height: 120, borderRadius: 60, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="finger-print" size={60} color={colors.accentInk} />
-            </View>
-          </View>
-          <Title style={{ textAlign: 'center' }}>Déverrouillage{'\n'}rapide ?</Title>
-          <Sub style={{ textAlign: 'center' }}>La prochaine fois, votre empreinte ou votre visage suffira sur ce téléphone.</Sub>
-        </View>
-      </Screen>
-    );
-  }
 
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
@@ -137,9 +85,9 @@ export default function PinScreen() {
             <Text style={styles.keyText}>{d}</Text>
           </Pressable>
         ))}
-        {bioAvailable ? (
-          <Pressable style={({ pressed }) => [styles.key, pressed && styles.keyPressed]} onPress={unlockWithBiometrics} accessibilityLabel="Visage ou empreinte">
-            <Icon name="finger-print" size={34} color={colors.accent} />
+        {bio ? (
+          <Pressable style={({ pressed }) => [styles.key, pressed && styles.keyPressed]} onPress={ouvrirParBio} accessibilityLabel={`Ouvrir avec ${bio.nom}`}>
+            <Icon name={bio.icone} size={34} color={colors.accent} />
           </Pressable>
         ) : (
           <View style={styles.key} />

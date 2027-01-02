@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { Icon, type IconName } from '../components/ui';
 import LoginScreen from '../screens/LoginScreen';
 import SignupScreen from '../screens/SignupScreen';
+import BioScreen from '../screens/BioScreen';
 import PinScreen from '../screens/PinScreen';
 import DashboardScreen from '../screens/DashboardScreen';
 import ScanScreen from '../screens/ScanScreen';
@@ -135,7 +136,7 @@ function AuthedStack() {
 }
 
 export default function RootNavigator() {
-  const { status } = useAuth();
+  const { status, offreBio, fermerOffreBio } = useAuth();
 
   /* Une puce ou un QR de commerce ouvre l'espace client, connecté ou non : une fois
      l'application installée, iOS lui envoie les lectures destinées à l'App Clip. */
@@ -158,7 +159,7 @@ export default function RootNavigator() {
       {status === 'needLogin' && <LoginScreen />}
       {status === 'needSignup' && <SignupScreen />}
       {status === 'needPin' && <PinScreen />}
-      {status === 'authed' && <AuthedStack />}
+      {status === 'authed' && (offreBio ? <BioScreen pin={offreBio.pin} onFini={fermerOffreBio} /> : <AuthedStack />)}
     </NavigationContainer>
   );
 }

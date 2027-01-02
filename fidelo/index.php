@@ -142,7 +142,7 @@ background:radial-gradient(70% 45% at 78% 8%,rgba(0,214,79,.18),transparent 60%)
       <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span><div class="scanbar"></div>
       <svg class="fico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="9" cy="11" r=".6" fill="currentColor"/><circle cx="15" cy="11" r=".6" fill="currentColor"/><path d="M9.4 15.2s1 1 2.6 1 2.6-1 2.6-1"/></svg>
     </div>
-    <h2>Déverrouillage par le visage</h2><p class="hint">Regardez votre écran pour ouvrir votre espace.</p>
+    <h2 id="faceT">Ouvrir votre espace</h2><p class="hint" id="faceHint" role="status">Regardez votre écran pour ouvrir votre espace.</p>
     <button class="big-btn" id="faceBtn">Déverrouiller</button>
     <button class="link" id="toPin">Utiliser le code à 4 chiffres</button>
   </div>
@@ -288,32 +288,66 @@ let WA_READY=false;
 const b64uBuf=s=>{const p='='.repeat((4-s.length%4)%4);const b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...b].map(c=>c.charCodeAt(0)));};
 const bufB64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
 const bufB64u=b=>bufB64(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-async function faceAuth(){
-  if(!window.PublicKeyCredential)return false;
-  const o=await api('wa_aopts');if(!o.ok)return false;
+/* Nom que l'utilisateur connaît, selon l'appareil. */
+const UA=navigator.userAgent,IPAD=/Mac/.test(UA)&&navigator.maxTouchPoints>1;
+const BIO=/iPhone|iPad/.test(UA)||IPAD?'Face ID / Touch ID':/Mac/.test(UA)?'Touch ID':/Windows/.test(UA)?'Windows Hello':'l\'empreinte ou le visage';
+const waPeut=async()=>!!window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(()=>false);
+/* Le défi est demandé d'avance : Safari n'ouvre Face ID que si l'appel suit
+   immédiatement l'appui sur le bouton. */
+let WA_OPT=null,WA_STOP=null;
+async function waPrepare(){const o=await api('wa_aopts');WA_OPT=o.ok?o:null;return o;}
+async function faceAuth(){          // '' = ouvert, sinon le motif à afficher
+  const o=WA_OPT||await waPrepare();WA_OPT=null;
+  if(!o.ok)return o.error==='nocred'?'nocred':errTxt(o);
+  let msg='Non reconnu. Réessayez ou utilisez votre code.';
   try{
-    const as=await navigator.credentials.get({publicKey:{challenge:b64uBuf(o.challenge),rpId:o.rpId,timeout:60000,
+    WA_STOP=new AbortController();
+    const as=await navigator.credentials.get({signal:WA_STOP.signal,publicKey:{challenge:b64uBuf(o.challenge),rpId:o.rpId,timeout:60000,
       userVerification:'required',allowCredentials:o.allow.map(c=>({type:'public-key',id:b64uBuf(c.id)}))}});
     const r=await api('wa_auth',{id:bufB64u(as.rawId),authData:bufB64(as.response.authenticatorData),
       clientData:bufB64(as.response.clientDataJSON),sig:bufB64(as.response.signature)});
-    if(r.ok){SHOP=r.shop;$('#lock').style.display='none';enterApp();return true;}
+    if(r.ok){SHOP=r.shop;WA_READY=true;$('#lock').style.display='none';enterApp();return '';}
+    if(r.error==='locked')msg='Trop d\'essais. Utilisez votre code.';else if(r.error==='net')msg=ERR.net;
   }catch(e){}
-  return false;
+  waPrepare();
+  return msg;
 }
-async function offerFace(){
-  try{ if(!window.PublicKeyCredential)return;
-    if(!(await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(()=>false)))return;
-    if(!confirm('Activer le déverrouillage par le visage / l\'empreinte sur cet appareil ?'))return;
-    const o=await api('wa_ropts');if(!o.ok)return;
+/* Propose d'activer le visage / l'empreinte. Un vrai bouton (et pas une fenêtre
+   « confirm ») : sans appui juste avant, Safari refuse sans rien afficher. */
+const ouvert=()=>$('#sheet').classList.contains('on');
+async function offerFace(force){
+  if(!force&&(WA_READY||ouvert()||/[?&](paid|kit)=/.test(location.search)||localStorage.getItem('fidelo_bio_non')))return;
+  if(!await waPeut()){if(force)toast('Aucun visage ni empreinte enregistré sur cet appareil, ou navigateur incompatible');return;}
+  const o=await api('wa_ropts');
+  if(!o.ok){if(force)toast(o.error==='nodevice'?'Reconnectez-vous d\'abord avec votre mot de passe':errTxt(o));return;}
+  if(o.deja){WA_READY=true;if(force)toast('✓ Déjà activé');return;}
+  if(!force&&ouvert())return;
+  sheet(`<h3 style="font-size:20px">Ouvrir avec ${BIO} ?</h3>
+    <p style="font-size:14px;color:var(--muted);margin:8px 0 4px;line-height:1.5">La prochaine fois, plus besoin de taper votre code sur cet appareil. Votre visage et votre empreinte restent dans l'appareil : Fidelo ne les reçoit jamais.</p>
+    <div id="waMsg" role="status" style="font-size:13px;color:#ff5a4f;margin-top:8px"></div>
+    <button class="btn btn-p" id="waOui" style="width:100%;margin-top:12px">Activer</button>
+    <button class="btn btn-g" id="waNon" style="width:100%;margin-top:8px">Plus tard</button>`);
+  $('#waNon').onclick=()=>{localStorage.setItem('fidelo_bio_non','1');closeSheet();if(!force)toast('Vous pourrez l\'activer dans les réglages');};
+  $('#waOui').onclick=()=>waActive(o);
+}
+async function waActive(o){
+  const b=$('#waOui'),dit=t=>{const m=$('#waMsg');if(m)m.textContent=t;};b.disabled=true;dit('');
+  let er='Échec de l\'activation. Réessayez.';
+  try{
     const cred=await navigator.credentials.create({publicKey:{challenge:b64uBuf(o.challenge),rp:{id:o.rpId,name:'Fidelo'},
       user:{id:b64uBuf(o.userId),name:o.userName,displayName:o.userName},
       pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
       authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'},timeout:60000,attestation:'none'}});
     const pub=cred.response.getPublicKey?cred.response.getPublicKey():null;
-    if(!pub){toast('Biométrie non disponible ici');return;}
-    const r=await api('wa_reg',{id:bufB64u(cred.rawId),pub:bufB64(pub),clientData:bufB64(cred.response.clientDataJSON)});
-    toast(r.ok?'✅ Visage / empreinte activé':'Échec de l\'activation');
-  }catch(e){/* annulé */}
+    if(!pub)er='Navigateur trop ancien : mettez-le à jour.';
+    else{
+      const r=await api('wa_reg',{id:bufB64u(cred.rawId),pub:bufB64(pub),clientData:bufB64(cred.response.clientDataJSON)});
+      if(r.ok){WA_READY=true;localStorage.removeItem('fidelo_bio_non');closeSheet();toast('✓ Activé : la prochaine fois, ouvrez avec '+BIO);return;}
+      er=errTxt(r,er);
+    }
+  }catch(e){if(e&&e.name==='NotAllowedError')er='Activation annulée. Appuyez sur « Activer » pour réessayer.';}
+  const n=await api('wa_ropts');if(n.ok)Object.assign(o,n);      // défi neuf pour l'essai suivant
+  if($('#waOui'))$('#waOui').disabled=false;dit(er);
 }
 
 /* ---------------- BOOT ---------------- */
@@ -322,27 +356,30 @@ async function offerFace(){
   if(me.csrf)CSRF=me.csrf; WA_READY=!!me.waReady;
   if(me.shop){$('#lShop').textContent=me.shop.name;$('#lIc').textContent=initials(me.shop.name);}
   if(me.auth){SHOP=me.shop;enterApp();}
-  else{lockShow((me.deviceKnown||WA_READY)?'lFace':'lPass');if(me.deviceKnown||WA_READY)setTimeout(runFace,500);}
+  else{
+    if(WA_READY&&!await waPeut())WA_READY=false;
+    $('#kFace').style.visibility=WA_READY?'':'hidden';        // jamais de bouton visage qui ne fait rien
+    lockShow(WA_READY?'lFace':me.deviceKnown?'lPin':'lPass');
+    if(WA_READY){await waPrepare();runFace(true);}
+  }
 })();
 
 /* ---------------- LOCK ---------------- */
 function lockShow(id){$$('#lock .lview').forEach(v=>v.classList.toggle('on',v.id===id));$('#lock').style.display='flex';}
-async function runFace(){
-  const sc=$('#scanner');
-  if(WA_READY){
-    $('#faceHint').textContent='Authentification…';$('#faceBtn').disabled=true;sc.classList.add('scan');
-    const ok=await faceAuth();sc.classList.remove('scan');$('#faceBtn').disabled=false;
-    if(!ok){$('#faceHint').textContent='Échec du visage — utilisez votre code.';lockShow('lPin');pin='';renderDots();}
-    return;
-  }
-  // aucune biométrie enregistrée sur cet appareil → animation puis code
-  sc.classList.remove('ok');sc.classList.add('scan');$('#faceBtn').disabled=true;
-  setTimeout(()=>{sc.classList.remove('scan');sc.classList.add('ok');
-    setTimeout(()=>{lockShow('lPin');$('#faceBtn').disabled=false;pin='';renderDots();},420);},1500);}
-$('#faceBtn').onclick=runFace;
-$('#toPin').onclick=()=>lockShow('lPin');
+async function runFace(auto){
+  const sc=$('#scanner'),h=$('#faceHint'),b=$('#faceBtn');
+  h.textContent='Authentification…';b.disabled=true;sc.classList.add('scan');
+  const er=await faceAuth();sc.classList.remove('scan');b.disabled=false;
+  if(!er)return;
+  if(er==='nocred'){WA_READY=false;$('#kFace').style.visibility='hidden';lockShow('lPin');return;}
+  h.textContent=auto===true?'Appuyez sur le bouton pour ouvrir votre espace.':er;
+}
+$('#faceT').textContent='Ouvrir avec '+BIO;
+$('#faceBtn').onclick=()=>runFace();
+const versCode=()=>{if(WA_STOP)WA_STOP.abort();pin='';renderDots();lockShow('lPin');};
+$('#toPin').onclick=versCode;
 $('#toPass').onclick=()=>lockShow('lPass');
-$('#kFace').onclick=()=>{lockShow('lFace');};
+$('#kFace').onclick=()=>{lockShow('lFace');runFace();};
 
 let pin='';
 function renderDots(){$$('#dots i').forEach((d,i)=>d.classList.toggle('f',i<pin.length));}
@@ -363,7 +400,7 @@ $('#passBtn').onclick=async()=>{
   if(!email||!pass){$('#passMsg').textContent='Renseignez e-mail et mot de passe.';return;}
   $('#passBtn').disabled=true;
   const r=await api('login',{email,pass});$('#passBtn').disabled=false;
-  if(r.ok){SHOP=r.shop;$('#lShop').textContent=r.shop.name;$('#lIc').textContent=initials(r.shop.name);$('#lock').style.display='none';enterApp();setTimeout(offerFace,900);}
+  if(r.ok){SHOP=r.shop;$('#lShop').textContent=r.shop.name;$('#lIc').textContent=initials(r.shop.name);$('#lock').style.display='none';enterApp();}
   else $('#passMsg').textContent = r.error==='ratelimit'?'Trop de tentatives, réessayez plus tard.':ERR[r.error]||'E-mail ou mot de passe incorrect.';
 };
 
@@ -376,6 +413,7 @@ function enterApp(){
   if(SHOP.alert&&!paye)showAlertBanner(SHOP.alert);
   if(SHOP.alert==='quota_off'&&!paye)openOffers(QUOTA_OFF);
   loadHome();renderRewards();qBadge();flushQueue();renderKit();kitReturn();payReturn();
+  setTimeout(offerFace,1200);
 }
 /* ---- Kit comptoir (1 badge NFC + 1 carte de comptoir NFC), 19 € — indispensable pour démarrer ---- */
 const KIT_ST={paye:'Payé — en préparation',expedie:'En route 📦',pret:'Prêt à retirer ✅',remis:'Reçu'};
@@ -1096,6 +1134,7 @@ $('#btnSet').onclick=()=>{sheet(`<h3 style="font-size:18px">Réglages</h3>
   <button class="btn btn-g" id="sDev" style="width:100%;margin-top:8px">📱 Appareils connectés</button>
   <button class="btn btn-g" id="sPass" style="width:100%;margin-top:8px">🔒 Changer mon mot de passe</button>
   <button class="btn btn-g" id="sPin" style="width:100%;margin-top:8px">🔢 Changer mon code à 4 chiffres</button>
+  <button class="btn btn-g" id="sBio" style="width:100%;margin-top:8px">🔐 ${WA_READY?'Désactiver':'Ouvrir avec'} ${BIO}</button>
   <button class="btn btn-g" id="sTrash" style="width:100%;margin-top:8px">🗑 Corbeille (30 jours)</button>
   <button class="btn btn-g" id="sDedup" style="width:100%;margin-top:8px">🧹 Fusionner les doublons</button>
   <button class="btn btn-g" id="sOut" style="width:100%;margin-top:8px">Se déconnecter</button>
@@ -1243,6 +1282,9 @@ $('#btnSet').onclick=()=>{sheet(`<h3 style="font-size:18px">Réglages</h3>
       if(x.ok){toast('✓ Les autres appareils sont déconnectés');openDevices();}else toast(errTxt(x));};
   };
   $('#sDev').onclick=openDevices;
+  $('#sBio').onclick=async()=>{
+    if(!WA_READY)return offerFace(true);
+    const r=await api('wa_off');if(r.ok){WA_READY=false;localStorage.setItem('fidelo_bio_non','1');closeSheet();toast('✓ Désactivé : votre code reste valable');}else toast(errTxt(r));};
 
   $('#sPass').onclick=()=>{sheet(`<h3 style="font-size:18px">🔒 Changer mon mot de passe</h3>
     <label style="display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:12px 0 6px">Mot de passe actuel</label>

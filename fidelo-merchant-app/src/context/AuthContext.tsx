@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import * as api from '../api/client';
 import { clearExports } from '../storage/exports';
 import { clearQueue } from '../storage/queue';
-import { clearCachedPin, getCachedPin } from '../storage/secure';
+import { bioDuTelephone, bioRefusee, cachePinForBiometrics, clearCachedPin, getCachedPin } from '../storage/secure';
 
 type AuthStatus = 'loading' | 'needLogin' | 'needSignup' | 'needPin' | 'authed';
 
@@ -11,11 +11,13 @@ interface AuthContextValue {
   shop: api.Shop | null;
   deviceKnown: boolean;
   error: string | null;
-  refresh: () => Promise<void>;
+  refresh: (auDepart?: boolean) => Promise<void>;
   doLogin: (email: string, pass: string) => Promise<api.LoginResult>;
   doSignup: (fields: Parameters<typeof api.signup>[0]) => Promise<api.LoginResult>;
-  doPin: (pin: string) => Promise<api.LoginResult>;
-  doPinFromBiometrics: () => Promise<api.LoginResult | null>;
+  doPin: (pin: string, parBio?: boolean) => Promise<api.LoginResult>;
+  /* Proposer le visage / l'empreinte juste après la connexion ; `pin` connu ou à demander. */
+  offreBio: { pin?: string } | null;
+  fermerOffreBio: () => void;
   doLogout: () => Promise<void>;
   afterAccountDeleted: () => Promise<void>;
   switchToPassword: () => void;
@@ -30,7 +32,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [deviceKnown, setDeviceKnown] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
+  const [offreBio, setOffreBio] = useState<{ pin?: string } | null>(null);
+  const fermerOffreBio = useCallback(() => setOffreBio(null), []);
+
+  /* À appeler AVANT de passer à « authed » : l'écran de connexion disparaît à cet
+     instant, et une proposition affichée par lui ne se voyait jamais. */
+  const preparerBio = useCallback(async (shopId: string, pin?: string) => {
+    try {
+      const garde = await getCachedPin();
+      if (garde && garde.shop === shopId) {
+        if (pin && pin !== garde.pin) await cachePinForBiometrics(pin, shopId); // code changé ailleurs
+        return;
+      }
+      if (garde) await clearCachedPin(); // code d'un autre commerce
+      if (!(await bioRefusee()) && (await bioDuTelephone())) setOffreBio({ pin });
+    } catch {
+      /* trousseau indisponible : la connexion ne doit jamais en dépendre */
+    }
+  }, []);
+
+  const refresh = useCallback(async (auDepart = false) => {
     const r = await api.me();
     if (!r.ok) {
       setStatus('needLogin');
@@ -39,6 +60,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     api.setCsrf(r.csrf);
     setDeviceKnown(r.deviceKnown);
     if (r.auth && r.shop) {
+      if (auDepart) await preparerBio(r.shop.id); // session encore ouverte : proposé une fois aussi
       setShop(r.shop);
       setStatus('authed');
     } else if (r.deviceKnown) {
@@ -46,11 +68,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } else {
       setStatus('needLogin');
     }
-  }, []);
+  }, [preparerBio]);
 
   useEffect(() => {
     void (async () => {
-      await refresh();
+      await refresh(true);
     })();
   }, [refresh]);
 
@@ -59,6 +81,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const r = await api.login(email, pass);
     if (r.ok && r.shop) {
       if (r.csrf) api.setCsrf(r.csrf);
+      await preparerBio(r.shop.id);
       setShop(r.shop);
       setDeviceKnown(true);
       setStatus('authed');
@@ -66,13 +89,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setError(r.error ?? 'bad');
     }
     return r;
-  }, []);
+  }, [preparerBio]);
 
   const doSignup = useCallback(async (fields: Parameters<typeof api.signup>[0]) => {
     setError(null);
     const r = await api.signup(fields);
     if (r.ok && r.shop) {
       if (r.csrf) api.setCsrf(r.csrf);
+      await preparerBio(r.shop.id, fields.pin);
       setShop(r.shop);
       setDeviceKnown(true);
       setStatus('authed');
@@ -80,32 +104,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setError(r.error ?? 'bad');
     }
     return r;
-  }, []);
+  }, [preparerBio]);
 
-  const doPin = useCallback(async (pin: string) => {
+  const doPin = useCallback(async (pin: string, parBio = false) => {
     setError(null);
     const r = await api.pinLogin(pin);
     if (r.ok && r.shop) {
       if (r.csrf) api.setCsrf(r.csrf);
+      if (!parBio) await preparerBio(r.shop.id, pin);
       setShop(r.shop);
       setStatus('authed');
     } else {
       setError(r.error ?? 'bad');
-      // un PIN en cache qui ne marche plus (changé depuis, ou appareil révoqué) : l'effacer.
-      if (r.error === 'nodevice' || r.error === 'bad') await clearCachedPin();
+      // code mémorisé qui ne vaut plus rien (changé ailleurs) : l'effacer. Une simple
+      // faute de frappe au clavier, elle, ne doit pas désactiver le visage.
+      if (parBio && r.error === 'bad') await clearCachedPin();
     }
     return r;
-  }, []);
-
-  const doPinFromBiometrics = useCallback(async () => {
-    const pin = await getCachedPin();
-    if (!pin) return null;
-    return doPin(pin);
-  }, [doPin]);
+  }, [preparerBio]);
 
   const doLogout = useCallback(async () => {
     await api.logout();
-    await clearCachedPin();
+    // le code mémorisé RESTE : c'est à la prochaine ouverture que le visage sert.
+    setOffreBio(null);
     clearExports();
     setShop(null);
     setStatus(deviceKnown ? 'needPin' : 'needLogin');
@@ -127,8 +148,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const switchToSignup = useCallback(() => setStatus('needSignup'), []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ status, shop, deviceKnown, error, refresh, doLogin, doSignup, doPin, doPinFromBiometrics, doLogout, afterAccountDeleted, switchToPassword, switchToSignup }),
-    [status, shop, deviceKnown, error, refresh, doLogin, doSignup, doPin, doPinFromBiometrics, doLogout, afterAccountDeleted, switchToPassword, switchToSignup]
+    () => ({ status, shop, deviceKnown, error, refresh, doLogin, doSignup, doPin, offreBio, fermerOffreBio, doLogout, afterAccountDeleted, switchToPassword, switchToSignup }),
+    [status, shop, deviceKnown, error, refresh, doLogin, doSignup, doPin, offreBio, fermerOffreBio, doLogout, afterAccountDeleted, switchToPassword, switchToSignup]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -75,6 +75,8 @@ case 'wa_auth': {
   unset($_SESSION['wa_chal']);
   if (!$ok) { db_save($db); json_out(['ok'=>false,'error'=>'verify'],401); }
   rate_reset($db, 'wa:' . $dev);
+  $vu = &shop_ref($db, $shop['id']);
+  if ($vu) $vu['devices'][$dev]['at'] = now();      // appareil encore utilisé → prolongé, comme avec le code
   shop_session_open($shop, $dev);
   db_save($db);
   json_out(['ok'=>true,'shop'=>shop_public($shop),'csrf'=>csrf_token()]);
@@ -146,11 +148,22 @@ switch ($a) {
 
 /* WebAuthn — options d'ENREGISTREMENT (activer le visage après connexion). */
 case 'wa_ropts': {
+  $dev = $_COOKIE['fidelo_dev'] ?? '';
+  if (!device_valid($ref, $dev)) json_out(['ok'=>false,'error'=>'nodevice'],400);
   $chal = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
   $_SESSION['wa_chal'] = $chal;
+  /* Identifiant propre à CET appareil : avec le même pour tous, activer le Mac
+     remplaçait la clé de l'iPhone dans le trousseau iCloud (et l'inverse). */
   json_out(['ok'=>true,'challenge'=>$chal,'rpId'=>wa_rpid(),
-    'userId'=>rtrim(strtr(base64_encode($sid), '+/', '-_'), '='),
+    'deja'=>!empty($ref['devices'][$dev]['creds']),
+    'userId'=>rtrim(strtr(base64_encode(hash('sha256', $sid . '|' . $dev, true)), '+/', '-_'), '='),
     'userName'=>$ref['email']]);
+}
+/* Retire le visage / l'empreinte de cet appareil (le code continue de marcher). */
+case 'wa_off': {
+  $dev = $_COOKIE['fidelo_dev'] ?? '';
+  if (!empty($ref['devices'][$dev])) { unset($ref['devices'][$dev]['creds']); db_save($db); }
+  json_out(['ok'=>true]);
 }
 /* WebAuthn — enregistre la clé (visage/empreinte) sur l'appareil de confiance courant. */
 case 'wa_reg': {

@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import * as api from '../../api/client';
 import { Button, Field, Label, Message, NavBar, Row, Screen, Title, Toggle } from '../../components/ui';
 import { spacing } from '../../theme/theme';
-import { clearCachedPin } from '../../storage/secure';
+import { Bio, bioDuTelephone, clearCachedPin, getCachedPin, refuserBio } from '../../storage/secure';
+import BioScreen from '../BioScreen';
 
 const PASS_ERR: Record<string, string> = {
   old: 'Mot de passe actuel incorrect.',
@@ -37,6 +38,20 @@ export default function SecurityScreen() {
     } else setPassMsg({ ok: false, text: PASS_ERR[r.error ?? ''] ?? api.errorText(r) });
   };
 
+  const [bio, setBio] = useState<Bio | null>(null);
+  const [bioActive, setBioActive] = useState(false);
+  const [bioEcran, setBioEcran] = useState(false);
+  useEffect(() => {
+    void bioDuTelephone().then(setBio);
+    void getCachedPin().then((g) => setBioActive(!!g));
+  }, []);
+  const basculerBio = async (v: boolean) => {
+    if (v) return setBioEcran(true);
+    await clearCachedPin();
+    await refuserBio();
+    setBioActive(false);
+  };
+
   const [pinPass, setPinPass] = useState('');
   const [newPin, setNewPin] = useState('');
   const [pinLoading, setPinLoading] = useState(false);
@@ -48,19 +63,42 @@ export default function SecurityScreen() {
     const r = await api.changePin(pinPass, newPin);
     setPinLoading(false);
     if (r.ok) {
-      await clearCachedPin(); // l'ancien code mémorisé pour l'empreinte ne vaut plus rien
-      setPinMsg({ ok: true, text: 'Code changé. Le déverrouillage par visage ou empreinte sera reproposé.' });
+      if (bioActive) {
+        await clearCachedPin(); // l'ancien code mémorisé ne vaut plus rien
+        setBioActive(false);
+      }
+      setPinMsg({ ok: true, text: bioActive && bio ? `Code changé. Réactivez l’ouverture avec ${bio.nom} ci-dessus.` : 'Code changé.' });
       setPinPass('');
       setNewPin('');
     } else setPinMsg({ ok: false, text: PIN_ERR[r.error ?? ''] ?? api.errorText(r) });
   };
+
+  if (bioEcran)
+    return (
+      <BioScreen
+        onFini={(ok) => {
+          if (ok) setBioActive(true);
+          setBioEcran(false);
+        }}
+      />
+    );
 
   return (
     <Screen scroll>
       <NavBar />
       <Title size="title">Mot de passe & code</Title>
 
-      <Label>Mot de passe</Label>
+      <Label>Ouverture rapide</Label>
+      <Row
+        icon={bio?.icone ?? 'finger-print'}
+        title={bio ? `Ouvrir avec ${bio.nom}` : 'Visage ou empreinte'}
+        sub={bio ? undefined : 'Aucun visage ni empreinte enregistré dans les réglages de ce téléphone.'}
+        right={bio ? <Toggle value={bioActive} onValueChange={basculerBio} /> : undefined}
+        chevron={false}
+        last
+      />
+
+      <Label style={{ marginTop: spacing(8) }}>Mot de passe</Label>
       <Field label="Mot de passe actuel" value={oldPass} onChangeText={setOldPass} secureTextEntry autoCapitalize="none" />
       <Field label="Nouveau mot de passe" hint="8 caractères minimum." value={newPass} onChangeText={setNewPass} secureTextEntry autoCapitalize="none" />
       <View style={{ marginTop: spacing(2) }}>

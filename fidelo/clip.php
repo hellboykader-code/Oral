@@ -19,12 +19,15 @@ require __DIR__ . '/lib.php'; require __DIR__ . '/gwallet.php'; require __DIR__ 
 if (!function_exists('aw_live')) require_once __DIR__ . '/applewallet.php';
 
 /* L'association entre fidelo.site et l'application (Apple la lit avant d'ouvrir la
-   carte). Le numéro d'équipe vient des réglages Wallet : jamais dans le dépôt. */
+   carte) : « appclips » sans l'application, « applinks » quand elle est installée —
+   sans ce dernier, la puce ouvrait Safari. carte.php reste une page du site. Le numéro d'équipe vient des réglages Wallet : jamais dans le dépôt. */
 function clip_association(array $db): bool {
   $team = (string)(aw_conf($db)['team'] ?? '');
   if (!preg_match('/^[A-Z0-9]{10}$/', $team)) return false;
   $dir = __DIR__ . '/.well-known'; $f = $dir . '/apple-app-site-association';
-  $j = json_encode(['appclips' => ['apps' => [$team . '.site.fidelo.merchant.Clip']]], JSON_UNESCAPED_SLASHES);
+  $j = json_encode(['applinks' => ['details' => [['appIDs' => [$team . '.site.fidelo.merchant'],
+      'components' => [['/' => '/badge.php'], ['/' => '/rejoindre.php'], ['/' => '/j/*']]]]],
+    'appclips' => ['apps' => [$team . '.site.fidelo.merchant.Clip']]], JSON_UNESCAPED_SLASHES);
   if (@file_get_contents($f) === $j) return true;
   if (!is_dir($dir) && !@mkdir($dir, 0755, true)) return false;
   /* Fichier sans extension : sans cette ligne, le serveur l'envoie sans type. */
@@ -60,7 +63,7 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
   if ($_SERVER['REQUEST_METHOD'] !== 'POST') json_out(['ok' => false, 'error' => 'method'], 405);
   $txt = fn(string $k, int $n = 200): string => is_string($_POST[$k] ?? null) ? substr($_POST[$k], 0, $n) : '';
   $db = db_load();
-  if (!is_file(__DIR__ . '/.well-known/apple-app-site-association')) clip_association($db);
+  clip_association($db);        // ne réécrit le fichier que s'il a changé
 
   /* Les cartes de ce téléphone : même liste, mêmes limites que le cookie du site. */
   $_COOKIE['fidelo_card'] = $txt('cartes', 2000);
